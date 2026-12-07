@@ -125,6 +125,7 @@ export const he: Dictionary = {
       passwordHint: 'לפחות {min} תווים',
     },
     forgotPassword: 'שכחתי סיסמה',
+    googleSignIn: 'התחברות עם Google',
     checkInbox: 'בדקו את תיבת הדואר',
     backToLogin: 'חזרה לכניסה',
     modes: {

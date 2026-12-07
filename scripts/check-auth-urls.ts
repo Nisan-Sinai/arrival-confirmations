@@ -9,7 +9,7 @@ import { config as loadEnv } from 'dotenv';
  * that is not your application, with nothing in any log to explain it. That is exactly
  * how password recovery failed here: Site URL was still `http://localhost:3000`.
  *
- * Sends a deliberately invalid token and looks only at where the redirect goes. The
+ * Sends a deliberately invalid token for each callback and checks the exact destination. The
  * token is meant to fail; the destination is the answer.
  *
  *   pnpm check:auth-urls                       # uses .env.local
@@ -21,6 +21,21 @@ loadEnv({ path: '.env.local', quiet: true });
 function projectRef(supabaseUrl: string | undefined): string | null {
   if (supabaseUrl === undefined) return null;
   return /https?:\/\/([a-z]{20})\.supabase\.co/.exec(supabaseUrl)?.[1] ?? null;
+}
+
+async function checkRedirect(ref: string, target: URL): Promise<boolean> {
+  const url = new URL('/auth/v1/verify', `https://${ref}.supabase.co`);
+  url.search = new URLSearchParams({
+    token: 'bogus',
+    type: 'recovery',
+    redirect_to: target.href,
+  }).toString();
+
+  const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15_000) });
+  // The expected token error is in the fragment, which is irrelevant to the allowlist.
+  const landed = (response.headers.get('location') ?? '').split('#')[0] ?? '';
+  console.log(`Supabase: ${target.href} → ${landed || '(אין הפניה)'}`);
+  return landed === target.href;
 }
 
 async function main(): Promise<void> {
@@ -38,28 +53,17 @@ async function main(): Promise<void> {
     return;
   }
 
-  const target = `${origin}/auth/callback?next=/reset-password`;
-  const url =
-    `https://${ref}.supabase.co/auth/v1/verify` +
-    `?token=bogus&type=recovery&redirect_to=${encodeURIComponent(target)}`;
-
-  const response = await fetch(url, { redirect: 'manual' });
-  // The fragment carries the (expected) token error; only the origin and path matter.
-  const landed = (response.headers.get('location') ?? '').split('#')[0] ?? '';
-
-  console.log(`ביקשנו הפניה אל : ${target}`);
-  console.log(`Supabase הפנה אל : ${landed === '' ? '(אין)' : landed}`);
-  console.log('');
-
-  if (landed.startsWith(origin)) {
-    console.log('✅ ההגדרה תקינה — קישורי אימות ואיפוס יגיעו לאתר.');
+  const callbacks = [
+    new URL('/auth/callback?next=/reset-password', origin),
+    new URL('/auth/google/callback?locale=he', origin),
+  ];
+  const results = await Promise.all(callbacks.map((target) => checkRedirect(ref, target)));
+  if (results.every(Boolean)) {
+    console.log('✅ כתובות החזרה לאיפוס סיסמה ולכניסה עם Google תקינות.');
     return;
   }
 
-  console.log('❌ Supabase מתעלם מכתובת ההפניה ונופל ל-Site URL.');
-  console.log('   Authentication → URL Configuration:');
-  console.log(`     Site URL      = ${origin}`);
-  console.log(`     Redirect URLs = ${origin}/**   (וגם http://localhost:3000/** לפיתוח)`);
+  console.error('❌ יש להוסיף את כתובות החזרה לרשימת ההפניות המותרות ב-Supabase.');
   process.exitCode = 1;
 }
 
