@@ -6,10 +6,8 @@ import type { Database } from '@/types/database.types';
 /**
  * A Supabase client for the browser (§4.5).
  *
- * Exists for exactly one job: completing an implicit-flow auth link, where the tokens
- * arrive in the URL fragment and the server therefore cannot see them. Everything else
- * in this application talks to Supabase from the server, and should keep doing so —
- * this client holds the anon key and is subject to RLS like any other browser.
+ * Starts OAuth with a PKCE verifier cookie and completes authentication links whose
+ * tokens arrive in the URL fragment. Application data goes through server clients.
  *
  * `createBrowserClient` rather than `createClient`: it writes the session to cookies in
  * the format `@supabase/ssr` reads on the server, so a session established here is

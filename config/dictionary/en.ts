@@ -136,6 +136,7 @@ export const en: Dictionary = {
       passwordHint: 'At least {min} characters',
     },
     forgotPassword: 'Forgot your password?',
+    googleSignIn: 'Sign in with Google',
     checkInbox: 'Check your inbox',
     backToLogin: 'Back to sign in',
     modes: {

@@ -10,6 +10,7 @@ import { Field, Input } from '@/components/ui/field';
 import { Alert } from '@/components/ui/feedback';
 import { Rule } from '@/components/ui/layout';
 import { getDictionary } from '@/config/dictionary';
+import { GoogleSignInButton } from '@/features/auth/GoogleSignInButton';
 import { defaultLocale, localePath, type Locale } from '@/lib/i18n';
 
 /**
@@ -161,6 +162,8 @@ export function AuthForm({ action, mode, locale = defaultLocale }: AuthFormProps
           {isPending ? copy.pending : copy.submit}
         </Button>
       </form>
+
+      {mode === 'signIn' && <GoogleSignInButton locale={locale} />}
 
       {mode === 'signIn' && (
         <p className="mt-5 text-center text-sm">

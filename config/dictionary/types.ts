@@ -157,6 +157,7 @@ export type Dictionary = {
     };
     /** The "forgot password" link on the sign-in form. */
     forgotPassword: string;
+    googleSignIn: string;
     /** Confirmation-screen heading after a mail has been sent. */
     checkInbox: string;
     /** Link back to sign-in from a confirmation screen. */
