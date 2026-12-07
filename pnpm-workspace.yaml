@@ -43,4 +43,4 @@ overrides:
   source-map-js@>=1.0.0 <1.2.2: ^1.2.2
   # GHSA-g3hv-75wg-m249: override transitive minimatch in dev-only tooling.
   # The fix first shipped in 11.0.1; validated on 11.0.3 with lint, typecheck, unit tests and audit.
-  'minimatch@<11.0.1': '11.0.3'
+  'minimatch@<11.0.1': '11.0.8'
