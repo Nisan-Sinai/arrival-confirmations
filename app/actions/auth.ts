@@ -250,19 +250,9 @@ export async function updatePasswordAction(
   redirect('/dashboard');
 }
 
-/**
- * Google sign-in was removed here rather than wired up.
- *
- * It had no caller, no route to return to, and no line in PLAN.md asking for it — the
- * action existed, pointed at a `/auth/callback` that did not, and nothing rendered a
- * button for it. Shipping one now would mean shipping a control whose success depends
- * on a provider being enabled in the Supabase dashboard, which cannot be verified from
- * the repository. The exchange route it wanted does now exist and is used by password
- * recovery and email confirmation, so restoring OAuth later is a UI change alone.
- */
 export async function signOutAction(): Promise<void> {
   const supabase = await createUserClient();
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: 'local' });
   revalidatePath('/', 'layout');
   redirect('/');
 }

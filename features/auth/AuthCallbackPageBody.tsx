@@ -4,7 +4,6 @@ import { HashSessionHandoff } from '@/features/auth/HashSessionHandoff';
 import { SiteHeader } from '@/features/layout/SiteHeader';
 import { localePath, type Locale } from '@/lib/i18n';
 import { safeNextPath } from '@/lib/safeRedirect';
-import { createUserClient } from '@/lib/server/supabase';
 
 /**
  * The landing point for every auth link (§8, §4.4), shared by both locales.
@@ -19,9 +18,6 @@ import { createUserClient } from '@/lib/server/supabase';
  * falls through to the client. Every redirect stays inside the reader's locale so an
  * English recovery is completed on the English side.
  */
-
-/** The link types Supabase issues that this page is willing to complete. */
-const OTP_TYPES = new Set(['recovery', 'email', 'signup', 'invite', 'magiclink', 'email_change']);
 
 export async function AuthCallbackPageBody({
   locale,
@@ -46,23 +42,15 @@ export async function AuthCallbackPageBody({
 
   const tokenHash = one('token_hash');
   const type = one('type');
-  if (tokenHash !== null && type !== null && OTP_TYPES.has(type)) {
-    const supabase = await createUserClient();
-    const { error } = await supabase.auth.verifyOtp({
-      type: type as 'recovery',
-      token_hash: tokenHash,
-    });
-    redirect(error ? failurePath('expired') : next);
-  }
-
   const code = one('code');
-  if (code !== null) {
-    const supabase = await createUserClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    // Expired, already spent, or issued to a different browser — PKCE keeps its
-    // verifier in a cookie, so opening the mail on a phone after requesting the reset
-    // on a laptop arrives with a valid code and no way to spend it.
-    redirect(error ? failurePath('expired') : next);
+  if ((tokenHash && type) || code) {
+    const query = new URLSearchParams({ locale, next });
+    if (tokenHash && type) {
+      query.set('token_hash', tokenHash);
+      query.set('type', type);
+    }
+    if (code) query.set('code', code);
+    redirect(`/auth/complete?${query}`);
   }
 
   /*

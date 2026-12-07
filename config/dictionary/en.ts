@@ -167,7 +167,8 @@ export const en: Dictionary = {
       },
       setPassword: {
         title: 'Choose a new password',
-        subtitle: 'Once you save, you will be signed in automatically.',
+        subtitle:
+          'If you also use this account on the business site, your new password will apply to both sites and you may need to sign in again there.',
         submit: 'Save the password',
         pending: 'Saving…',
       },
