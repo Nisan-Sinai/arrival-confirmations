@@ -47,6 +47,7 @@ export function AuthForm({ action, mode, locale = defaultLocale }: AuthFormProps
   const showEmail = mode !== 'setPassword';
   const showPassword = mode !== 'requestReset';
   const isNewPassword = mode === 'signUp' || mode === 'setPassword';
+  const showGoogle = mode === 'signIn' || mode === 'signUp';
 
   // Narrowed by mode so the footer copy is the concrete `AuthModeCopy`, not the union
   // that includes the footerless `setPassword` variant.
@@ -163,7 +164,7 @@ export function AuthForm({ action, mode, locale = defaultLocale }: AuthFormProps
         </Button>
       </form>
 
-      {mode === 'signIn' && <GoogleSignInButton locale={locale} />}
+      {showGoogle && <GoogleSignInButton locale={locale} />}
 
       {mode === 'signIn' && (
         <p className="mt-5 text-center text-sm">
