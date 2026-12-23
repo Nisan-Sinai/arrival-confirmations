@@ -647,7 +647,7 @@ export function GuestManagementPanel({
                             // on every row, which the browser re-checks down a list of
                             // eight hundred whenever anything on the page opens.
                             className={cn(
-                              'absolute end-12 z-10 shrink-0 sm:end-24',
+                              'absolute end-12 shrink-0 sm:end-24',
                               openGuestIds.has(guest.id) ? 'top-4' : 'inset-y-0 my-auto h-fit',
                             )}
                           >
