@@ -95,6 +95,19 @@ describe('rsvpSubmissionSchema', () => {
     expect(result.success).toBe(true);
   });
 
+  it('asks who is coming when an attending reply counts nobody', () => {
+    const nobody = { adultsCount: 0, childrenCount: 0, babiesCount: 0 };
+    const result = parseWith({ attendanceStatus: 'attending', ...nobody });
+    expect(result.success === false && Object.keys(toFieldErrors(result.error))).toEqual([
+      'adultsCount',
+    ]);
+    // A child on their own is somebody, and "maybe" need not know yet.
+    expect(parseWith({ attendanceStatus: 'attending', ...nobody, childrenCount: 1 }).success).toBe(
+      true,
+    );
+    expect(parseWith({ attendanceStatus: 'maybe', ...nobody }).success).toBe(true);
+  });
+
   it('treats an empty count field as zero, not as an error', () => {
     const result = parseWith({ adultsCount: '', childrenCount: '3' });
     expect(result.success && result.data.adultsCount).toBe(0);

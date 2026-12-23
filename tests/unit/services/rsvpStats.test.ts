@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { computeReplyTrend, computeResponseRate, computeRsvpStats } from '@/services/rsvpStats';
+import {
+  computeReplyTrend,
+  computeResponseRate,
+  computeRsvpStats,
+  linkRepliesToGuests,
+} from '@/services/rsvpStats';
 import type { Database } from '@/types/database.types';
 
 type Rsvp = Database['public']['Tables']['rsvps']['Row'];
@@ -363,5 +368,28 @@ describe('computeReplyTrend', () => {
       '2026-03-28',
       '2026-03-29',
     ]);
+  });
+});
+
+describe('linkRepliesToGuests', () => {
+  const guests = [
+    { id: 'ruth', phone_normalized: '+972501112222' },
+    { id: 'gad', phone_normalized: '+972523334444' },
+  ];
+
+  it('knows a guest on the list who answered through the public link', () => {
+    const [byPhone, byLink, stranger] = linkRepliesToGuests(
+      [
+        rsvp({ phone_normalized: '+972501112222' }),
+        // Their number has been corrected since, and the link says who it was.
+        rsvp({ guest_id: 'gad', phone_normalized: '+972501112222' }),
+        rsvp({ phone_normalized: '+972549999999' }),
+      ],
+      guests,
+    );
+
+    expect(byPhone!.guest_id).toBe('ruth');
+    expect(byLink!.guest_id).toBe('gad');
+    expect(stranger!.guest_id).toBeNull();
   });
 });

@@ -65,6 +65,7 @@ export function readGuestContacts(formData: FormData): GuestContacts {
       skipped: skipped.length,
     };
   } catch (error) {
+    /* v8 ignore next -- parsePastedGuests throws only GuestImportError */
     if (!(error instanceof GuestImportError)) throw error;
     return { source: 'paste', candidates: [], skipped: 0 };
   }
