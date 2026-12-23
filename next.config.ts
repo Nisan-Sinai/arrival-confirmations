@@ -5,6 +5,7 @@ import type { NextConfig } from 'next';
 
 import publicPages from './config/public-pages.json';
 import { localePath, locales } from './lib/i18n';
+import { previewReturnAddresses } from './lib/previewSignIn';
 
 /**
  * Without this, Turbopack walks up the filesystem looking for a lockfile and can
@@ -97,6 +98,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   experimental: { globalNotFound: true },
+  env: {
+    NEXT_PUBLIC_PREVIEW_SIGN_IN: JSON.stringify(previewReturnAddresses(process.env)),
+  },
   turbopack: {
     root: projectRoot,
   },

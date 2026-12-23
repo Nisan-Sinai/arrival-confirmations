@@ -56,6 +56,7 @@ async function main(): Promise<void> {
   const callbacks = [
     new URL('/auth/callback?next=/reset-password', origin),
     new URL('/auth/google/callback?locale=he', origin),
+    new URL('/auth/google/preview?host=preview.vercel.app&locale=he&sig=0', origin),
   ];
   const results = await Promise.all(callbacks.map((target) => checkRedirect(ref, target)));
   if (results.every(Boolean)) {
