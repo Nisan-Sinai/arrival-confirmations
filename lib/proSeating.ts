@@ -8,6 +8,17 @@ export const TABLE_SHAPE_LABELS: Record<TableShape, string> = {
   banquet: 'אבירים',
 };
 
+const FAMILY_SIDE_LABELS: Readonly<Record<string, string>> = {
+  side_a: 'צד א',
+  side_b: 'צד ב',
+  other: 'אחר',
+};
+
+/** A guest's side as a host reads it. Anything else, such as a group's name, is left as is. */
+export function familySideLabel(value: string): string {
+  return FAMILY_SIDE_LABELS[value] ?? value;
+}
+
 export interface ProSeatingTable {
   readonly id: string;
   readonly name: string;
@@ -268,7 +279,7 @@ export function buildSeatingCsv(
           table?.zone ?? '',
           guest.seatNumber ?? '',
           guest.seatingGroup ?? '',
-          guest.familySide ?? '',
+          familySideLabel(guest.familySide ?? ''),
           guest.mealPreference ?? '',
           guest.accessibilityNeeds ?? '',
           guest.priority,

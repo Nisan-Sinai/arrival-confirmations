@@ -5,14 +5,18 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { getEventLicense } from '@/app/_lib/eventLicenses';
 import { isMonetizedEvent } from '@/app/_lib/plans';
+import { updateGuestsEach, updateGuestsTogether, type GuestChange } from '@/app/_lib/seatingWrites';
 import {
   autoAssignGuests,
+  familySideLabel,
   TABLE_SHAPES,
   type ProSeatingGuest,
   type ProSeatingTable,
   type TableShape,
 } from '@/lib/proSeating';
+import { fetchAllRows } from '@/lib/server/allRows';
 import { createUserClient } from '@/lib/server/supabase';
+import { linkRepliesToGuests } from '@/services/rsvpStats';
 
 export interface ProSeatingState {
   readonly status: 'idle' | 'success' | 'error';
@@ -80,6 +84,20 @@ function denied(): ProSeatingState {
   };
 }
 
+function readSeatingGuests({ db, eventId }: OwnedProContext): Promise<Record<string, unknown>[]> {
+  return fetchAllRows<Record<string, unknown>>('guests', (from, to) =>
+    db
+      .from('guests')
+      .select(
+        'id, full_name, phone_normalized, party_size, table_id, table_name, seat_number, seating_group, family_side, meal_preference, accessibility_needs, seating_priority, seat_locked',
+      )
+      .eq('event_id', eventId)
+      .eq('is_active', true)
+      .order('id')
+      .range(from, to),
+  );
+}
+
 function revalidate(eventId: string): void {
   revalidatePath(`/dashboard/events/${eventId}`);
   revalidatePath(`/dashboard/events/${eventId}/guests`);
@@ -111,13 +129,36 @@ export async function saveProTablesAction(
     return { status: 'error', message: 'לכל שולחן חייב להיות שם ייחודי.' };
   }
 
+  // A guest carries the name of their table as well as its id, and the name is what their
+  // invitation shows. Both have to follow when a table is renamed or removed.
+  const { data: currentTables, error: currentError } = await context.db
+    .from('event_seating_tables')
+    .select('id, name')
+    .eq('event_id', eventId);
+  if (currentError) return { status: 'error', message: 'קריאת השולחנות נכשלה.' };
+  const currentNames = new Map(
+    (currentTables as { id: string; name: string }[]).map((table) => [table.id, table.name]),
+  );
+  const followTable = async (tableId: string, values: Record<string, null | string>) => {
+    const { error } = await context.db
+      .from('guests')
+      .update(values)
+      .eq('event_id', eventId)
+      .eq('table_id', tableId);
+    return error === null;
+  };
+
   let saved = 0;
   let deleted = 0;
   for (let index = 0; index < ids.length; index += 1) {
     const id = valueAt(ids, index);
-    const name = valueAt(names, index);
+    const name = valueAt(names, index).slice(0, 80).trim();
     if (name === '') {
       if (id !== '') {
+        const freed = { table_id: null, table_name: null, seat_number: null };
+        if (!(await followTable(id, freed))) {
+          return { status: 'error', message: 'מחיקת שולחן נכשלה.' };
+        }
         const { error } = await context.db
           .from('event_seating_tables')
           .delete()
@@ -140,7 +181,7 @@ export async function saveProTablesAction(
 
     const payload = {
       event_id: eventId,
-      name: name.slice(0, 80),
+      name,
       shape: shapeValue,
       capacity,
       zone: boundedText(valueAt(zones, index), 80),
@@ -162,6 +203,11 @@ export async function saveProTablesAction(
         status: 'error',
         message: `שמירת השולחן ${name} נכשלה. ודאו שאין שם כפול.`,
       };
+    }
+    if (id !== '' && currentNames.get(id) !== name) {
+      if (!(await followTable(id, { table_name: name }))) {
+        return { status: 'error', message: `השם החדש של ${name} לא נשמר אצל המוזמנים.` };
+      }
     }
     saved += 1;
   }
@@ -211,7 +257,10 @@ export async function saveProGuestSeatingAction(
     ((rawTables ?? []) as { id: string; name: string }[]).map((table) => [table.id, table.name]),
   );
 
-  let saved = 0;
+  const current = new Map(
+    (await readSeatingGuests(context)).map((guest) => [String(guest['id']), guest]),
+  );
+  const changes: GuestChange[] = [];
   for (let index = 0; index < guestIds.length; index += 1) {
     const guestId = valueAt(guestIds, index);
     const tableIdValue = valueAt(tableIds, index);
@@ -223,27 +272,46 @@ export async function saveProGuestSeatingAction(
     if (priority < 0 || priority > 10) {
       return { status: 'error', message: 'עדיפות הושבה חייבת להיות בין 0 ל-10.' };
     }
+    const guest = current.get(guestId);
+    // Taken off the list since the page was opened.
+    if (guest === undefined) continue;
 
-    const { error } = await context.db
-      .from('guests')
-      .update({
-        table_id: tableId,
-        table_name: tableId === null ? null : tableNames.get(tableId),
-        seat_number: boundedText(valueAt(seatNumbers, index), 40),
-        seating_group: boundedText(valueAt(groups, index), 120),
-        meal_preference: boundedText(valueAt(meals, index), 120),
-        accessibility_needs: boundedText(valueAt(accessibility, index), 500),
-        seating_priority: priority,
-        seat_locked: valueAt(locked, index) === 'true',
-      })
-      .eq('event_id', eventId)
-      .eq('id', guestId);
-    if (error) return { status: 'error', message: 'שמירת הושבת המוזמנים נכשלה.' };
-    saved += 1;
+    const values = {
+      table_id: tableId,
+      // A name with no table of the studio's behind it came from the guest list. It is kept
+      // until the host picks a table here.
+      table_name:
+        tableId !== null
+          ? tableNames.get(tableId)
+          : guest['table_id'] === null
+            ? guest['table_name']
+            : null,
+      seat_number: boundedText(valueAt(seatNumbers, index), 40),
+      seating_group: boundedText(valueAt(groups, index), 120),
+      meal_preference: boundedText(valueAt(meals, index), 120),
+      accessibility_needs: boundedText(valueAt(accessibility, index), 500),
+      seating_priority: priority,
+      seat_locked: valueAt(locked, index) === 'true',
+    };
+    // The form carries every guest it shows, and a host changes three.
+    if (Object.entries(values).some(([key, value]) => guest[key] !== value)) {
+      changes.push({ id: guestId, values });
+    }
+  }
+  if (!(await updateGuestsEach(context.db, eventId, changes))) {
+    return { status: 'error', message: 'שמירת הושבת המוזמנים נכשלה.' };
   }
 
   revalidate(eventId);
-  return { status: 'success', message: `נשמרו פרטי ההושבה של ${saved} מוזמנים.` };
+  return {
+    status: 'success',
+    message:
+      changes.length === 0
+        ? 'לא היו שינויים לשמור.'
+        : changes.length === 1
+          ? 'נשמרו פרטי ההושבה של מוזמן אחד.'
+          : `נשמרו פרטי ההושבה של ${changes.length} מוזמנים.`,
+  };
 }
 
 export async function autoSeatGuestsAction(
@@ -254,24 +322,34 @@ export async function autoSeatGuestsAction(
   const context = await requireOwnedProEvent(eventId);
   if (context === null) return denied();
 
-  const [{ data: rawTables, error: tablesError }, { data: rawGuests, error: guestsError }] =
-    await Promise.all([
+  const [{ data: rawTables, error: tablesError }, rawGuests, replies] = await Promise.all([
+    context.db
+      .from('event_seating_tables')
+      .select('id, name, shape, capacity, zone, notes, sort_order')
+      .eq('event_id', eventId)
+      .order('sort_order'),
+    readSeatingGuests(context),
+    fetchAllRows('replies', (from, to) =>
       context.db
-        .from('event_seating_tables')
-        .select('id, name, shape, capacity, zone, notes, sort_order')
+        .from('rsvps')
+        .select('id, guest_id, phone_normalized, attendance_status')
         .eq('event_id', eventId)
-        .order('sort_order'),
-      context.db
-        .from('guests')
-        .select(
-          'id, full_name, party_size, table_id, table_name, seat_number, seating_group, family_side, meal_preference, accessibility_needs, seating_priority, seat_locked',
-        )
-        .eq('event_id', eventId)
-        .eq('is_active', true),
-    ]);
-  if (tablesError || guestsError) {
-    return { status: 'error', message: 'טעינת נתוני ההושבה נכשלה.' };
-  }
+        .order('id')
+        .range(from, to),
+    ),
+  ]);
+  if (tablesError) return { status: 'error', message: 'טעינת נתוני ההושבה נכשלה.' };
+  const declined = new Set(
+    linkRepliesToGuests(
+      replies,
+      rawGuests.map((row) => ({
+        id: String(row['id']),
+        phone_normalized: String(row['phone_normalized']),
+      })),
+    )
+      .filter((reply) => reply.attendance_status === 'not_attending')
+      .map((reply) => reply.guest_id),
+  );
 
   const tables = ((rawTables ?? []) as Record<string, unknown>[]).map(
     (row) =>
@@ -289,7 +367,7 @@ export async function autoSeatGuestsAction(
     return { status: 'error', message: 'יש ליצור לפחות שולחן אחד לפני הושבה אוטומטית.' };
   }
 
-  const guests = ((rawGuests ?? []) as Record<string, unknown>[]).map(
+  const guests = rawGuests.map(
     (row) =>
       ({
         id: String(row['id']),
@@ -307,25 +385,31 @@ export async function autoSeatGuestsAction(
         seatLocked: row['seat_locked'] === true,
       }) satisfies ProSeatingGuest,
   );
-  const result = autoAssignGuests(tables, guests);
+  // A chair kept for a family that said it is not coming is one somebody else is missing.
+  // A place the host locked is the host's decision, whatever the reply.
+  const invited = guests.filter((guest) => guest.seatLocked || !declined.has(guest.id));
+  const result = autoAssignGuests(tables, invited);
 
-  const { error: clearError } = await context.db
-    .from('guests')
-    .update({ table_id: null, table_name: null, seat_number: null })
-    .eq('event_id', eventId)
-    .eq('is_active', true)
-    .eq('seat_locked', false);
-  if (clearError) return { status: 'error', message: 'איפוס ההושבה הקודמת נכשל.' };
-
-  for (const assignment of result.assignments) {
-    const guest = guests.find((item) => item.id === assignment.guestId);
-    if (guest?.seatLocked === true) continue;
-    const { error } = await context.db
-      .from('guests')
-      .update({ table_id: assignment.tableId, table_name: assignment.tableName })
-      .eq('event_id', eventId)
-      .eq('id', assignment.guestId);
-    if (error) return { status: 'error', message: 'שמירת ההושבה האוטומטית נכשלה.' };
+  // Seated first and cleared after, so that a failure half way leaves people at a table
+  // instead of leaving the whole event without one.
+  const locked = new Set(guests.filter((guest) => guest.seatLocked).map((guest) => guest.id));
+  const seated = result.assignments.filter(({ guestId }) => !locked.has(guestId));
+  for (const table of tables) {
+    const guestIds = seated
+      .filter((assignment) => assignment.tableId === table.id)
+      .map((assignment) => assignment.guestId);
+    const place = { table_id: table.id, table_name: table.name, seat_number: null };
+    if (!(await updateGuestsTogether(context.db, eventId, guestIds, place))) {
+      return { status: 'error', message: 'שמירת ההושבה האוטומטית נכשלה.' };
+    }
+  }
+  const seatedIds = new Set(seated.map(({ guestId }) => guestId));
+  const standing = guests
+    .filter((guest) => !guest.seatLocked && !seatedIds.has(guest.id))
+    .map((guest) => guest.id);
+  const nowhere = { table_id: null, table_name: null, seat_number: null };
+  if (!(await updateGuestsTogether(context.db, eventId, standing, nowhere))) {
+    return { status: 'error', message: 'איפוס ההושבה הקודמת נכשל.' };
   }
 
   revalidate(eventId);
@@ -333,8 +417,16 @@ export async function autoSeatGuestsAction(
   if (result.unassignedGuestIds.length > 0) {
     details.push(`${result.unassignedGuestIds.length} משפחות לא שובצו בגלל חוסר מקום.`);
   }
+  const absent = guests.length - invited.length;
+  if (absent > 0) {
+    details.push(
+      absent === 1
+        ? 'מוזמן אחד שהשיב שלא יגיע לא שובץ.'
+        : `${absent} מוזמנים שהשיבו שלא יגיעו לא שובצו.`,
+    );
+  }
   if (result.splitGroups.length > 0) {
-    details.push(`קבוצות שפוצלו: ${result.splitGroups.join(', ')}`);
+    details.push(`קבוצות שפוצלו: ${result.splitGroups.map(familySideLabel).join(', ')}`);
   }
   return {
     status: 'success',
@@ -374,30 +466,21 @@ export async function saveSeatingSnapshotAction(
   const label =
     boundedText(text(formData, 'snapshotLabel'), 120) ??
     `סידור ${new Intl.DateTimeFormat('he-IL', { dateStyle: 'short', timeStyle: 'short' }).format(new Date())}`;
-  const [{ data: tables, error: tablesError }, { data: guests, error: guestsError }] =
-    await Promise.all([
-      context.db
-        .from('event_seating_tables')
-        .select('id, name, shape, capacity, zone, notes, sort_order')
-        .eq('event_id', eventId)
-        .order('sort_order'),
-      context.db
-        .from('guests')
-        .select(
-          'id, full_name, party_size, table_id, table_name, seat_number, seating_group, family_side, meal_preference, accessibility_needs, seating_priority, seat_locked',
-        )
-        .eq('event_id', eventId)
-        .eq('is_active', true),
-    ]);
-  if (tablesError || guestsError) {
-    return { status: 'error', message: 'יצירת נקודת השחזור נכשלה.' };
-  }
+  const [{ data: tables, error: tablesError }, guests] = await Promise.all([
+    context.db
+      .from('event_seating_tables')
+      .select('id, name, shape, capacity, zone, notes, sort_order')
+      .eq('event_id', eventId)
+      .order('sort_order'),
+    readSeatingGuests(context),
+  ]);
+  if (tablesError) return { status: 'error', message: 'יצירת נקודת השחזור נכשלה.' };
 
   const { error } = await context.db.from('event_seating_snapshots').insert({
     event_id: eventId,
     label,
     created_by: context.userId,
-    layout: { tables: tables ?? [], guests: guests ?? [] },
+    layout: { tables: tables ?? [], guests },
   });
   if (error) return { status: 'error', message: 'שמירת נקודת השחזור נכשלה.' };
 

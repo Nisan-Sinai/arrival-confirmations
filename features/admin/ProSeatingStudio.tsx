@@ -16,6 +16,7 @@ import { Field, Input, Select } from '@/components/ui/field';
 import { Alert } from '@/components/ui/feedback';
 import {
   buildSeatingCsv,
+  familySideLabel,
   getSeatingAnalytics,
   TABLE_SHAPE_LABELS,
   TABLE_SHAPES,
@@ -167,7 +168,8 @@ export function ProSeatingStudio({
           <form action={autoAction} className="space-y-3">
             <input type="hidden" name="eventId" value={eventId} />
             <p className="text-muted-foreground text-sm leading-relaxed">
-              משבץ לפי קבוצות, צד, גודל משפחה ועדיפות. מקומות נעולים נשמרים.
+              משבץ לפי קבוצות, צד, גודל משפחה ועדיפות. מקומות נעולים נשמרים, ומי שהשיב שלא יגיע לא
+              משובץ.
             </p>
             <Button type="submit" disabled={autoSeating || tables.length === 0}>
               {autoSeating ? 'מחשב הושבה…' : 'הושבה חכמה אוטומטית'}
@@ -390,7 +392,7 @@ export function ProSeatingStudio({
                           {guest.fullName}
                           <input type="hidden" name="guestId" value={guest.id} />
                           <p className="text-muted-foreground mt-1 text-xs">
-                            {guest.familySide ?? 'ללא צד'}
+                            {familySideLabel(guest.familySide ?? 'ללא צד')}
                             {assignedTable?.zone === undefined
                               ? ''
                               : ` · ${assignedTable.zone ?? 'ללא אזור'}`}
