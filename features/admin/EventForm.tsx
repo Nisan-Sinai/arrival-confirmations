@@ -111,10 +111,11 @@ export function EventForm({ action, submitLabel, defaults = {} }: EventFormProps
   // database: they are what the host last typed.
   const submitted = state.values;
   const value = <K extends keyof EventFormValues>(key: K): string => {
-    const fromSubmission = submitted?.[key as keyof typeof submitted];
-    if (fromSubmission !== undefined && fromSubmission !== null) return String(fromSubmission);
-    const fromDefaults = defaults[key];
-    return fromDefaults === undefined || fromDefaults === null ? '' : String(fromDefaults);
+    // A null in there is a field the host emptied. Falling back to the saved row for it put
+    // back the very link or time they had just removed, and the next save kept it.
+    const source: Partial<EventFormValues> = submitted ?? defaults;
+    const current = source[key];
+    return current === undefined || current === null ? '' : String(current);
   };
 
   /**

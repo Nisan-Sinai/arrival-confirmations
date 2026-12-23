@@ -62,4 +62,14 @@ describe('RsvpList', () => {
     await user.click(within(row).getByRole('button', { name: 'ביטול' }));
     expect(within(row).queryByRole('button', { name: 'למחוק?' })).not.toBeInTheDocument();
   });
+
+  it('shows the status that was saved, not the one the row was opened with', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<RsvpList rows={[reply]} eventId="e1" />);
+    await user.click(screen.getByRole('button', { name: 'עריכת התשובה של דנה לוי' }));
+    expect(screen.getByLabelText('סטטוס')).toHaveValue('attending');
+
+    rerender(<RsvpList rows={[{ ...reply, attendance_status: 'maybe' }]} eventId="e1" />);
+    expect(screen.getByLabelText('סטטוס')).toHaveValue('maybe');
+  });
 });

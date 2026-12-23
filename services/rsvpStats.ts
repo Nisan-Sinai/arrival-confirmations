@@ -70,6 +70,24 @@ export function computeRsvpStats(rsvps: readonly Rsvp[], now: Date = new Date())
   };
 }
 
+/**
+ * Gives each reply the guest it came from, where the number says who that is.
+ *
+ * Only a personal link writes `guest_id`. A guest on the list who answered through the
+ * event's public link was therefore counted among those who had not, and was sent a
+ * reminder to do what they had done.
+ */
+export function linkRepliesToGuests<Reply extends Pick<Rsvp, 'guest_id' | 'phone_normalized'>>(
+  rsvps: readonly Reply[],
+  guests: readonly { readonly id: string; readonly phone_normalized: string }[],
+): Reply[] {
+  const guestByPhone = new Map(guests.map((guest) => [guest.phone_normalized, guest.id]));
+  return rsvps.map((reply) => ({
+    ...reply,
+    guest_id: reply.guest_id ?? guestByPhone.get(reply.phone_normalized) ?? null,
+  }));
+}
+
 export interface ResponseRate {
   /** Null when there is no guest list — §8.1 forbids inventing a denominator. */
   readonly percentage: number | null;

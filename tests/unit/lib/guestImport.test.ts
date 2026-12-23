@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   GuestImportError,
+  importedGuestDetails,
   importGuestsFromFile,
   parseDelimitedText,
   parseXlsxRows,
@@ -121,12 +122,32 @@ describe('guest spreadsheet import', () => {
   it('maps Hebrew and English columns, sides, defaults and optional values', () => {
     expect(
       rowsToImportedGuests([
-        ['שם מלא', 'מספר טלפון', 'מייל', 'צד משפחה', 'מספר מוזמנים', 'שם שולחן', 'כיסא', 'הערה'],
-        ['דנה', '0501234567', 'dana@example.com', 'צד א׳', '2', '10', '1', 'טבעונית'],
+        [
+          'שם מלא',
+          'מספר טלפון',
+          'מייל',
+          'צד משפחה',
+          'מספר מוזמנים',
+          'שם שולחן',
+          'כיסא',
+          'הערה',
+          'מנה',
+        ],
+        [
+          'דנה',
+          '0501234567',
+          'dana@example.com',
+          'צד א׳',
+          '2',
+          '10',
+          '1',
+          'אלרגית לאגוזים',
+          'טבעוני',
+        ],
         ['יונתן', '0521234567', '', 'כלה', '99', '', '', ''],
         ['אורח', '0531234567', '', 'משפחה', 'abc', '', '', ''],
         [' ', ' ', '', '', '', '', '', ''],
-      ]),
+      ]).rows,
     ).toEqual([
       {
         fullName: 'דנה',
@@ -136,7 +157,8 @@ describe('guest spreadsheet import', () => {
         partySize: 2,
         tableName: '10',
         seatNumber: '1',
-        notes: 'טבעונית',
+        mealPreference: 'טבעוני',
+        notes: 'אלרגית לאגוזים',
       },
       {
         fullName: 'יונתן',
@@ -146,6 +168,7 @@ describe('guest spreadsheet import', () => {
         partySize: 1,
         tableName: null,
         seatNumber: null,
+        mealPreference: null,
         notes: null,
       },
       {
@@ -156,6 +179,7 @@ describe('guest spreadsheet import', () => {
         partySize: 1,
         tableName: null,
         seatNumber: null,
+        mealPreference: null,
         notes: null,
       },
     ]);
@@ -194,6 +218,81 @@ describe('guest spreadsheet import', () => {
     ).toThrow('לא נמצאו');
   });
 
+  it('imports the rest when one relative has no number, and says who was left out', () => {
+    // It used to refuse the whole file over a single empty cell.
+    const { rows, skipped } = rowsToImportedGuests([
+      ['שם', 'טלפון'],
+      ['דנה', '0501234567'],
+      ['דודה מרים', ''],
+      ['', '0521234567'],
+    ]);
+    expect(rows.map((row) => row.fullName)).toEqual(['דנה']);
+    expect(skipped).toEqual(['דודה מרים', '0521234567']);
+  });
+
+  it('finds the headers under a title, and joins a first name to its surname', () => {
+    const { rows, columns } = rowsToImportedGuests([
+      ['רשימת מוזמנים לחתונה', ''],
+      ['שם פרטי', 'שם משפחה', 'טלפון נייד'],
+      ['דנה', 'כהן', '0501234567'],
+      ['יוסי ומירי לוי', 'לוי', '0521234567'],
+      ['משפחת אברהם', '', '0531234567'],
+    ]);
+    expect(rows.map((row) => row.fullName)).toEqual(['דנה כהן', 'יוסי ומירי לוי', 'משפחת אברהם']);
+    expect(columns).toEqual([]);
+  });
+
+  it.each(['מס׳ טלפון', "טל' נייד", 'פלאפון', 'סלולרי', 'Mobile Phone'])(
+    'knows a phone column called %s',
+    (header) => {
+      expect(
+        rowsToImportedGuests([
+          ['שם המוזמן', header],
+          ['דנה', '0501234567'],
+        ]).rows,
+      ).toHaveLength(1);
+    },
+  );
+
+  it('says why it refused, for the pages that report it through the address bar', () => {
+    const reason = (run: () => unknown) => {
+      try {
+        run();
+        return null;
+      } catch (error) {
+        return error instanceof GuestImportError ? error.reason : null;
+      }
+    };
+    expect(reason(() => rowsToImportedGuests([]))).toBe('rows');
+    expect(reason(() => rowsToImportedGuests([['email']]))).toBe('columns');
+    expect(reason(() => rowsToImportedGuests([['name', 'phone']]))).toBe('rows');
+    expect(reason(() => importGuestsFromFile(new Uint8Array(), 'guests.xls'))).toBe('format');
+  });
+
+  it('hands over only the details the file had a column for', () => {
+    // A second import of names and numbers must not empty the tables and head counts that
+    // were entered after the first.
+    const plain = rowsToImportedGuests([
+      ['name', 'phone'],
+      ['Dana', '0501234567'],
+    ]);
+    expect(importedGuestDetails(plain.rows[0]!, plain.columns)).toEqual({});
+
+    const full = rowsToImportedGuests([
+      ['name', 'phone', 'email', 'side', 'count', 'table', 'seat', 'meal', 'notes'],
+      ['Dana', '0501234567', '', 'a', '4', '7', '', 'vegan', 'late'],
+    ]);
+    expect(importedGuestDetails(full.rows[0]!, full.columns)).toEqual({
+      email: null,
+      family_side: 'side_a',
+      party_size: 4,
+      table_name: '7',
+      seat_number: null,
+      meal_preference: 'vegan',
+      notes: 'late',
+    });
+  });
+
   it('enforces the 1,000-row import limit', () => {
     const rows = [
       ['name', 'phone'],
@@ -222,9 +321,12 @@ describe('guest spreadsheet import', () => {
           partySize: 3,
           tableName: '12',
           seatNumber: '4',
+          mealPreference: null,
           notes: '<VIP> ! +',
         },
       ],
+      columns: ['email', 'familySide', 'partySize', 'tableName', 'seatNumber', 'notes'],
+      skipped: [],
     });
   });
 
@@ -288,6 +390,38 @@ describe('guest spreadsheet import', () => {
       { name: 'xl/worksheets/sheet1.xml', content: sheet },
     ]);
     expect(parseXlsxRows(workbook)).toEqual([['', '', 'third']]);
+  });
+
+  it('keeps the columns in place around the empty cells Excel writes in short form', () => {
+    // A cell with a border and nothing in it is `<c r="B2" s="1"/>`, and an empty shared
+    // string is `<si/>`. Read as opening tags, each swallowed whatever came after it.
+    const strings = `<sst><si><t>שם</t></si><si/><si><t/></si><si><t>טלפון</t></si></sst>`;
+    const sheet = `<worksheet><sheetData>
+      <row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" s="1"/><c r="C1" t="s"><v>3</v></c></row>
+      <row r="2" spans="1:3"/>
+      <row r="3"><c r="A3" t="inlineStr"><is><t>דנה</t></is></c><c r="B3" s="1"/><c r="C3"><v>501234567</v></c></row>
+    </sheetData></worksheet>`;
+    const workbook = makeZip([
+      { name: 'xl/sharedStrings.xml', content: strings },
+      { name: 'xl/worksheets/sheet1.xml', content: sheet },
+    ]);
+    expect(parseXlsxRows(workbook)).toEqual([['שם', '', 'טלפון'], [], ['דנה', '', '501234567']]);
+    expect(importGuestsFromFile(workbook, 'guests.xlsx').rows).toHaveLength(1);
+  });
+
+  it('reads the encodings Excel writes on a Hebrew Windows', () => {
+    // "שם,טלפון" and a name, as "CSV (Comma delimited)" writes them.
+    const hebrew1255 = (text: string) =>
+      Uint8Array.from(text, (letter) => {
+        const code = letter.codePointAt(0)!;
+        return code >= 0x5d0 ? code - 0x5d0 + 0xe0 : code;
+      });
+    const list = 'שם,טלפון\nדנה כהן,0501234567';
+    expect(importGuestsFromFile(hebrew1255(list), 'guests.csv').rows[0]?.fullName).toBe('דנה כהן');
+
+    // "Unicode Text" is tabs in UTF-16.
+    const utf16 = Buffer.from(`\uFEFF${list.replaceAll(',', '\t')}`, 'utf16le');
+    expect(importGuestsFromFile(utf16, 'guests.txt').rows[0]?.fullName).toBe('דנה כהן');
   });
 
   it('imports UTF-8 BOM CSV and supports TSV and TXT extensions', () => {

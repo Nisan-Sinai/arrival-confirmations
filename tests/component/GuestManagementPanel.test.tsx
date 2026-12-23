@@ -222,6 +222,16 @@ describe('GuestManagementPanel', () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ['event-draft', /ההזמנה עדיין בטיוטה/],
+    ['guest-email', /כתובת האימייל/],
+    ['file-columns', /עמודות של שם וטלפון/],
+    ['invite-link', /יצירת הקישור האישי נכשלה/],
+  ])('has words for %s', (error, words) => {
+    render(<GuestManagementPanel mode="owner" eventId="e1" guests={guests} error={error} />);
+    expect(screen.getByRole('alert')).toHaveTextContent(words);
+  });
+
   it('turns an empty list into clear next actions', () => {
     render(<GuestManagementPanel mode="owner" eventId="e1" guests={[]} />);
 

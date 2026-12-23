@@ -1,7 +1,9 @@
 import 'server-only';
 
-import { createUserClient } from '@/lib/server/supabase';
 import type { Locale } from '@/lib/i18n';
+import { fetchAllRows } from '@/lib/server/allRows';
+import { createUserClient } from '@/lib/server/supabase';
+import { linkRepliesToGuests } from '@/services/rsvpStats';
 
 type Intent =
   | 'summary'
@@ -14,16 +16,6 @@ type Intent =
   | 'adults'
   | 'children'
   | 'babies';
-type Guest = { id: string; full_name: string };
-type Reply = {
-  guest_id: string | null;
-  full_name: string;
-  attendance_status: 'attending' | 'not_attending' | 'maybe';
-  adults_count: number;
-  children_count: number;
-  babies_count: number;
-};
-
 function detectIntent(question: string): Intent | null {
   const text = question
     .normalize('NFKC')
@@ -118,36 +110,28 @@ export async function getHostEventAnswer({
   if (eventError) throw new Error('ASSISTANT_EVENT_READ_FAILED');
   if (!event) throw new Error('ASSISTANT_EVENT_NOT_FOUND');
 
-  const guests: Guest[] = [];
-  const replies: Reply[] = [];
-  // Supabase projects often cap a request at 1,000 rows. Page through the whole
-  // event so counts never silently become inaccurate for a large Pro event.
-  for (let page = 0; page < 10; page += 1) {
-    const { data, error } = await supabase
-      .from('guests')
-      .select('id, full_name')
-      .eq('event_id', eventId)
-      .eq('is_active', true)
-      .is('token_revoked_at', null)
-      .order('id')
-      .range(page * 1000, page * 1000 + 999);
-    if (error || !data) throw new Error('ASSISTANT_GUEST_READ_FAILED');
-    guests.push(...data);
-    if (data.length < 1000) break;
-    if (page === 9) throw new Error('ASSISTANT_TOO_MANY_ROWS');
-  }
-  for (let page = 0; page < 10; page += 1) {
-    const { data, error } = await supabase
-      .from('rsvps')
-      .select('guest_id, full_name, attendance_status, adults_count, children_count, babies_count')
-      .eq('event_id', eventId)
-      .order('id')
-      .range(page * 1000, page * 1000 + 999);
-    if (error || !data) throw new Error('ASSISTANT_RSVP_READ_FAILED');
-    replies.push(...data);
-    if (data.length < 1000) break;
-    if (page === 9) throw new Error('ASSISTANT_TOO_MANY_ROWS');
-  }
+  const [guests, replies] = await Promise.all([
+    fetchAllRows('guests', (from, to) =>
+      supabase
+        .from('guests')
+        .select('id, full_name, phone_normalized')
+        .eq('event_id', eventId)
+        .eq('is_active', true)
+        .is('token_revoked_at', null)
+        .order('id')
+        .range(from, to),
+    ),
+    fetchAllRows('replies', (from, to) =>
+      supabase
+        .from('rsvps')
+        .select(
+          'guest_id, phone_normalized, full_name, attendance_status, adults_count, children_count, babies_count',
+        )
+        .eq('event_id', eventId)
+        .order('id')
+        .range(from, to),
+    ),
+  ]);
 
   const link = {
     href: `/dashboard/events/${eventId}${intent === 'unanswered' || intent === 'guests' ? '/guests' : ''}`,
@@ -191,9 +175,7 @@ export async function getHostEventAnswer({
     };
   }
   if (intent === 'unanswered') {
-    const repliedIds = new Set(
-      replies.flatMap((reply) => (reply.guest_id ? [reply.guest_id] : [])),
-    );
+    const repliedIds = new Set(linkRepliesToGuests(replies, guests).map((reply) => reply.guest_id));
     const pending = guests.filter((guest) => !repliedIds.has(guest.id));
     return {
       answer:
@@ -206,8 +188,8 @@ export async function getHostEventAnswer({
           locale,
         ) +
         (locale === 'he'
-          ? ' תשובות להזמנה ציבורית אינן משויכות אוטומטית לרשימה האישית.'
-          : ' Replies through the public link are not automatically matched to personal invites.'),
+          ? ' תשובה דרך הקישור הציבורי נספרת כאן רק כשמספר הטלפון זהה לזה שברשימה.'
+          : ' A reply through the public link counts here only when its phone number is the one on the list.'),
       links: [link],
     };
   }

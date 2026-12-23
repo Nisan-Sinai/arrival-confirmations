@@ -48,6 +48,7 @@ export const en: Dictionary = {
     attendanceRequired: 'Please choose whether you are coming',
     countNegative: 'This cannot be a negative number',
     countTooLarge: 'That number is too high',
+    attendeesRequired: 'Please choose at least one person who is coming',
     consentRequired: 'Please agree to your details being used before sending',
     notesTooLong: 'That note is too long',
     dietaryTooLong: 'That is too long',
@@ -181,6 +182,9 @@ export const en: Dictionary = {
       passwordTooShort: 'The password must be at least {min} characters',
       passwordsMismatch: 'The two passwords do not match',
       linkExpired: 'The link has expired. Request a new reset link.',
+      passwordReused: 'That is your current password. Choose a new one.',
+      passwordWeak: 'That password is too easy to guess. Choose another.',
+      tooManyAttempts: 'Too many attempts. Please try again later.',
     },
     sent: {
       signupMaybe:
@@ -331,7 +335,7 @@ export const en: Dictionary = {
         {
           question: 'Can a guest change a reply they already sent?',
           answer:
-            'Yes. A guest who opens the link again and submits the form with the same phone number updates their earlier reply, and the dashboard follows.',
+            'Yes, and the dashboard follows. A personal link changes the reply from any device. With the general link, the guest opens it again on the same device and submits the form with the same phone number.',
         },
         {
           question: 'Can I print a QR code on a paper invitation?',

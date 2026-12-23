@@ -12,35 +12,131 @@ export interface ImportedGuest {
   readonly partySize: number;
   readonly tableName: string | null;
   readonly seatNumber: string | null;
+  readonly mealPreference: string | null;
   readonly notes: string | null;
 }
 
 export type GuestImportSource = 'csv' | 'xlsx';
 
-export interface GuestImportResult {
-  readonly source: GuestImportSource;
+export interface ImportedGuestRows {
   readonly rows: readonly ImportedGuest[];
+  /** The optional columns the file really had. See `importedGuestDetails`. */
+  readonly columns: readonly GuestDetailColumn[];
+  /** Rows with a name or a number but not both, by whichever of the two they held. */
+  readonly skipped: readonly string[];
 }
 
+export interface GuestImportResult extends ImportedGuestRows {
+  readonly source: GuestImportSource;
+}
+
+/**
+ * Which kind of refusal this is, for the pages that report it through the address bar and
+ * so cannot carry the sentence itself.
+ */
+export type GuestImportRefusal = 'format' | 'columns' | 'rows' | 'limit';
+
 export class GuestImportError extends Error {
-  constructor(message: string) {
+  readonly reason: GuestImportRefusal;
+
+  constructor(message: string, reason: GuestImportRefusal = 'format') {
     super(message);
     this.name = 'GuestImportError';
+    this.reason = reason;
   }
 }
 
+/**
+ * The largest file the site takes, in one place for every import.
+ *
+ * It was 5MB on the page and 1MB in practice, which is where Next.js stops reading a
+ * Server Action. `next.config.ts` raises that, but Vercel refuses any request over 4.5MB
+ * whatever the application says, so four is the most that can honestly be promised.
+ */
+export const GUEST_FILE_MAX_BYTES = 4_000_000;
+
 const HEADER_ALIASES = {
-  fullName: ['שם', 'שם מלא', 'שם המוזמן', 'name', 'full name', 'guest name'],
-  phone: ['טלפון', 'נייד', 'מספר טלפון', 'phone', 'mobile', 'telephone'],
-  email: ['אימייל', 'דואל', 'מייל', 'email', 'e-mail'],
+  fullName: [
+    'שם',
+    'שם מלא',
+    'שם המוזמן',
+    'שם פרטי',
+    'שמות',
+    'name',
+    'full name',
+    'guest name',
+    'first name',
+  ],
+  lastName: ['שם משפחה', 'last name', 'family name', 'surname'],
+  phone: [
+    'טלפון',
+    'נייד',
+    'מספר טלפון',
+    'מס טלפון',
+    'טל',
+    'טלפון נייד',
+    'טל נייד',
+    'מספר נייד',
+    'מס נייד',
+    'פלאפון',
+    'מספר פלאפון',
+    'סלולרי',
+    'phone',
+    'phone number',
+    'mobile',
+    'mobile phone',
+    'mobile number',
+    'cell',
+    'cell phone',
+    'telephone',
+  ],
+  email: ['אימייל', 'דואל', 'דוא"ל', 'מייל', 'email', 'e-mail'],
   familySide: ['צד', 'צד משפחה', 'family side', 'side'],
-  partySize: ['כמות', 'מספר מוזמנים', 'גודל קבוצה', 'party size', 'guests', 'count'],
+  partySize: [
+    'כמות',
+    'כמות מוזמנים',
+    'כמות אורחים',
+    'כמות אנשים',
+    'מספר מוזמנים',
+    'מספר אורחים',
+    'מספר אנשים',
+    'מס מוזמנים',
+    'מס אורחים',
+    'גודל קבוצה',
+    'party size',
+    'guests',
+    'count',
+  ],
   tableName: ['שולחן', 'שם שולחן', 'table', 'table name'],
   seatNumber: ['מושב', 'כיסא', 'מספר כיסא', 'seat', 'seat number'],
+  mealPreference: ['מנה', 'סוג מנה', 'העדפת מנה', 'תפריט', 'meal', 'meal preference', 'menu'],
   notes: ['הערות', 'הערה', 'notes', 'note'],
 } as const;
 
 type HeaderKey = keyof typeof HEADER_ALIASES;
+
+type GuestDetailColumn = Exclude<HeaderKey, 'fullName' | 'lastName' | 'phone'>;
+
+const DETAIL_COLUMNS: readonly GuestDetailColumn[] = [
+  'email',
+  'familySide',
+  'partySize',
+  'tableName',
+  'seatNumber',
+  'mealPreference',
+  'notes',
+];
+
+/** The optional details of a guest, named as the `guests` table names them. */
+export interface GuestDetailColumns {
+  readonly email?: string | null;
+  readonly family_side?: ImportedFamilySide;
+  readonly party_size?: number;
+  readonly table_name?: string | null;
+  readonly seat_number?: string | null;
+  readonly meal_preference?: string | null;
+  readonly notes?: string | null;
+}
 
 function normalizeHeader(value: string): string {
   return value
@@ -73,41 +169,53 @@ function headerIndex(headers: readonly string[], key: HeaderKey): number {
   return headers.findIndex((header) => aliases.includes(normalizeHeader(header)));
 }
 
-export function rowsToImportedGuests(
-  rows: readonly (readonly string[])[],
-): readonly ImportedGuest[] {
-  const nonEmpty = rows.filter((row) => row.some((cell) => cell.trim() !== ''));
-  if (nonEmpty.length === 0) throw new GuestImportError('הקובץ ריק.');
+/** How far down the headers may be. Lists often open with a title and a date. */
+const HEADER_SEARCH_ROWS = 10;
 
-  const headers = nonEmpty[0]!;
+export function rowsToImportedGuests(rows: readonly (readonly string[])[]): ImportedGuestRows {
+  const nonEmpty = rows.filter((row) => row.some((cell) => cell.trim() !== ''));
+  if (nonEmpty.length === 0) throw new GuestImportError('הקובץ ריק.', 'rows');
+
+  const headerRow = nonEmpty
+    .slice(0, HEADER_SEARCH_ROWS)
+    .findIndex((row) => headerIndex(row, 'fullName') >= 0 && headerIndex(row, 'phone') >= 0);
+  if (headerRow < 0) {
+    throw new GuestImportError('חסרות עמודות חובה: שם וטלפון.', 'columns');
+  }
+
+  const headers = nonEmpty[headerRow]!;
   const indexes: Record<HeaderKey, number> = {
     fullName: headerIndex(headers, 'fullName'),
+    lastName: headerIndex(headers, 'lastName'),
     phone: headerIndex(headers, 'phone'),
     email: headerIndex(headers, 'email'),
     familySide: headerIndex(headers, 'familySide'),
     partySize: headerIndex(headers, 'partySize'),
     tableName: headerIndex(headers, 'tableName'),
     seatNumber: headerIndex(headers, 'seatNumber'),
+    mealPreference: headerIndex(headers, 'mealPreference'),
     notes: headerIndex(headers, 'notes'),
   };
 
-  if (indexes.fullName < 0 || indexes.phone < 0) {
-    throw new GuestImportError('חסרות עמודות חובה: שם וטלפון.');
-  }
-
   const guests: ImportedGuest[] = [];
-  for (const row of nonEmpty.slice(1)) {
-    const fullName = row[indexes.fullName]?.trim() ?? '';
-    const phone = row[indexes.phone]?.trim() ?? '';
-    if (fullName === '' && phone === '') continue;
-    if (fullName === '' || phone === '') {
-      throw new GuestImportError('בכל שורה חייבים להופיע שם וטלפון.');
-    }
-
+  const skipped: string[] = [];
+  for (const row of nonEmpty.slice(headerRow + 1)) {
     const cell = (key: HeaderKey): string | undefined => {
       const index = indexes[key];
       return index < 0 ? undefined : row[index];
     };
+
+    const firstName = cell('fullName')?.trim() ?? '';
+    const lastName = cell('lastName')?.trim() ?? '';
+    // A file with both "שם מלא" and "שם משפחה" would otherwise say the surname twice.
+    const fullName = firstName.includes(lastName) ? firstName : `${firstName} ${lastName}`.trim();
+    const phone = cell('phone')?.trim() ?? '';
+    if (fullName === '' && phone === '') continue;
+    // One relative nobody has a number for used to refuse the whole list.
+    if (fullName === '' || phone === '') {
+      skipped.push(fullName || phone);
+      continue;
+    }
 
     guests.push({
       fullName,
@@ -117,13 +225,45 @@ export function rowsToImportedGuests(
       partySize: parsePartySize(cell('partySize')),
       tableName: textOrNull(cell('tableName')),
       seatNumber: textOrNull(cell('seatNumber')),
+      mealPreference: textOrNull(cell('mealPreference'))?.slice(0, 120) ?? null,
       notes: textOrNull(cell('notes')),
     });
   }
 
-  if (guests.length === 0) throw new GuestImportError('לא נמצאו מוזמנים בקובץ.');
-  if (guests.length > 1_000) throw new GuestImportError('ניתן לייבא עד 1,000 מוזמנים בכל קובץ.');
-  return guests;
+  if (guests.length === 0) {
+    throw new GuestImportError(
+      skipped.length > 0 ? 'בכל שורה חייבים להופיע שם וטלפון.' : 'לא נמצאו מוזמנים בקובץ.',
+      'rows',
+    );
+  }
+  if (guests.length > 1_000) {
+    throw new GuestImportError('ניתן לייבא עד 1,000 מוזמנים בכל קובץ.', 'limit');
+  }
+
+  const columns = DETAIL_COLUMNS.filter((key) => indexes[key] >= 0);
+  return { rows: guests, columns, skipped };
+}
+
+/**
+ * A guest's optional details as database columns, holding only what the file spoke about.
+ *
+ * An import updates the guests who are already on the list. Writing a default for a column
+ * the file never had turned a second import of names and numbers into the loss of every
+ * head count, table and note the host had entered since the first.
+ */
+export function importedGuestDetails(
+  guest: ImportedGuest,
+  columns: readonly GuestDetailColumn[],
+): GuestDetailColumns {
+  return {
+    ...(columns.includes('email') && { email: guest.email }),
+    ...(columns.includes('familySide') && { family_side: guest.familySide }),
+    ...(columns.includes('partySize') && { party_size: guest.partySize }),
+    ...(columns.includes('tableName') && { table_name: guest.tableName }),
+    ...(columns.includes('seatNumber') && { seat_number: guest.seatNumber }),
+    ...(columns.includes('mealPreference') && { meal_preference: guest.mealPreference }),
+    ...(columns.includes('notes') && { notes: guest.notes }),
+  };
 }
 
 export function parseDelimitedText(text: string): readonly (readonly string[])[] {
@@ -237,12 +377,30 @@ function columnIndex(reference: string): number {
   return value - 1;
 }
 
+/**
+ * Every `<name …>` element, in order, including those written `<name … />`.
+ *
+ * Excel writes an empty cell that has a border or a colour as `<c r="B2" s="1"/>`. Reading
+ * only the long form took such a cell for the opening of the next one, so the phone number
+ * landed in the e-mail column and the file was refused for having no phone numbers.
+ */
+function xmlElements(xml: string, name: string): readonly { attributes: string; body: string }[] {
+  const element = new RegExp(`<${name}\\b([^>]*?)(?:/>|>([\\s\\S]*?)</${name}>)`, 'g');
+  return [...xml.matchAll(element)].map((match) => ({
+    attributes: match[1]!,
+    body: match[2] ?? '',
+  }));
+}
+
 function parseSharedStrings(xml: string | undefined): readonly string[] {
   if (xml === undefined) return [];
-  return [...xml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map((match) => {
-    const fragments = [...match[1]!.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)];
-    return decodeXmlText(fragments.map((fragment) => fragment[1]!).join(''));
-  });
+  return xmlElements(xml, 'si').map(({ body }) =>
+    decodeXmlText(
+      xmlElements(body, 't')
+        .map((fragment) => fragment.body)
+        .join(''),
+    ),
+  );
 }
 
 function parseSheetRows(
@@ -250,11 +408,9 @@ function parseSheetRows(
   sharedStrings: readonly string[],
 ): readonly (readonly string[])[] {
   const rows: string[][] = [];
-  for (const rowMatch of xml.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) {
+  for (const { body: cells } of xmlElements(xml, 'row')) {
     const row: string[] = [];
-    for (const cellMatch of rowMatch[1]!.matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/g)) {
-      const attributes = cellMatch[1]!;
-      const body = cellMatch[2]!;
+    for (const { attributes, body } of xmlElements(cells, 'c')) {
       const referenceMatch = /\br="([A-Z]+\d+)"/i.exec(attributes);
       const typeMatch = /\bt="([^"]+)"/.exec(attributes);
       const valueMatch = /<v>([\s\S]*?)<\/v>/.exec(body);
@@ -289,14 +445,29 @@ export function parseXlsxRows(input: Uint8Array): readonly (readonly string[])[]
   return parseSheetRows(sheet.toString('utf8'), parseSharedStrings(shared?.toString('utf8')));
 }
 
+/**
+ * The text of a CSV, whichever way Excel saved it.
+ *
+ * "CSV (Comma delimited)" on a Hebrew Windows is written in Windows-1255 and "Unicode
+ * Text" in UTF-16. Read as UTF-8 both turned the headers to noise, and the host was told
+ * the name and phone columns were missing while looking at them.
+ */
+function decodeText(input: Uint8Array): string {
+  if (input[0] === 0xff && input[1] === 0xfe) return new TextDecoder('utf-16le').decode(input);
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(input);
+  } catch {
+    return new TextDecoder('windows-1255').decode(input);
+  }
+}
+
 export function importGuestsFromFile(input: Uint8Array, fileName: string): GuestImportResult {
   const lower = fileName.toLocaleLowerCase('en-US');
   if (lower.endsWith('.xlsx')) {
-    return { source: 'xlsx', rows: rowsToImportedGuests(parseXlsxRows(input)) };
+    return { source: 'xlsx', ...rowsToImportedGuests(parseXlsxRows(input)) };
   }
   if (lower.endsWith('.csv') || lower.endsWith('.tsv') || lower.endsWith('.txt')) {
-    const text = new TextDecoder('utf-8').decode(input).replace(/^\uFEFF/, '');
-    return { source: 'csv', rows: rowsToImportedGuests(parseDelimitedText(text)) };
+    return { source: 'csv', ...rowsToImportedGuests(parseDelimitedText(decodeText(input))) };
   }
   throw new GuestImportError('יש להעלות קובץ Excel מסוג XLSX או קובץ CSV/TSV.');
 }

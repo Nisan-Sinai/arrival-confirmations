@@ -13,7 +13,10 @@ describe('analytics CSP scope', () => {
         .filter(
           (rule) =>
             rule.source !== '/:path*' &&
-            rule.headers.some((header) => header.key === 'Content-Security-Policy'),
+            rule.headers.some(
+              (header) =>
+                header.key === 'Content-Security-Policy' && header.value.includes('google'),
+            ),
         )
         .map((rule) => rule.source)
         .sort(),
@@ -21,7 +24,7 @@ describe('analytics CSP scope', () => {
     for (const rule of rules.filter(
       (entry) =>
         entry.source !== '/:path*' &&
-        entry.headers.some((header) => header.key === 'Content-Security-Policy'),
+        entry.headers.some((header) => header.value.includes('google')),
     )) {
       const csp = rule.headers[0]?.value ?? '';
       expect(csp).toContain('https://www.googletagmanager.com');
@@ -47,5 +50,20 @@ describe('analytics CSP scope', () => {
           ?.headers.some((header) => header.key === 'X-Robots-Tag'),
       ).toBe(false);
     }
+  });
+
+  it("lets the pages that carry a host's logo load it from wherever it is hosted", async () => {
+    const rules = await nextConfig.headers!();
+    const imageSources = (source: string) =>
+      rules
+        .findLast((rule) => rule.source === source)
+        ?.headers.find((header) => header.key === 'Content-Security-Policy')
+        ?.value.split('; ')
+        .find((directive) => directive.startsWith('img-src'));
+
+    for (const source of ['/e/:publicId', '/invite', '/admin/events/:id/preview']) {
+      expect(imageSources(source), source).toBe("img-src 'self' https: data: blob:");
+    }
+    expect(imageSources('/:path*')).toBe("img-src 'self' data: blob:");
   });
 });

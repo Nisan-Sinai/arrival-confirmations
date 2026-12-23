@@ -97,7 +97,12 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  experimental: { globalNotFound: true },
+  experimental: {
+    globalNotFound: true,
+    // Next.js stops reading a Server Action at 1MB, and a guest list exported from Excel
+    // passes that. Vercel's own ceiling is 4.5MB; `GUEST_FILE_MAX_BYTES` sits below both.
+    serverActions: { bodySizeLimit: '4.5mb' },
+  },
   env: {
     NEXT_PUBLIC_PREVIEW_SIGN_IN: JSON.stringify(previewReturnAddresses(process.env)),
   },
@@ -126,6 +131,7 @@ const nextConfig: NextConfig = {
         "connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com",
       )
       .replace("img-src 'self'", "img-src 'self' https://www.google-analytics.com");
+    const logoPolicy = contentSecurityPolicy.replace("img-src 'self'", "img-src 'self' https:");
     const publicPaths = publicPages.flatMap((path) =>
       locales.map((locale) => localePath(locale, path)),
     );
@@ -137,6 +143,12 @@ const nextConfig: NextConfig = {
           headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }],
         })),
       ),
+      // The host's own logo, which they give as an address anywhere on the web. It is a paid
+      // feature, and the policy that names no other image source blocked every one.
+      ...['/e/:publicId', '/invite', '/admin/events/:id/preview'].map((source) => ({
+        source,
+        headers: [{ key: 'Content-Security-Policy', value: logoPolicy }],
+      })),
       ...publicPaths.map((source) => ({
         source,
         headers: [{ key: 'Content-Security-Policy', value: publicPolicy }],

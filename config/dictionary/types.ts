@@ -54,6 +54,7 @@ export type Dictionary = {
     attendanceRequired: string;
     countNegative: string;
     countTooLarge: string;
+    attendeesRequired: string;
     consentRequired: string;
     notesTooLong: string;
     dietaryTooLong: string;
@@ -180,6 +181,9 @@ export type Dictionary = {
       passwordTooShort: string;
       passwordsMismatch: string;
       linkExpired: string;
+      passwordReused: string;
+      passwordWeak: string;
+      tooManyAttempts: string;
     };
     /** Server-action "we sent a mail" acknowledgements, deliberately non-committal. */
     sent: {

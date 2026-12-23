@@ -8,6 +8,7 @@ import { getPlanDefinition, isMonetizedEvent } from '@/app/_lib/plans';
 import { loadPlatformWhatsAppSettings } from '@/app/_lib/platformWhatsAppSettings';
 import { readWhatsAppCloudConfig } from '@/app/_lib/whatsappCloud';
 import { buttonClass } from '@/components/ui/button';
+import { Alert } from '@/components/ui/feedback';
 import { Icon } from '@/components/ui/icons';
 import { Container } from '@/components/ui/layout';
 import { BackLink, PageHeader } from '@/components/ui/page-header';
@@ -20,7 +21,9 @@ import { AutomaticWhatsAppSendPanel } from '@/features/admin/AutomaticWhatsAppSe
 import { WhatsAppSendCenter } from '@/features/admin/WhatsAppSendCenter';
 import type { PremiumAttendanceStatus } from '@/lib/premiumWhatsApp';
 import type { ProSeatingTable, TableShape } from '@/lib/proSeating';
+import { fetchAllRows } from '@/lib/server/allRows';
 import { createPrivilegedClient, createUserClient } from '@/lib/server/supabase';
+import { linkRepliesToGuests } from '@/services/rsvpStats';
 
 export const metadata: Metadata = {
   title: 'ניהול מוזמנים',
@@ -47,6 +50,7 @@ interface GuestRow {
   readonly id: string;
   readonly full_name: string;
   readonly phone: string;
+  readonly phone_normalized: string;
   readonly email: string | null;
   readonly party_size: number;
   readonly table_name: string | null;
@@ -58,8 +62,6 @@ interface GuestRow {
   readonly invite_first_opened_at: string | null;
   readonly invite_last_opened_at: string | null;
   readonly invite_open_count: number;
-  readonly invite_last_response_at: string | null;
-  readonly invite_last_response_status: PremiumAttendanceStatus;
   readonly table_id?: string | null;
   readonly seating_group?: string | null;
   readonly meal_preference?: string | null;
@@ -70,7 +72,9 @@ interface GuestRow {
 
 interface RsvpRow {
   readonly guest_id: string | null;
+  readonly phone_normalized: string;
   readonly attendance_status: Exclude<PremiumAttendanceStatus, null>;
+  readonly updated_at: string;
 }
 
 interface SeatingTableRow {
@@ -117,7 +121,7 @@ export default async function GuestPage({ params, searchParams }: GuestPageProps
   const { data: event } = await guestDb
     .from('events')
     .select(
-      'id, title, public_id, created_at, brand_primary_color, brand_accent_color, brand_logo_url, invitation_style',
+      'id, title, public_id, is_active, created_at, brand_primary_color, brand_accent_color, brand_logo_url, invitation_style',
     )
     .eq('id', id)
     .maybeSingle();
@@ -143,38 +147,54 @@ export default async function GuestPage({ params, searchParams }: GuestPageProps
     : (getPlanDefinition('premium')?.attendeeLimit ?? 1_000);
 
   const baseGuestColumns =
-    'id, full_name, phone, email, party_size, table_name, seat_number, family_side, notes, checked_in_at, invite_link_issued_at, invite_first_opened_at, invite_last_opened_at, invite_open_count, invite_last_response_at, invite_last_response_status';
+    'id, full_name, phone, phone_normalized, email, party_size, table_name, seat_number, family_side, notes, checked_in_at, invite_link_issued_at, invite_first_opened_at, invite_last_opened_at, invite_open_count';
   const guestColumns = isPro
     ? `${baseGuestColumns}, table_id, seating_group, meal_preference, accessibility_needs, seating_priority, seat_locked`
     : baseGuestColumns;
 
-  const [{ data: guests, error: guestsError }, rsvpResult, tableResult, snapshotResult] =
-    await Promise.all([
+  const [guestList, replies, tableResult, snapshotResult] = await Promise.all([
+    fetchAllRows<GuestRow>('guests', (from, to) =>
       guestDb
         .from('guests')
         .select(guestColumns)
         .eq('event_id', id)
         .eq('is_active', true)
-        .order('full_name'),
-      guestDb.from('rsvps').select('guest_id, attendance_status').eq('event_id', id),
-      isPro
-        ? guestDb
-            .from('event_seating_tables')
-            .select('id, name, shape, capacity, zone, notes, sort_order')
-            .eq('event_id', id)
-            .order('sort_order')
-            .order('name')
-        : Promise.resolve({ data: [] }),
-      isPro
-        ? guestDb
-            .from('event_seating_snapshots')
-            .select('id', { count: 'exact', head: true })
-            .eq('event_id', id)
-        : Promise.resolve({ count: 0 }),
-    ]);
-  if (guestsError) throw new Error(`Guest list failed: ${guestsError.code}`);
+        .order('full_name')
+        .order('id')
+        .range(from, to)
+        .overrideTypes<GuestRow[], { merge: false }>(),
+    ),
+    fetchAllRows<RsvpRow>('replies', (from, to) =>
+      guestDb
+        .from('rsvps')
+        .select('guest_id, phone_normalized, attendance_status, updated_at')
+        .eq('event_id', id)
+        .order('id')
+        .range(from, to)
+        .overrideTypes<RsvpRow[], { merge: false }>(),
+    ),
+    isPro
+      ? guestDb
+          .from('event_seating_tables')
+          .select('id, name, shape, capacity, zone, notes, sort_order')
+          .eq('event_id', id)
+          .order('sort_order')
+          .order('name')
+      : Promise.resolve({ data: [] }),
+    isPro
+      ? guestDb
+          .from('event_seating_snapshots')
+          .select('id', { count: 'exact', head: true })
+          .eq('event_id', id)
+      : Promise.resolve({ count: 0 }),
+  ]);
 
-  const guestList = (guests ?? []) as unknown as GuestRow[];
+  // From the replies themselves, not from what the personal link last recorded: a guest who
+  // answered through the public link has answered, and one whose reply the host deleted
+  // has not.
+  const replyByGuest = new Map(
+    linkRepliesToGuests(replies, guestList).map((reply) => [reply.guest_id, reply]),
+  );
   const guestRows = guestList.map((guest) => ({
     id: guest.id,
     fullName: guest.full_name,
@@ -189,8 +209,8 @@ export default async function GuestPage({ params, searchParams }: GuestPageProps
     inviteFirstOpenedAt: guest.invite_first_opened_at,
     inviteLastOpenedAt: guest.invite_last_opened_at,
     inviteOpenCount: guest.invite_open_count,
-    inviteLastResponseAt: guest.invite_last_response_at,
-    inviteLastResponseStatus: guest.invite_last_response_status,
+    inviteLastResponseAt: replyByGuest.get(guest.id)?.updated_at ?? null,
+    inviteLastResponseStatus: replyByGuest.get(guest.id)?.attendance_status ?? null,
   }));
   const totalPeople = guestRows.reduce((sum, guest) => sum + guest.partySize, 0);
   const openedInvites = guestRows.filter((guest) => guest.inviteOpenCount > 0).length;
@@ -198,10 +218,6 @@ export default async function GuestPage({ params, searchParams }: GuestPageProps
     (guest) => guest.inviteLastResponseStatus !== null,
   ).length;
 
-  const attendanceByGuest = new Map<string, PremiumAttendanceStatus>();
-  for (const rsvp of (rsvpResult.data ?? []) as unknown as RsvpRow[]) {
-    if (rsvp.guest_id !== null) attendanceByGuest.set(rsvp.guest_id, rsvp.attendance_status);
-  }
   const premiumGuests = guestList.map((guest) => ({
     id: guest.id,
     fullName: guest.full_name,
@@ -216,7 +232,7 @@ export default async function GuestPage({ params, searchParams }: GuestPageProps
     accessibilityNeeds: guest.accessibility_needs ?? null,
     priority: guest.seating_priority ?? 0,
     seatLocked: guest.seat_locked ?? false,
-    attendanceStatus: attendanceByGuest.get(guest.id) ?? null,
+    attendanceStatus: replyByGuest.get(guest.id)?.attendance_status ?? null,
   }));
   const seatingTables: ProSeatingTable[] = (
     (tableResult.data ?? []) as unknown as SeatingTableRow[]
@@ -234,7 +250,7 @@ export default async function GuestPage({ params, searchParams }: GuestPageProps
     id: guest.id,
     fullName: guest.fullName,
     phone: guest.phone,
-    attendanceStatus: attendanceByGuest.get(guest.id) ?? null,
+    attendanceStatus: replyByGuest.get(guest.id)?.attendance_status ?? null,
     inviteLinkIssuedAt: guest.inviteLinkIssuedAt,
     inviteFirstOpenedAt: guest.inviteFirstOpenedAt,
     inviteLastOpenedAt: guest.inviteLastOpenedAt,
@@ -310,6 +326,14 @@ export default async function GuestPage({ params, searchParams }: GuestPageProps
             count={count}
             skipped={skipped}
           />
+          {!event.is_active && (
+            <Alert tone="warning" title="ההזמנה עדיין בטיוטה">
+              קישורים שיישלחו עכשיו לא ייפתחו אצל המוזמנים.{' '}
+              <Link href={`/dashboard/events/${id}/edit`} className="font-semibold underline">
+                לפרסום ההזמנה
+              </Link>
+            </Alert>
+          )}
           {automaticSending ? (
             <AutomaticWhatsAppSendPanel
               eventId={event.id}

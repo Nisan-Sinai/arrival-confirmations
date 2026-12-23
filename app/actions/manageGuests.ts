@@ -4,13 +4,17 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { GuestImportError, importGuestsFromFile } from '@/lib/guestImport';
-import { parsePastedGuests } from '@/lib/guestPaste';
-import { normalizeIsraeliPhone, PhoneNormalizationError } from '@/lib/phone';
+import { guestCandidate, readGuestContacts } from '@/app/_lib/guestContacts';
+import { findGuestByPhone, guestFormColumns, readGuestForm } from '@/app/_lib/guestForm';
+import {
+  GUEST_FILE_MAX_BYTES,
+  GuestImportError,
+  importGuestsFromFile,
+  type GuestImportResult,
+} from '@/lib/guestImport';
+import { toGuestRows } from '@/lib/guestRows';
 import { createPrivilegedClient, createUserClient } from '@/lib/server/supabase';
-import type { GuestInsert, GuestUpdate } from '@/types/guestDatabase.types';
-
-type GuestWrite = GuestUpdate;
+import type { GuestInsert } from '@/types/guestDatabase.types';
 
 function optional(value: FormDataEntryValue | null): string | null {
   const text = typeof value === 'string' ? value.trim() : '';
@@ -21,13 +25,6 @@ function eventPath(eventId: string, params: Record<string, string> = {}): string
   const search = new URLSearchParams(params);
   const suffix = search.size === 0 ? '' : `?${search.toString()}`;
   return `/dashboard/events/${eventId}/guests${suffix}`;
-}
-
-function partySize(value: FormDataEntryValue | null): number | null {
-  const text = optional(value);
-  if (text === null) return 1;
-  const parsed = Number(text);
-  return Number.isInteger(parsed) && parsed > 0 && parsed <= 100 ? parsed : null;
 }
 
 async function requireOwnedEvent(eventId: string): Promise<SupabaseClient | null> {
@@ -42,100 +39,39 @@ async function requireOwnedEvent(eventId: string): Promise<SupabaseClient | null
   return error === null && data !== null ? guestDb : null;
 }
 
-async function duplicateGuestId(
-  supabase: SupabaseClient,
-  eventId: string,
-  normalized: string,
-  excludedGuestId: string | null,
-): Promise<string | null> {
-  let query = supabase
-    .from('guests')
-    .select('id')
-    .eq('event_id', eventId)
-    .eq('phone_normalized', normalized);
-  if (excludedGuestId !== null) query = query.neq('id', excludedGuestId);
-  const { data } = await query.maybeSingle();
-  return data?.id ?? null;
-}
-
 export async function saveGuestAction(formData: FormData): Promise<void> {
   const eventId = optional(formData.get('eventId'));
   const guestId = optional(formData.get('guestId'));
-  const fullName = optional(formData.get('fullName'));
-  const phone = optional(formData.get('phone'));
-  const count = partySize(formData.get('partySize'));
   if (eventId === null) throw new Error('Invalid guest request');
   // An edit that was refused names its guest, so the page comes back with that row open
   // instead of a closed list and a message about nobody in particular.
   const refused = (error: string) =>
     eventPath(eventId, guestId === null ? { error } : { error, guest: guestId });
-  if (fullName === null || phone === null || count === null) {
-    redirect(refused('guest-fields'));
-  }
+  const form = readGuestForm(formData);
+  if (typeof form === 'string') redirect(refused(form));
 
   const supabase = await requireOwnedEvent(eventId);
   if (supabase === null) redirect('/dashboard');
 
-  let normalized: string;
-  try {
-    normalized = normalizeIsraeliPhone(phone);
-  } catch (error) {
-    if (error instanceof PhoneNormalizationError) {
-      redirect(refused('guest-phone'));
-    }
-    throw error;
-  }
+  const other = await findGuestByPhone(supabase, eventId, form.normalizedPhone, guestId);
+  if (guestId !== null && other !== null) redirect(refused('guest-duplicate'));
+  const existingId = guestId ?? other?.id ?? null;
+  const onto =
+    guestId !== null ? 'edited' : other === null ? 'new' : other.onList ? 'merged' : 'returning';
+  const columns = await guestFormColumns(supabase, eventId, form, onto);
 
-  const duplicateId = await duplicateGuestId(supabase, eventId, normalized, guestId);
-  if (guestId !== null && duplicateId !== null) {
-    redirect(refused('guest-duplicate'));
-  }
-  const effectiveGuestId = guestId ?? duplicateId;
-
-  const values: GuestWrite = {
-    full_name: fullName.slice(0, 200),
-    phone: phone.slice(0, 40),
-    phone_normalized: normalized,
-    email: optional(formData.get('email'))?.slice(0, 320) ?? null,
-    party_size: count,
-    table_name: optional(formData.get('tableName'))?.slice(0, 100) ?? null,
-    seat_number: optional(formData.get('seatNumber'))?.slice(0, 50) ?? null,
-    notes: optional(formData.get('notes'))?.slice(0, 1000) ?? null,
-    is_active: true,
-    token_revoked_at: null,
-  };
-
-  if (effectiveGuestId === null) {
-    const { error } = await supabase.from('guests').insert({
-      event_id: eventId,
-      full_name: values.full_name ?? '',
-      phone: values.phone ?? '',
-      phone_normalized: values.phone_normalized ?? '',
-      email: values.email,
-      party_size: values.party_size ?? 1,
-      table_name: values.table_name,
-      seat_number: values.seat_number,
-      notes: values.notes,
-      import_source: 'manual',
-      is_active: true,
-    });
-    if (error) redirect(refused('guest-save'));
-  } else {
-    const { data, error } = await supabase
-      .from('guests')
-      .update(values)
-      .eq('event_id', eventId)
-      .eq('id', effectiveGuestId)
-      .select('id');
-    if (error || data === null || data.length === 0) {
-      redirect(refused('guest-save'));
-    }
-  }
+  const guests = supabase.from('guests');
+  const { data, error } = await (
+    existingId === null
+      ? guests.insert({ ...columns, event_id: eventId, import_source: 'manual' })
+      : guests.update(columns).eq('event_id', eventId).eq('id', existingId)
+  ).select('id');
+  if (error || data === null || data.length === 0) redirect(refused('guest-save'));
 
   revalidatePath(`/dashboard/events/${eventId}`);
   revalidatePath(`/dashboard/events/${eventId}/guests`);
   const saved =
-    guestId !== null ? 'guest-updated' : duplicateId !== null ? 'guest-merged' : 'guest-added';
+    onto === 'edited' ? 'guest-updated' : onto === 'merged' ? 'guest-merged' : 'guest-added';
   redirect(eventPath(eventId, { saved }));
 }
 
@@ -215,61 +151,24 @@ export async function deleteGuestAction(formData: FormData): Promise<void> {
   redirect(eventPath(eventId, { saved: 'guest-deleted' }));
 }
 
-interface ImportedContact {
-  readonly name: string;
-  readonly phone: string;
+/** Rows the host should hear about, as search parameters for the page they return to. */
+function importedPath(eventId: string, saved: string, count: number, skipped: number): string {
+  return eventPath(eventId, {
+    saved,
+    count: String(count),
+    ...(skipped > 0 ? { skipped: String(skipped) } : {}),
+  });
 }
 
-function parseSelectedContacts(value: string): ImportedContact[] {
-  try {
-    const parsed: unknown = JSON.parse(value);
-    if (!Array.isArray(parsed)) return [];
-    const rows: ImportedContact[] = [];
-    for (const item of parsed) {
-      if (typeof item !== 'object' || item === null) continue;
-      const name = 'name' in item && typeof item.name === 'string' ? item.name.trim() : '';
-      const phone = 'phone' in item && typeof item.phone === 'string' ? item.phone.trim() : '';
-      if (name !== '' && phone !== '') rows.push({ name, phone });
-    }
-    return rows;
-  } catch {
-    return [];
-  }
-}
-
-async function upsertContacts(
+async function upsertGuests(
   supabase: SupabaseClient,
-  eventId: string,
-  contacts: readonly ImportedContact[],
-  source: string,
-): Promise<{ saved: number; invalid: number }> {
-  const unique = new Map<string, GuestInsert>();
-  let invalid = 0;
-  for (const contact of contacts) {
-    try {
-      const normalized = normalizeIsraeliPhone(contact.phone);
-      unique.set(normalized, {
-        event_id: eventId,
-        full_name: contact.name.slice(0, 200),
-        phone: contact.phone.slice(0, 40),
-        phone_normalized: normalized,
-        party_size: 1,
-        import_source: source,
-        is_active: true,
-      });
-    } catch (error) {
-      if (error instanceof PhoneNormalizationError) invalid += 1;
-      else throw error;
-    }
-  }
-  if (unique.size === 0) return { saved: 0, invalid };
-
-  const { error } = await supabase.from('guests').upsert([...unique.values()], {
+  rows: readonly GuestInsert[],
+): Promise<boolean> {
+  const { error } = await supabase.from('guests').upsert([...rows], {
     onConflict: 'event_id,phone_normalized',
     ignoreDuplicates: false,
   });
-  if (error) throw new Error(`Guest contact import failed: ${error.code}`);
-  return { saved: unique.size, invalid };
+  return error === null;
 }
 
 export async function importPhoneContactsAction(formData: FormData): Promise<void> {
@@ -278,45 +177,26 @@ export async function importPhoneContactsAction(formData: FormData): Promise<voi
   const supabase = await requireOwnedEvent(eventId);
   if (supabase === null) redirect('/dashboard');
 
-  const selected = parseSelectedContacts(optional(formData.get('contactsJson')) ?? '');
-  const rawPaste = optional(formData.get('pastedContacts')) ?? '';
-  let pasted: ImportedContact[] = [];
-  let skipped: readonly string[] = [];
-  if (rawPaste.trim() !== '') {
-    try {
-      const parsed = parsePastedGuests(rawPaste);
-      pasted = parsed.guests.map((guest) => ({ name: guest.fullName, phone: guest.phone }));
-      skipped = parsed.skipped;
-    } catch (error) {
-      if (!(error instanceof GuestImportError)) throw error;
-      redirect(eventPath(eventId, { error: 'contacts-none' }));
-    }
+  const contacts = readGuestContacts(formData);
+  if (contacts.candidates.length === 0) {
+    const error = contacts.source === null ? 'contacts-empty' : 'contacts-none';
+    redirect(eventPath(eventId, { error }));
   }
-  const contacts = selected.length > 0 ? selected : pasted;
-  if (contacts.length === 0) redirect(eventPath(eventId, { error: 'contacts-empty' }));
 
-  let savedCount: number;
-  try {
-    const result = await upsertContacts(
-      supabase,
-      eventId,
-      contacts,
-      selected.length > 0 ? 'phone_contacts' : 'pasted_contacts',
-    );
-    savedCount = result.saved;
-  } catch {
+  const { rows, refused, repeated } = toGuestRows(
+    eventId,
+    contacts.candidates,
+    contacts.source === 'phone' ? 'phone_contacts' : 'pasted_contacts',
+  );
+  if (rows.length === 0) redirect(eventPath(eventId, { error: 'contacts-invalid' }));
+  if (!(await upsertGuests(supabase, rows))) {
     redirect(eventPath(eventId, { error: 'contacts-save' }));
   }
 
-  if (savedCount === 0) redirect(eventPath(eventId, { error: 'contacts-invalid' }));
   revalidatePath(`/dashboard/events/${eventId}`);
   revalidatePath(`/dashboard/events/${eventId}/guests`);
   redirect(
-    eventPath(eventId, {
-      saved: 'contacts',
-      count: String(savedCount),
-      ...(skipped.length > 0 ? { skipped: String(skipped.length) } : {}),
-    }),
+    importedPath(eventId, 'contacts', rows.length, contacts.skipped + refused.length + repeated),
   );
 }
 
@@ -330,25 +210,31 @@ export async function importGuestFileAction(formData: FormData): Promise<void> {
   if (!(file instanceof File) || file.size === 0) {
     redirect(eventPath(eventId, { error: 'file-empty' }));
   }
-  if (file.size > 5_000_000) redirect(eventPath(eventId, { error: 'file-large' }));
+  if (file.size > GUEST_FILE_MAX_BYTES) redirect(eventPath(eventId, { error: 'file-large' }));
 
-  let savedCount: number;
+  let parsed: GuestImportResult;
   try {
-    const parsed = importGuestsFromFile(new Uint8Array(await file.arrayBuffer()), file.name);
-    const rows = parsed.rows.map((guest) => ({ name: guest.fullName, phone: guest.phone }));
-    const result = await upsertContacts(supabase, eventId, rows, parsed.source);
-    savedCount = result.saved;
+    parsed = importGuestsFromFile(new Uint8Array(await file.arrayBuffer()), file.name);
   } catch (error) {
-    if (error instanceof GuestImportError) {
-      redirect(eventPath(eventId, { error: 'file-format' }));
-    }
+    const reason = error instanceof GuestImportError ? error.reason : 'format';
+    redirect(eventPath(eventId, { error: `file-${reason}` }));
+  }
+
+  const { rows, refused, repeated } = toGuestRows(
+    eventId,
+    parsed.rows.map((guest) => guestCandidate(guest.fullName, guest.phone)),
+    parsed.source,
+  );
+  if (rows.length === 0) redirect(eventPath(eventId, { error: 'contacts-invalid' }));
+  if (!(await upsertGuests(supabase, rows))) {
     redirect(eventPath(eventId, { error: 'contacts-save' }));
   }
 
-  if (savedCount === 0) redirect(eventPath(eventId, { error: 'contacts-invalid' }));
   revalidatePath(`/dashboard/events/${eventId}`);
   revalidatePath(`/dashboard/events/${eventId}/guests`);
-  redirect(eventPath(eventId, { saved: 'file', count: String(savedCount) }));
+  redirect(
+    importedPath(eventId, 'file', rows.length, parsed.skipped.length + refused.length + repeated),
+  );
 }
 
 /**

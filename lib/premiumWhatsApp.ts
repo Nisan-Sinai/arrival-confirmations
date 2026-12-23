@@ -26,6 +26,10 @@ export type PremiumMessageKind = (typeof PREMIUM_MESSAGE_KINDS)[number];
 export const PREMIUM_CAMPAIGN_SCOPES = ['unanswered', 'not_sent', 'attending', 'all'] as const;
 export type PremiumCampaignScope = (typeof PREMIUM_CAMPAIGN_SCOPES)[number];
 
+/** Every way of sending a link refuses a draft with the same words. */
+export const EVENT_DRAFT_REFUSED =
+  'ההזמנה עדיין בטיוטה, והקישור לא ייפתח אצל המוזמנים. פרסמו אותה דרך עריכת ההזמנה ואז שלחו.';
+
 export type PremiumAttendanceStatus = 'attending' | 'not_attending' | 'maybe' | null;
 
 export interface PremiumCampaignGuest {

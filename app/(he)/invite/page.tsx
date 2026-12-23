@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { findGuestReply } from '@/app/_lib/guestReply';
 import { Card } from '@/components/ui/card';
 import { InvitationPalette } from '@/features/invite/InvitationPalette';
 import { InvitationStage, RsvpBand } from '@/features/invite/InvitationStage';
@@ -53,13 +54,7 @@ export default async function PersonalInvitePage() {
     );
   }
 
-  const privileged = createPrivilegedClient();
-  const { data: existingRsvp } = await privileged
-    .from('rsvps')
-    .select('attendance_status, adults_count')
-    .eq('event_id', context.event.id)
-    .eq('guest_id', context.guest.id)
-    .maybeSingle();
+  const { reply } = await findGuestReply(createPrivilegedClient(), context.event.id, context.guest);
 
   const palette = invitationPalette(event.event_type, branding);
 
@@ -86,10 +81,8 @@ export default async function PersonalInvitePage() {
         <PersonalRsvpButtons
           guestName={context.guest.fullName}
           partySize={context.guest.partySize}
-          currentStatus={existingRsvp?.attendance_status ?? null}
-          currentAttendeeCount={
-            existingRsvp?.attendance_status === 'attending' ? existingRsvp.adults_count : null
-          }
+          currentStatus={reply?.status ?? null}
+          currentAttendeeCount={reply?.status === 'attending' ? reply.total : null}
         />
 
         <GiftLink url={context.event.giftUrl} />
