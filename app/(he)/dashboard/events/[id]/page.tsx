@@ -14,6 +14,7 @@ import { ReplyTrendCard } from '@/features/admin/ReplyTrendCard';
 import { ResponseRateTile } from '@/features/admin/ResponseRateTile';
 import { RsvpList } from '@/features/admin/RsvpList';
 import { ShareInvitation } from '@/features/admin/ShareInvitation';
+import { EventArch } from '@/features/invite/EventArch';
 import { describeTimeUntilEvent, formatEventDate, formatEventWeekday } from '@/lib/eventDate';
 import { resolveRequestOrigin } from '@/lib/server/origin';
 import { createUserClient } from '@/lib/server/supabase';
@@ -79,7 +80,7 @@ export default async function EventRsvpsPage({ params }: { params: Promise<{ id:
   const { data: event } = await supabase
     .from('events')
     .select(
-      'id, public_id, title, event_type, event_date, venue_name, honoree_display_name, is_active, expected_guests',
+      'id, public_id, title, event_type, event_date, venue_name, honoree_display_name, is_active, expected_guests, brand_primary_color, brand_accent_color',
     )
     .eq('id', id)
     .maybeSingle();
@@ -128,6 +129,14 @@ export default async function EventRsvpsPage({ params }: { params: Promise<{ id:
 
         <PageHeader
           className="mt-4"
+          art={
+            <EventArch
+              eventType={event.event_type}
+              primaryColor={event.brand_primary_color}
+              accentColor={event.brand_accent_color}
+              className="sm:h-32 sm:w-28"
+            />
+          }
           badges={
             <>
               <Badge tone="gold">{preset.label}</Badge>

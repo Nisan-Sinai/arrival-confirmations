@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { EVENT_TYPES } from '@/config/eventTypes';
 import type { PublicEvent } from '@/repositories/eventRepository';
 
 /**
@@ -23,26 +24,6 @@ vi.mock('@/features/invite/Countdown', () => ({
     <output data-testid="target">{targetMs}</output>
   ),
 }));
-
-vi.mock('@/features/invite/Ornaments', () => {
-  const ornament = (name: string) => {
-    const Ornament = () => <i data-ornament={name} />;
-    Ornament.displayName = name;
-    return Ornament;
-  };
-  return {
-    WatercolourWash: ornament('WatercolourWash'),
-    CornerFiligree: ornament('CornerFiligree'),
-    Bunting: ornament('Bunting'),
-    Balloons: ornament('Balloons'),
-    TeddyBear: ornament('TeddyBear'),
-    GiftAndShoes: ornament('GiftAndShoes'),
-    GiftBox: ornament('GiftBox'),
-    Confetti: ornament('Confetti'),
-    Rings: ornament('Rings'),
-    FloralSprig: ornament('FloralSprig'),
-  };
-});
 
 const { InvitationCard } = await import('@/features/invite/InvitationCard');
 
@@ -70,10 +51,8 @@ function event(overrides: Partial<PublicEvent> = {}): PublicEvent {
   };
 }
 
-const ornaments = (container: HTMLElement): string[] =>
-  [...container.querySelectorAll('[data-ornament]')]
-    .map((node) => node.getAttribute('data-ornament')!)
-    .filter((name) => name !== 'WatercolourWash' && name !== 'CornerFiligree');
+const emblem = (container: HTMLElement): string | null | undefined =>
+  container.querySelector('[data-emblem]')?.getAttribute('data-emblem');
 
 describe('InvitationCard countdown target', () => {
   it('counts down to the ceremony in Israel time on a winter date', () => {
@@ -95,39 +74,25 @@ describe('InvitationCard countdown target', () => {
 });
 
 describe('InvitationCard artwork', () => {
-  it('keeps the original nursery scene on a brit', () => {
+  it('draws the teddy bear on a brit', () => {
     const { container } = render(<InvitationCard event={event({ event_type: 'brit_mila' })} />);
-    expect(ornaments(container)).toEqual([
-      'Bunting',
-      'Balloons',
-      'TeddyBear',
-      'GiftAndShoes',
-      'FloralSprig',
-    ]);
+    expect(emblem(container)).toBe('nursery');
   });
 
-  it('puts rings and sprigs, and nothing from the nursery, on a wedding', () => {
+  it('puts rings, and nothing from the nursery, on a wedding', () => {
     const { container } = render(<InvitationCard event={event({ event_type: 'wedding' })} />);
-    expect(ornaments(container)).toEqual(['Rings', 'FloralSprig', 'FloralSprig']);
+    expect(emblem(container)).toBe('wedding');
   });
 
-  it('gives a bat mitzvah a party without a bear or baby shoes', () => {
+  it('gives a bat mitzvah a scroll and not a bear', () => {
     const { container } = render(<InvitationCard event={event({ event_type: 'bat_mitzvah' })} />);
-    const drawn = ornaments(container);
-    expect(drawn).toEqual(['Bunting', 'Balloons', 'Confetti', 'GiftBox']);
-    expect(drawn).not.toContain('TeddyBear');
-    expect(drawn).not.toContain('GiftAndShoes');
+    expect(emblem(container)).toBe('mitzvah');
   });
 
-  it('leaves a henna with the sprigs alone', () => {
-    const { container } = render(<InvitationCard event={event({ event_type: 'henna' })} />);
-    expect(ornaments(container)).toEqual(['FloralSprig', 'FloralSprig']);
-  });
-
-  it('draws the four corners on every kind of event', () => {
-    for (const type of ['brit_mila', 'wedding', 'birthday', 'other'] as const) {
+  it('hides the drawing from assistive technology on every kind of event', () => {
+    for (const type of EVENT_TYPES) {
       const { container, unmount } = render(<InvitationCard event={event({ event_type: type })} />);
-      expect(container.querySelectorAll('[data-ornament="CornerFiligree"]')).toHaveLength(4);
+      expect(container.querySelector('[data-emblem]'), type).toHaveAttribute('aria-hidden', 'true');
       unmount();
     }
   });
@@ -139,7 +104,13 @@ describe('InvitationCard content', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'חתונה' })).toBeInTheDocument();
     expect(screen.getByText('נועה ואיתי')).toBeInTheDocument();
     expect(screen.getByText('משפחת כהן ומשפחת לוי')).toBeInTheDocument();
-    // 15 December 2026 is a Tuesday; the weekday shares its medallion with the date.
+    // 15 December 2026 is a Tuesday; the weekday heads the date.
     expect(screen.getByText(/ביום שלישי/)).toBeInTheDocument();
+  });
+
+  it('does not head an unlisted occasion with the words the host picked it by', () => {
+    render(<InvitationCard event={event({ event_type: 'other' })} />);
+    expect(screen.getByRole('heading', { level: 1, name: 'הזמנה' })).toBeInTheDocument();
+    expect(screen.queryByText('אירוע אחר')).not.toBeInTheDocument();
   });
 });

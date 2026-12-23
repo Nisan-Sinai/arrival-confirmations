@@ -135,6 +135,8 @@ export type Database = {
           owner_user_id: string | null;
           public_id: string;
           address: string;
+          brand_accent_color: string;
+          brand_primary_color: string;
           ceremony_time: string | null;
           contact_phone: string | null;
           created_at: string;
@@ -160,6 +162,8 @@ export type Database = {
           owner_user_id?: string | null;
           public_id: string;
           address: string;
+          brand_accent_color?: string;
+          brand_primary_color?: string;
           ceremony_time?: string | null;
           contact_phone?: string | null;
           created_at?: string;
@@ -185,6 +189,8 @@ export type Database = {
           owner_user_id?: string | null;
           public_id?: string;
           address?: string;
+          brand_accent_color?: string;
+          brand_primary_color?: string;
           ceremony_time?: string | null;
           contact_phone?: string | null;
           created_at?: string;

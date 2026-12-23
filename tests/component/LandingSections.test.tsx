@@ -101,7 +101,7 @@ describe.each(locales)('before and after (%s)', (locale) => {
   it('ends on the sign-up call to action in the same language', () => {
     render(<Comparison locale={locale} />);
 
-    const cta = within(screen.getByRole('list').parentElement!).getByRole('link');
+    const cta = screen.getByRole('link');
     expect(cta).toHaveAttribute('href', locale === 'he' ? '/signup' : '/en/signup');
   });
 });

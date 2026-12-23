@@ -283,7 +283,7 @@ export function GuidePage({ locale, path = '/guide' }: { locale: Locale; path?: 
                 </ul>
 
                 {/* The page ends on the action it has been explaining how to take. */}
-                <div className="bg-surface-ink text-primary-foreground mt-12 flex flex-col items-start gap-5 rounded-3xl border border-white/10 p-7 sm:flex-row sm:items-center sm:justify-between sm:p-9">
+                <div className="bg-surface-ink text-primary-foreground mt-12 flex flex-col items-start gap-5 rounded-3xl p-7 sm:flex-row sm:items-center sm:justify-between sm:p-9">
                   <div>
                     <p className="font-[family-name:var(--font-display)] text-2xl font-bold">
                       {labels.ctaTitle}
@@ -295,7 +295,7 @@ export function GuidePage({ locale, path = '/guide' }: { locale: Locale; path?: 
                     className={buttonClass({
                       variant: 'gold',
                       className:
-                        'shrink-0 border-[#e6c390] bg-[#e9c892] text-[#381c26] hover:bg-[#f2d9ad]',
+                        'bg-accent text-surface-ink shrink-0 border-transparent hover:bg-(--paper-glow)',
                     })}
                   >
                     {header.signup}

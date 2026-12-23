@@ -40,11 +40,11 @@ export function SiteFooter({ locale }: { locale: Locale }) {
   const { footer, site } = dictionary;
 
   const linkClass =
-    'text-muted-foreground hover:text-primary inline-flex min-h-8 items-center rounded-sm text-sm transition-colors duration-(--duration-fast)';
+    'text-muted-foreground hover:text-primary inline-flex min-h-8 items-center rounded-sm text-base transition-colors duration-(--duration-fast)';
 
   return (
     <>
-      <footer className="border-border/70 bg-surface-sand/60 mt-auto border-t">
+      <footer className="site-footer mt-auto">
         <Container>
           {/*
             Four columns from `lg`, two from `sm`. The guides have a column of their own:
@@ -54,11 +54,11 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           */}
           <div className="footer-columns grid gap-10 py-12 sm:grid-cols-2 sm:gap-8 sm:py-14 lg:grid-cols-[1.5fr_1fr_1.2fr_1fr]">
             <div className="max-w-sm">
-              <p className="text-primary flex items-center gap-2.5 font-[family-name:var(--font-display)] text-lg font-bold">
+              <p className="text-primary flex items-center gap-2.5 font-[family-name:var(--font-display)] text-2xl">
                 <BrandMark className="size-8" />
                 {site.name}
               </p>
-              <p className="text-muted-foreground mt-3 text-sm leading-relaxed">{footer.tagline}</p>
+              <p className="text-muted-foreground mt-3 leading-relaxed">{footer.tagline}</p>
               <Link
                 href={localePath(locale, '/signup')}
                 className={buttonClass({ size: 'sm', className: 'mt-5' })}
@@ -69,9 +69,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             </div>
 
             <nav aria-label={footer.productHeading}>
-              <p className="text-eyebrow text-accent-strong font-semibold">
-                {footer.productHeading}
-              </p>
+              <p className="text-accent-strong text-lg font-bold">{footer.productHeading}</p>
               <ul className="mt-3 flex flex-col gap-1">
                 <li>
                   <Link className={linkClass} href={localePath(locale, '/pricing')}>
@@ -87,9 +85,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             </nav>
 
             <nav aria-label={GUIDES_HEADING[locale]}>
-              <p className="text-eyebrow text-accent-strong font-semibold">
-                {GUIDES_HEADING[locale]}
-              </p>
+              <p className="text-accent-strong text-lg font-bold">{GUIDES_HEADING[locale]}</p>
               <ul className="mt-3 flex flex-col gap-1">
                 <li>
                   <Link className={linkClass} href={localePath(locale, '/guide')}>
@@ -107,7 +103,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             </nav>
 
             <nav aria-label={footer.legalHeading}>
-              <p className="text-eyebrow text-accent-strong font-semibold">{footer.legalHeading}</p>
+              <p className="text-accent-strong text-lg font-bold">{footer.legalHeading}</p>
               <ul className="mt-3 flex flex-col gap-1">
                 <li>
                   <Link className={linkClass} href={localePath(locale, '/privacy')}>

@@ -1,7 +1,9 @@
 import { ImageResponse } from 'next/og';
 
-import { OG_PALETTE, OgFlourish, OgFrame } from '@/features/og/OgFrame';
+import { HOUSE_PALETTE } from '@/features/invite/palette';
+import { OG_DISPLAY_FONT, OgFrame } from '@/features/og/OgFrame';
 import { OgText } from '@/features/og/OgText';
+import { Pomegranate } from '@/features/paper/Papercut';
 import type { Locale } from '@/lib/i18n';
 import { OG_IMAGE_SIZE, loadOgFonts } from '@/lib/server/ogImage';
 import { productShareCopy } from '@/lib/social-image';
@@ -29,40 +31,22 @@ function ProductText({
 export async function renderProductShareImage(locale: Locale) {
   const copy = productShareCopy[locale];
   return new ImageResponse(
-    <OgFrame>
+    <OgFrame palette={HOUSE_PALETTE}>
+      <Pomegranate style={{ width: 84, height: 105, color: HOUSE_PALETTE[2] }} />
       <ProductText
         locale={locale}
-        fontSize={26}
-        style={{ letterSpacing: 5, color: OG_PALETTE.gold }}
-      >
-        {copy.eyebrow}
-      </ProductText>
-      <ProductText
-        locale={locale}
-        fontSize={locale === 'he' ? 104 : 76}
-        style={{
-          marginTop: 18,
-          fontFamily: 'Frank Ruhl Libre',
-          fontWeight: 700,
-          color: OG_PALETTE.ivory,
-        }}
+        fontSize={locale === 'he' ? 118 : 70}
+        style={{ marginTop: 12, fontFamily: OG_DISPLAY_FONT, color: HOUSE_PALETTE[1] }}
       >
         {copy.title}
       </ProductText>
-      <div style={{ display: 'flex', marginTop: 26 }}>
-        <OgFlourish />
-      </div>
-      <ProductText
-        locale={locale}
-        fontSize={34}
-        style={{ marginTop: 26, color: OG_PALETTE.goldSoft }}
-      >
+      <ProductText locale={locale} fontSize={36} style={{ marginTop: 14 }}>
         {copy.description}
       </ProductText>
       <ProductText
         locale={locale}
-        fontSize={30}
-        style={{ marginTop: 14, fontWeight: 700, color: OG_PALETTE.gold }}
+        fontSize={28}
+        style={{ marginTop: 14, fontWeight: 700, color: HOUSE_PALETTE[1] }}
       >
         {copy.trial}
       </ProductText>

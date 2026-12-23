@@ -24,7 +24,6 @@ type Row = { readonly before: string; readonly after: string };
 const COPY: Record<
   Locale,
   {
-    readonly eyebrow: string;
     readonly title: string;
     readonly lead: string;
     readonly beforeHeading: string;
@@ -34,7 +33,6 @@ const COPY: Record<
   }
 > = {
   he: {
-    eyebrow: 'לפני ואחרי',
     title: 'אותו אירוע, בלי הרדיפה',
     lead: 'מי שארגן פעם אירוע מתוך גיליון, קבוצת WhatsApp וערב של טלפונים מכיר את הדרך הישנה. כך נראה אותו אירוע כשהתשובות מגיעות אליכם לבד.',
     beforeHeading: 'בדרך הישנה',
@@ -60,7 +58,6 @@ const COPY: Record<
     cta: 'יצירת אירוע לבדיקה',
   },
   en: {
-    eyebrow: 'Before and after',
     title: 'The same event, without the chasing',
     lead: 'Anyone who has run an event out of a spreadsheet, a WhatsApp group and an evening of phone calls knows the old way. This is the same event when the replies come to you.',
     beforeHeading: 'The old way',
@@ -91,55 +88,56 @@ export function Comparison({ locale }: { locale: Locale }) {
   const copy = COPY[locale];
 
   return (
-    <section className="bg-card border-border/60 border-y py-16 sm:py-24">
+    <section className="bg-(--paper-glow) py-16 sm:py-24">
       <Container width="wide">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-eyebrow text-accent-strong font-semibold">{copy.eyebrow}</p>
-          <h2 className="text-h1 text-primary mt-3 font-bold">
+          <h2 className="text-h1 text-primary">
             <WrittenHeading text={copy.title} trigger="scroll" />
           </h2>
-          <p className="text-muted-foreground mt-4 leading-relaxed">{copy.lead}</p>
+          <p className="text-secondary-foreground mt-4 text-lg leading-relaxed">{copy.lead}</p>
         </div>
 
         {/*
-          One table-shaped grid rather than two separate cards, so each "before" sits on
-          the same line as its "after" at every width. Stacked on a phone, each pair
-          becomes one card with the old way struck through above the new one.
+          Two sheets side by side with the rows running across both, so each "before" sits
+          on the same line as its "after" at every width. Stacked on a phone, each pair
+          becomes the old way with the new one directly under it.
         */}
         <div className="reveal mx-auto mt-11 max-w-5xl">
-          <div className="hidden grid-cols-2 gap-5 px-6 pb-3 md:grid" aria-hidden="true">
-            <p className="text-muted-foreground text-sm font-semibold">{copy.beforeHeading}</p>
-            <p className="text-accent-strong text-sm font-semibold">{copy.afterHeading}</p>
+          <div className="shadow-lifted overflow-clip rounded-3xl">
+            <div
+              className="hidden font-[family-name:var(--font-display)] text-2xl md:grid md:grid-cols-2"
+              aria-hidden="true"
+            >
+              <p className="bg-card text-muted-foreground px-8 pt-8 pb-3">{copy.beforeHeading}</p>
+              <p className="text-primary-foreground bg-(--paper-3) px-8 pt-8 pb-3">
+                {copy.afterHeading}
+              </p>
+            </div>
+            <ul>
+              {copy.rows.map((row) => (
+                <li key={row.before} className="group grid md:grid-cols-2">
+                  <p className="bg-card text-muted-foreground flex items-start gap-3 px-5 py-4 leading-relaxed sm:px-8 md:group-last:pb-9">
+                    <span className="sr-only">{copy.beforeHeading}: </span>
+                    <Icon
+                      name="x"
+                      strokeWidth={2.2}
+                      className="mt-1.5 size-4 shrink-0 text-(--paper-4)"
+                    />
+                    {row.before}
+                  </p>
+                  <p className="text-primary-foreground flex items-start gap-3 bg-(--paper-3) px-5 py-4 leading-relaxed font-semibold sm:px-8 md:group-last:pb-9">
+                    <span className="sr-only">{copy.afterHeading}: </span>
+                    <Icon
+                      name="check"
+                      strokeWidth={2.6}
+                      className="text-accent mt-1.5 size-4 shrink-0"
+                    />
+                    {row.after}
+                  </p>
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className="space-y-3">
-            {copy.rows.map((row) => (
-              <li
-                key={row.before}
-                className="border-border bg-background shadow-paper grid gap-0 overflow-clip rounded-2xl border md:grid-cols-2"
-              >
-                <p className="text-muted-foreground flex items-start gap-3 px-5 py-4 leading-relaxed sm:px-6">
-                  <span className="sr-only">{copy.beforeHeading}: </span>
-                  <span
-                    aria-hidden="true"
-                    className="bg-destructive-soft text-destructive mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full"
-                  >
-                    <Icon name="x" strokeWidth={2.2} className="size-3.5" />
-                  </span>
-                  {row.before}
-                </p>
-                <p className="text-primary border-border/70 bg-accent-soft/30 flex items-start gap-3 border-t px-5 py-4 leading-relaxed font-semibold sm:px-6 md:border-s md:border-t-0">
-                  <span className="sr-only">{copy.afterHeading}: </span>
-                  <span
-                    aria-hidden="true"
-                    className="bg-success-soft text-success mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full"
-                  >
-                    <Icon name="check" strokeWidth={2.4} className="size-3.5" />
-                  </span>
-                  {row.after}
-                </p>
-              </li>
-            ))}
-          </ul>
           <div className="mt-9 text-center">
             <Link href={localePath(locale, '/signup')} className={buttonClass({ size: 'lg' })}>
               {copy.cta}

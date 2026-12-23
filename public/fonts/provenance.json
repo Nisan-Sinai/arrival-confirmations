@@ -16,11 +16,11 @@
       "sha256": "c4c5b4f5378bd6e4a9ba62ef5761c20410eab928ce89e3edc87a76ac7f5194c0"
     },
     {
-      "family": "Frank Ruhl Libre",
-      "upstreamPath": "ofl/frankruhllibre/FrankRuhlLibre[wght].ttf",
-      "sourceSha256": "f9bf26966681037aae894b031bd0dcf2c1bfdfa128dd0640cf276fe62a338a43",
-      "file": "frank-ruhl-libre-variable.woff2",
-      "sha256": "126c09811e2fc4fa0178088446815e11d7cdbc6cbe7db0be71ae326473dd0842"
+      "family": "Suez One",
+      "upstreamPath": "ofl/suezone/SuezOne-Regular.ttf",
+      "sourceSha256": "3ef86844aad0cf9db7dcbda326f3d2f54cc4ccfe56db949e9e0c60a17031bd41",
+      "file": "suez-one-regular.woff2",
+      "sha256": "d6b6bd59ce4315acb60c1b8dcbdab720aa1e912eff776b94892ef6f2f4493c56"
     }
   ]
 }

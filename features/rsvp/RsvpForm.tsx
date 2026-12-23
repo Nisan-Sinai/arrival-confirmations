@@ -18,6 +18,7 @@ import { useFocusInvalid } from '@/components/ui/use-focus-invalid';
 import { UI_MESSAGES } from '@/config/messages';
 import { WrittenHeading } from '@/features/landing/WrittenHeading';
 import { AddToCalendar } from '@/features/invite/AddToCalendar';
+import { Dove } from '@/features/paper/Papercut';
 
 /**
  * The public RSVP form (§6, §9).
@@ -157,22 +158,25 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
           real durations, so the `prefers-reduced-motion` override in `globals.css`
           collapses them and the mark simply appears for anyone who asked for stillness.
         */}
-        <span
-          aria-hidden="true"
-          className="border-success/40 text-success confirm-ring mx-auto flex size-16 items-center justify-center rounded-full border"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.75}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="size-7"
-          >
-            <path className="confirm-tick" d="m5 12.5 4.5 4.5L19 7.5" />
-          </svg>
-        </span>
+        {/* A yes gets the doves from the invitation. A no gets the tick alone: it is an
+            answer worth thanking, not one worth celebrating at. */}
+        <div aria-hidden="true" className="flex items-center justify-center gap-3">
+          {status === 'attending' && <Dove className="w-20 -scale-x-100 text-(--paper-4)" />}
+          <span className="bg-success text-success-foreground confirm-ring flex size-16 items-center justify-center rounded-full">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.75}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="size-7"
+            >
+              <path className="confirm-tick" d="m5 12.5 4.5 4.5L19 7.5" />
+            </svg>
+          </span>
+          {status === 'attending' && <Dove className="w-20 text-(--paper-4)" />}
+        </div>
         {/* §9: aria-live so a screen reader announces the outcome after submission. */}
         <div aria-live="polite">
           <h2 ref={successHeading} tabIndex={-1} className="text-h2 text-primary mt-6 font-bold">

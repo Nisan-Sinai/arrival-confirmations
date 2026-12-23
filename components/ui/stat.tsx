@@ -47,9 +47,7 @@ export function StatCard({
     <div
       className={cn(
         'relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border p-4 transition-shadow duration-(--duration-base) sm:p-5',
-        emphasis
-          ? 'border-accent-strong/25 from-accent-soft/55 to-card shadow-paper bg-gradient-to-b'
-          : 'border-border bg-card shadow-paper',
+        emphasis ? 'border-transparent bg-(--paper-glow)' : 'border-border bg-card shadow-paper',
         className,
       )}
     >
@@ -60,7 +58,7 @@ export function StatCard({
             aria-hidden="true"
             className={cn(
               'flex size-8 shrink-0 items-center justify-center rounded-full [&_svg]:size-4',
-              emphasis ? 'bg-accent-soft text-accent-strong' : 'bg-secondary/70 text-primary',
+              emphasis ? 'bg-card text-primary' : 'bg-secondary/70 text-primary',
             )}
           >
             {icon}

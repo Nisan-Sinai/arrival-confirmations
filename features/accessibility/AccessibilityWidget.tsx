@@ -268,6 +268,19 @@ export function AccessibilityWidget({ locale }: Readonly<{ locale: Locale }>) {
           --border-strong: #222222;
           --input: #333333;
           --ring: #000000;
+          --primary-ink: #000000;
+          --surface-ink: #000000;
+          --surface-sand: #ffffff;
+          --accent: #ffffff;
+          --accent-soft: #f2f2f2;
+          --accent-strong: #000000;
+          --accent-foreground: #000000;
+          --paper-1: #000000;
+          --paper-2: #000000;
+          --paper-3: #262626;
+          --paper-4: #4a4a4a;
+          --paper-5: #d9d9d9;
+          --paper-glow: #ffffff;
         }
 
         html[data-a11y-grayscale='true'] {

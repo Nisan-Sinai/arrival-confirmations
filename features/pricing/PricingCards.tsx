@@ -1,15 +1,30 @@
 import Link from 'next/link';
 
-import { formatPlanPrice, getPlanCatalog } from '@/app/_lib/plans';
+import { formatPlanPrice, getPlanCatalog, type PlanCode } from '@/app/_lib/plans';
 import { buttonClass } from '@/components/ui/button';
-import { Card, CardTitle } from '@/components/ui/card';
-import { Icon } from '@/components/ui/icons';
+import { CardTitle } from '@/components/ui/card';
 import { getDictionary } from '@/config/dictionary';
-import { TiltCard } from '@/features/landing/TiltCard';
+import { LaceEdge } from '@/features/paper/Papercut';
 import { PlanFeatures } from '@/features/pricing/PlanFeatures';
 import { defaultLocale, localePath, type Locale } from '@/lib/i18n';
 import { supportWhatsAppUrl } from '@/lib/supportContact';
 import { cn } from '@/lib/utils';
+
+type PlanTier = Exclude<PlanCode, 'legacy'>;
+
+/** Each plan's sheet, and the lace cut along its foot in the same colour. */
+const SHEETS: Record<PlanTier, string> = {
+  trial: 'text-surface-ink bg-(--paper-glow)',
+  basic: 'text-surface-ink bg-(--paper-5)',
+  premium: 'text-primary-foreground bg-(--paper-3)',
+  pro: 'text-primary-foreground bg-(--paper-1)',
+};
+const LACE: Record<PlanTier, string> = {
+  trial: 'text-(--paper-glow)',
+  basic: 'text-(--paper-5)',
+  premium: 'text-(--paper-3)',
+  pro: 'text-(--paper-1)',
+};
 
 export function PricingCards({
   showTrial = true,
@@ -53,48 +68,37 @@ export function PricingCards({
         plans.length === 3 ? 'lg:grid-cols-3' : 'md:grid-cols-2 xl:grid-cols-4',
       )}
     >
-      {/*
-        `interactive` was already in the card system and unused here — a variant that
-        lifts on hover and on focus-within, which is what a card holding a price and a
-        button should do. Choosing a plan is the one decision on this page, and the cards
-        gave no sign they were things you could act on.
-      */}
       {plans.map((plan) => (
-        // The tilt goes on the outside so the "recommended" badge, which is positioned
-        // against the card's own top edge, turns with the edge it is pinned to. Five
-        // degrees rather than the hero's nine: these sit in a row, and a row of cards each
-        // tipped nine degrees reads as a broken grid rather than as depth.
-        <TiltCard key={plan.code} degrees={5} className="reveal h-full">
-          <Card
-            padding="lg"
-            variant={plan.highlighted ? 'accent' : 'paper'}
-            interactive
-            className={cn(
-              'relative flex h-full flex-col',
-              plan.highlighted && 'ring-accent-strong/35 shadow-raised ring-2',
-            )}
-          >
-            {plan.highlighted && (
-              <span className="bg-primary text-primary-foreground shadow-paper absolute start-1/2 -top-3.5 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap rtl:translate-x-1/2">
-                <Icon name="sparkles" className="size-3.5" />
-                {copy.highlightedBadge}
-              </span>
-            )}
-
-            <div>
-              <CardTitle as={headingLevel} className="text-accent-strong text-sm">
+        <article
+          key={plan.code}
+          className={cn(
+            'reveal bg-card flex h-full flex-col overflow-clip rounded-3xl',
+            plan.highlighted ? 'shadow-overlay' : 'shadow-raised',
+          )}
+        >
+          {/* The coloured sheet at the head of each plan, darker as the plan grows. */}
+          <div className={cn('px-6 pt-7 pb-5 sm:px-7', SHEETS[plan.code])}>
+            <div className="flex min-h-8 items-center justify-between gap-2">
+              <CardTitle as={headingLevel} className="text-xl font-normal text-current">
                 {plan.name}
               </CardTitle>
-              <p className="text-primary mt-3 flex items-baseline gap-1 font-[family-name:var(--font-display)] text-[2.75rem] leading-none font-bold tabular-nums">
-                {formatPlanPrice(plan.priceAgorot)}
-              </p>
-              <p className="text-muted-foreground mt-2 text-sm">
-                {plan.code === 'trial' ? copy.trialNote : copy.oneTimeNote}
-              </p>
-              <p className="text-foreground border-border mt-5 border-t pt-5 leading-relaxed">
-                {plan.description}
-              </p>
+              {plan.highlighted && (
+                <span className="bg-accent text-surface-ink rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap">
+                  {copy.highlightedBadge}
+                </span>
+              )}
             </div>
+            <p className="mt-3 font-[family-name:var(--font-display)] text-[3.25rem] leading-none">
+              {formatPlanPrice(plan.priceAgorot)}
+            </p>
+            <p className="mt-2.5 text-sm font-semibold">
+              {plan.code === 'trial' ? copy.trialNote : copy.oneTimeNote}
+            </p>
+          </div>
+          <LaceEdge className={LACE[plan.code]} />
+
+          <div className="flex flex-1 flex-col px-6 pt-4 pb-7 sm:px-7">
+            <p className="text-foreground leading-relaxed">{plan.description}</p>
 
             <PlanFeatures
               planName={plan.name}
@@ -124,8 +128,8 @@ export function PricingCards({
                 </a>
               )}
             </div>
-          </Card>
-        </TiltCard>
+          </div>
+        </article>
       ))}
     </div>
   );

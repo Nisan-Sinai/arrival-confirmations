@@ -31,8 +31,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: '/',
     display: 'standalone',
     // The paper ground and the wine of the brand — the same two the document declares.
-    background_color: '#fcf8f4',
-    theme_color: '#5e1b28',
+    background_color: '#fffaf7',
+    theme_color: '#4a0f2a',
     icons: [
       { src: '/icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
       { src: '/apple-icon.png', sizes: '180x180', type: 'image/png', purpose: 'any' },

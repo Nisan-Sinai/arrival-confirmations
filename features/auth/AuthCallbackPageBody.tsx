@@ -61,10 +61,7 @@ export async function AuthCallbackPageBody({
   return (
     <>
       <SiteHeader minimal locale={locale} />
-      <main
-        id="main"
-        className="from-secondary/30 flex flex-1 items-center justify-center bg-gradient-to-b to-transparent px-5 py-16 sm:py-24"
-      >
+      <main id="main" className="flex flex-1 items-center justify-center px-5 py-16 sm:py-24">
         <HashSessionHandoff next={next} locale={locale} />
       </main>
     </>

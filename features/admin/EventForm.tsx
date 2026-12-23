@@ -9,6 +9,8 @@ import { Alert } from '@/components/ui/feedback';
 import { Icon, type IconName } from '@/components/ui/icons';
 import { useFocusInvalid } from '@/components/ui/use-focus-invalid';
 import { getEventTypePreset, listEventTypePresets } from '@/config/eventTypes';
+import { EventArch } from '@/features/invite/EventArch';
+import { DEFAULT_EVENT_BRANDING } from '@/lib/premiumEventTools';
 
 /**
  * Create and edit an event (§8).
@@ -51,6 +53,8 @@ export interface EventFormValues {
   readonly side_b_label: string | null;
   readonly expected_guests: number | null;
   readonly is_active: boolean;
+  readonly brand_primary_color: string;
+  readonly brand_accent_color: string;
 }
 
 interface EventFormProps {
@@ -169,6 +173,15 @@ export function EventForm({ action, submitLabel, defaults = {} }: EventFormProps
             ))}
           </Select>
         </Field>
+        {/* The invitation's arch and colours follow the type, so the choice shows what it
+            does before anything else is filled in. */}
+        <EventArch
+          wide
+          eventType={eventType}
+          primaryColor={defaults.brand_primary_color ?? DEFAULT_EVENT_BRANDING.primaryColor}
+          accentColor={defaults.brand_accent_color ?? DEFAULT_EVENT_BRANDING.accentColor}
+          className="rounded-2xl"
+        />
 
         <Field
           label="כותרת פנימית"

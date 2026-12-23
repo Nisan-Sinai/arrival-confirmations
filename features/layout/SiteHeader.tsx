@@ -25,12 +25,15 @@ import { cn } from '@/lib/utils';
 export function SiteHeader({
   className,
   minimal = false,
+  tone = 'paper',
   locale = defaultLocale,
   showLanguageSwitch = false,
   languageSwitchPath = '/',
 }: {
   className?: string;
   minimal?: boolean;
+  /** `ink` where the header is the top of a wine sheet, as on the home page. */
+  tone?: 'paper' | 'ink';
   locale?: Locale;
   showLanguageSwitch?: boolean;
   languageSwitchPath?: string;
@@ -57,7 +60,10 @@ export function SiteHeader({
   return (
     <header
       className={cn(
-        'header-elevate bg-background/85 sticky top-0 z-[var(--z-header)] border-b backdrop-blur-md',
+        'sticky top-0 z-[var(--z-header)]',
+        tone === 'ink'
+          ? 'header-ink bg-surface-ink text-primary-foreground'
+          : 'header-elevate bg-background/90 border-b backdrop-blur-md',
         className,
       )}
     >
@@ -65,7 +71,7 @@ export function SiteHeader({
         <Link
           href={localePath(locale, '/')}
           aria-label={dictionary.header.homeAria}
-          className="text-primary flex items-center gap-2.5 rounded-md font-[family-name:var(--font-display)] text-lg font-bold sm:text-xl"
+          className="text-primary flex items-center gap-2.5 rounded-md font-[family-name:var(--font-display)] text-xl sm:text-2xl"
         >
           <BrandMark animated className="size-9 shrink-0" />
           <span>{dictionary.site.name}</span>
@@ -106,7 +112,10 @@ export function SiteHeader({
               >
                 {dictionary.header.login}
               </Link>
-              <Link href={localePath(locale, '/signup')} className={buttonClass({ size: 'sm' })}>
+              <Link
+                href={localePath(locale, '/signup')}
+                className={buttonClass({ size: 'sm', className: 'header-cta' })}
+              >
                 {dictionary.header.signup}
               </Link>
             </nav>

@@ -57,13 +57,13 @@ async function readOgFonts(): Promise<OgFont[]> {
   const [regular, bold, display] = await Promise.all([
     readFile(join(FONT_DIR, 'Assistant-Regular.ttf')),
     readFile(join(FONT_DIR, 'Assistant-Bold.ttf')),
-    readFile(join(FONT_DIR, 'FrankRuhlLibre-Bold.ttf')),
+    readFile(join(FONT_DIR, 'SuezOne-Regular.ttf')),
   ]);
 
   return [
     { name: 'Assistant', data: regular, weight: 400, style: 'normal' },
     { name: 'Assistant', data: bold, weight: 700, style: 'normal' },
-    { name: 'Frank Ruhl Libre', data: display, weight: 700, style: 'normal' },
+    { name: 'Suez One', data: display, weight: 400, style: 'normal' },
   ];
 }
 

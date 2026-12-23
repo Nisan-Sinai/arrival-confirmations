@@ -1,7 +1,10 @@
 import { ImageResponse } from 'next/og';
 import { notFound } from 'next/navigation';
 
-import { OG_PALETTE, OgFlourish, OgFrame } from '@/features/og/OgFrame';
+import { EMBLEM_DRAWING } from '@/features/invite/Emblem';
+import { ornamentThemeFor } from '@/features/invite/ornamentTheme';
+import { invitationPalette } from '@/features/invite/palette';
+import { OG_DISPLAY_FONT, OgFrame } from '@/features/og/OgFrame';
 import { OgText } from '@/features/og/OgText';
 import {
   OG_IMAGE_CONTENT_TYPE,
@@ -9,7 +12,7 @@ import {
   buildInvitationOgFields,
   loadOgFonts,
 } from '@/lib/server/ogImage';
-import { getEventByPublicId } from '@/repositories/eventRepository';
+import { getEventBrandingByPublicId, getEventByPublicId } from '@/repositories/eventRepository';
 
 /**
  * One invitation's share card (§12).
@@ -38,14 +41,15 @@ interface OpengraphImageProps {
 }
 
 const FACT_FONT_SIZE = 30;
+const EMBLEM_HEIGHT = 112;
 
 /**
- * One fact in the bottom row, with the gold dot that separates it from the fact before
+ * One fact in the bottom row, with the dot that separates it from the fact before
  * it. `row-reverse` puts that dot on the fact's right — its *leading* edge in Hebrew.
  * Laid out as a plain row the dots drift to the left of their own text, which reads as
  * a stray separator dangling off the end of the line.
  */
-function Fact({ children, first }: { children: string; first: boolean }) {
+function Fact({ children, first, dot }: { children: string; first: boolean; dot: string }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'row-reverse', alignItems: 'center', gap: 16 }}>
       {first ? null : (
@@ -55,7 +59,7 @@ function Fact({ children, first }: { children: string; first: boolean }) {
             width: 6,
             height: 6,
             borderRadius: 3,
-            backgroundColor: OG_PALETTE.gold,
+            backgroundColor: dot,
           }}
         />
       )}
@@ -66,41 +70,42 @@ function Fact({ children, first }: { children: string; first: boolean }) {
 
 export default async function InvitationOpengraphImage({ params }: OpengraphImageProps) {
   const { publicId } = await params;
-  const event = await getEventByPublicId(publicId);
+  const [event, branding] = await Promise.all([
+    getEventByPublicId(publicId),
+    getEventBrandingByPublicId(publicId),
+  ]);
   // Same answer as the page: an unknown id and an unpublished event are indistinguishable.
   if (event === null) notFound();
 
+  const palette = invitationPalette(event.event_type, branding);
   const fields = buildInvitationOgFields(event);
+  const emblem = EMBLEM_DRAWING[ornamentThemeFor(event.event_type)];
   // Built as a list so an event with no time, or no date at all, closes the row up
   // instead of rendering a stray separator.
   const facts = [fields.weekday, fields.date, fields.time].filter((value) => value !== '');
 
   return new ImageResponse(
-    <OgFrame>
-      <OgText fontSize={24} style={{ letterSpacing: 6, color: OG_PALETTE.gold }}>
-        {fields.blessing}
-      </OgText>
+    <OgFrame palette={palette}>
+      <emblem.Drawing
+        tints={[palette[4], palette[3]]}
+        style={{ width: EMBLEM_HEIGHT * emblem.ratio, height: EMBLEM_HEIGHT, color: palette[2] }}
+      />
 
-      <OgText fontSize={32} style={{ marginTop: 16, color: OG_PALETTE.goldSoft }}>
+      <OgText fontSize={31} style={{ marginTop: 14 }}>
         {fields.invitation}
       </OgText>
 
       <OgText
         fontSize={fields.honoreeSize}
         style={{
-          marginTop: 10,
-          fontFamily: 'Frank Ruhl Libre',
-          fontWeight: 700,
+          marginTop: 4,
+          fontFamily: OG_DISPLAY_FONT,
           lineHeight: 1.15,
-          color: OG_PALETTE.ivory,
+          color: palette[1],
         }}
       >
         {fields.honoree}
       </OgText>
-
-      <div style={{ display: 'flex', marginTop: 22 }}>
-        <OgFlourish />
-      </div>
 
       {facts.length === 0 ? null : (
         <div
@@ -112,13 +117,13 @@ export default async function InvitationOpengraphImage({ params }: OpengraphImag
             flexDirection: 'row-reverse',
             alignItems: 'center',
             gap: 16,
-            marginTop: 22,
+            marginTop: 18,
             fontSize: FACT_FONT_SIZE,
-            color: OG_PALETTE.ivory,
+            fontWeight: 700,
           }}
         >
           {facts.map((fact, index) => (
-            <Fact key={fact} first={index === 0}>
+            <Fact key={fact} first={index === 0} dot={palette[3]}>
               {fact}
             </Fact>
           ))}
@@ -126,7 +131,7 @@ export default async function InvitationOpengraphImage({ params }: OpengraphImag
       )}
 
       {fields.venue === '' ? null : (
-        <OgText fontSize={27} style={{ marginTop: 10, color: OG_PALETTE.goldSoft }}>
+        <OgText fontSize={28} style={{ marginTop: 6 }}>
           {fields.venue}
         </OgText>
       )}

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  brandingCssVariables,
   buildWhatsAppCloudPayload,
   DEFAULT_EVENT_BRANDING,
   isHexColor,
@@ -143,16 +142,7 @@ describe('premium event tools', () => {
     );
   });
 
-  it('creates CSS variables and a sorted seating summary', () => {
-    expect(
-      brandingCssVariables({
-        primaryColor: '#111111',
-        accentColor: '#222222',
-        logoUrl: null,
-        invitationStyle: 'classic',
-      }),
-    ).toEqual({ '--event-primary': '#111111', '--event-accent': '#222222' });
-
+  it('creates a sorted seating summary', () => {
     expect(
       seatingSummary([
         { tableName: 'שולחן ב', partySize: 2 },

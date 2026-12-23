@@ -1,100 +1,121 @@
+import { BroadBranch, OliveBranch, Pomegranate, Rosette } from '@/features/paper/Papercut';
+import type { PaperPalette } from '@/features/invite/palette';
+
 /**
- * The stationery frame both share images are drawn inside (§12).
+ * The papercut arch both share images are drawn inside (§12).
  *
- * This is not a React DOM component and cannot be reused as one. It is rendered by
- * Satori, which supports a deliberately small slice of CSS: flexbox only, no cascade,
- * no class names, and no `oklch()`. The palette below is therefore the burgundy-and-
- * gold token set from `app/globals.css` converted to sRGB hex — the same colours, in
- * the only notation this renderer understands. If a token there moves, these move
- * with it by hand; there is no build step that can do it for us.
+ * This is not a React DOM component and cannot be reused as one. It is rendered by Satori,
+ * which supports a deliberately small slice of CSS: flexbox only, no cascade, no class
+ * names, no custom properties. The arch the site builds out of spread shadows is therefore
+ * drawn here as paths, and the colours arrive as a palette instead of as tokens. The
+ * drawings themselves are the same components the pages use.
  *
- * The design goal is one thing: in a WhatsApp thread, which is a light surface, the
- * card has to read as a printed invitation at thumbnail size. That argues for a dark
- * burgundy field rather than the ivory paper the site itself uses — ivory on white
- * disappears — with the double gold rule carried over so the preview and the page a
- * guest lands on are recognisably the same object.
+ * The design goal is one thing: the card in a WhatsApp thread and the page behind it are
+ * recognisably the same object. A guest taps a blue arch with their nephew's name in it
+ * and lands inside it.
  */
 
-export const OG_PALETTE = {
-  /** `--primary`, oklch(0.33 0.095 16). */
-  wine: '#5c1b24',
-  /** `--primary-hover`, the deeper end of the field gradient. */
-  wineDeep: '#4e0a18',
-  /** `--background`, warm ivory — the ink of this card. */
-  ivory: '#fdf8f4',
-  /** `--accent`, the decorative gold. */
-  gold: '#dbb06b',
-  /** `--accent-soft`, for secondary lines that must not compete with the name. */
-  goldSoft: '#efdcb9',
-} as const;
+export const OG_DISPLAY_FONT = 'Suez One';
 
-/** A gold rule with the same four-point star the invitation card uses as a separator. */
-export function OgFlourish() {
+/** Distance of each opening from the sides and from the top, outermost first. */
+const OPENINGS = [
+  { side: 30, top: 14 },
+  { side: 62, top: 32 },
+  { side: 94, top: 50 },
+  { side: 126, top: 68 },
+  { side: 158, top: 86 },
+] as const;
+
+function openingPath({ side, top }: (typeof OPENINGS)[number]): string {
+  const rise = 300;
+  return `M${side} 640V${top + rise}A${600 - side} ${rise} 0 0 1 ${1200 - side} ${top + rise}V640Z`;
+}
+
+function Arch({ palette }: { palette: PaperPalette }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
-      <div
-        style={{
-          display: 'flex',
-          width: 150,
-          height: 1,
-          backgroundImage: `linear-gradient(to right, rgba(219,176,107,0), ${OG_PALETTE.gold})`,
-        }}
-      />
-      <svg width="18" height="18" viewBox="0 0 24 24" fill={OG_PALETTE.gold}>
-        <path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z" />
-      </svg>
-      <div
-        style={{
-          display: 'flex',
-          width: 150,
-          height: 1,
-          backgroundImage: `linear-gradient(to left, rgba(219,176,107,0), ${OG_PALETTE.gold})`,
-        }}
-      />
-    </div>
+    <svg
+      width="1200"
+      height="630"
+      viewBox="0 0 1200 630"
+      style={{ position: 'absolute', top: 0, left: 0 }}
+    >
+      {OPENINGS.map((opening, index) => (
+        <g key={opening.side}>
+          <path d={openingPath(opening)} fill={palette[index + 1]} />
+          {/* The shadow the sheet above throws just inside its own edge. */}
+          {[18, 11, 5].map((width) => (
+            <path
+              key={width}
+              d={openingPath({ side: opening.side, top: opening.top } as typeof opening)}
+              fill="none"
+              stroke={palette[0]}
+              strokeOpacity="0.1"
+              strokeWidth={width}
+            />
+          ))}
+        </g>
+      ))}
+    </svg>
   );
 }
 
-export function OgFrame({ children }: { children: React.ReactNode }) {
+/** One side's foliage; the right is the left, reflected. */
+function Foliage({ palette, side }: { palette: PaperPalette; side: 'left' | 'right' }) {
+  const place = (offset: number, bottom: number, width: number, height: number, color: string) => ({
+    position: 'absolute' as const,
+    left: side === 'left' ? offset : 1200 - offset - width,
+    bottom,
+    width,
+    height,
+    color,
+    ...(side === 'right' && { transform: 'scale(-1, 1)' }),
+  });
+  return (
+    <>
+      <OliveBranch style={place(130, -44, 176, 200, palette[4])} />
+      <OliveBranch style={place(84, -40, 190, 215, palette[3])} />
+      <Pomegranate style={place(66, 150, 84, 105, palette[2])} />
+      <BroadBranch style={place(6, -52, 220, 226, palette[1])} />
+      <Rosette style={place(34, 548, 40, 40, palette[3])} />
+      <Rosette style={place(190, 584, 26, 26, palette[3])} />
+    </>
+  );
+}
+
+export function OgFrame({
+  palette,
+  children,
+}: {
+  palette: PaperPalette;
+  children: React.ReactNode;
+}) {
   return (
     <div
       style={{
+        position: 'relative',
         width: '100%',
         height: '100%',
         display: 'flex',
-        padding: 26,
-        backgroundColor: OG_PALETTE.wine,
-        backgroundImage: `radial-gradient(circle at 50% 0%, ${OG_PALETTE.wine}, ${OG_PALETTE.wineDeep})`,
+        backgroundColor: palette[0],
+        color: palette[0],
         fontFamily: 'Assistant',
       }}
     >
-      {/* The double rule: an outer gold hairline and an inner one inset from it. Two
-          elements rather than one bordered element with an outline, because Satori
-          implements `border` and ignores `outline`. */}
+      <Arch palette={palette} />
+      <Foliage palette={palette} side="left" />
+      <Foliage palette={palette} side="right" />
       <div
         style={{
           display: 'flex',
           flex: 1,
-          border: `2px solid rgba(219,176,107,0.55)`,
-          borderRadius: 10,
-          padding: 7,
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '104px 210px 24px',
+          textAlign: 'center',
         }}
       >
-        <div
-          style={{
-            display: 'flex',
-            flex: 1,
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            border: `1px solid rgba(219,176,107,0.3)`,
-            borderRadius: 5,
-            padding: '34px 60px',
-            textAlign: 'center',
-          }}
-        >
-          {children}
-        </div>
+        {children}
       </div>
     </div>
   );

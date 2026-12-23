@@ -22,14 +22,14 @@ describe('ornamentThemeFor', () => {
     expect(ornamentThemeFor('engagement')).toBe('wedding');
   });
 
-  it('gives a mitzvah and a birthday a party with nothing of the nursery in it', () => {
-    for (const type of ['bar_mitzvah', 'bat_mitzvah', 'birthday']) {
-      expect(ornamentThemeFor(type), type).toBe('festive');
-    }
+  it('gives a mitzvah a scroll and a birthday balloons, with nothing of the nursery', () => {
+    expect(ornamentThemeFor('bar_mitzvah')).toBe('mitzvah');
+    expect(ornamentThemeFor('bat_mitzvah')).toBe('mitzvah');
+    expect(ornamentThemeFor('birthday')).toBe('festive');
   });
 
-  it('uses the sprigs alone where rings would be a guess', () => {
-    expect(ornamentThemeFor('henna')).toBe('floral');
+  it('gives a henna its hamsa, and an unlisted occasion only the pomegranate', () => {
+    expect(ornamentThemeFor('henna')).toBe('henna');
     expect(ornamentThemeFor('other')).toBe('floral');
   });
 
@@ -42,6 +42,6 @@ describe('ornamentThemeFor', () => {
   it('assigns a theme to every event type the product offers', () => {
     // A type added to the list without a decision here would silently take the fallback.
     const themed = EVENT_TYPES.filter((type) => ornamentThemeFor(type) !== 'floral');
-    expect(themed).toHaveLength(EVENT_TYPES.length - 2);
+    expect(themed).toHaveLength(EVENT_TYPES.length - 1);
   });
 });

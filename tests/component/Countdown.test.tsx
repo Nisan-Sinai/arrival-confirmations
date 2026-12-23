@@ -67,8 +67,8 @@ describe('Countdown', () => {
   it('draws its boxes before it has a figure, so the card cannot grow under a thumb', () => {
     const { container } = render(<Countdown targetMs={target} />);
 
-    // Four medallions, each already at full size, with the figures blanked.
-    expect(container.querySelectorAll('.tabular-nums')).toHaveLength(4);
+    // Four tiles, each already at full size, with the figures blanked.
+    expect(container.firstElementChild!.children).toHaveLength(4);
     expect(screen.getAllByText('––')).toHaveLength(4);
   });
 

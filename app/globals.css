@@ -3,23 +3,21 @@
 /**
  * Design tokens (§5).
  *
- * DIRECTION — "a printed invitation, brought online".
+ * DIRECTION: the Jewish papercut.
  *
- * The product sends a link to a simcha. The guest surface should read as stationery:
- * warm paper, ink, and a hairline of gold. The host surface is the same brand with
- * the ceremony taken out — same ink, same paper, quieter accents, denser rhythm.
+ * The product sends a link to a simcha, and the craft that has framed simchas for
+ * centuries is a sheet of paper cut into pomegranates, birds and branches. Surfaces are
+ * flat sheets in one warm run of colour, from wine through pomegranate and coral to
+ * apricot light, and depth comes from stacking them. Drawings live in
+ * `features/paper/Papercut.tsx`. The host surface is the same paper with the ceremony
+ * taken out.
  *
- * Three rules the palette enforces rather than suggests:
- *   1. Gold is a *rule and a mark*, never a fill and never body text. `--accent` is
- *      the decorative weight; `--accent-strong` is the only gold with enough contrast
- *      to sit on paper as text, and it is what the utilities resolve to.
- *   2. Ivory, burgundy and gold all sit in the warm half of the wheel (hue 16–85).
- *      A single-family palette risks going flat, so separation comes from lightness
- *      and chroma instead — which is also what keeps the error red distinguishable
- *      from the brand wine.
- *   3. Every foreground token is checked against its intended background at 4.5:1 or
- *      better; the muted grey is deliberately darker than the shadcn default because
- *      §5 calls out older guests reading this on a phone in a hall.
+ * Three rules:
+ *   1. `--accent` is apricot and belongs on wine. `--accent-strong` is the only one of
+ *      the pair with enough contrast to be text on paper.
+ *   2. The palette is a single warm family, so the error colour is pushed to orange and
+ *      kept brighter than the pomegranate of a primary button.
+ *   3. Every foreground token holds 4.5:1 or better on its intended background.
  *
  * There is deliberately no dark theme. The invitation is a printed-card metaphor — a
  * dark variant of it would be a different design, not the same one inverted — and a
@@ -29,86 +27,81 @@
 :root {
   /* ── Colour ──────────────────────────────────────────────────────────────── */
 
-  /* Warm ivory. Not white: white makes the gold read as yellow, and it turns the
-     burgundy pink at the edges where the two meet. */
-  --background: oklch(0.983 0.008 65);
-  --foreground: oklch(0.25 0.022 20);
+  --background: #fffaf7;
+  --foreground: #32111f;
 
   /* Raised paper — cards, the invitation face. */
-  --card: oklch(0.995 0.004 70);
-  --card-foreground: oklch(0.25 0.022 20);
+  --card: #fffefd;
+  --card-foreground: #32111f;
 
   /* A tinted surface for bands that need to separate without a border. */
-  --surface-sand: oklch(0.955 0.014 60);
-  --surface-ink: oklch(0.26 0.055 18);
+  --surface-sand: #fff0e7;
+  --surface-ink: #4a0f2a;
 
-  --popover: oklch(0.995 0.004 70);
-  --popover-foreground: oklch(0.25 0.022 20);
+  --popover: #fffefd;
+  --popover-foreground: #32111f;
 
-  /* Deep burgundy — primary actions, headings, the invitation frame.
-     Dark and low-chroma on purpose: at this lightness it reads as wine rather than
-     as red, which is what lets a warning still read as a warning beside it. */
-  --primary: oklch(0.33 0.095 16);
-  --primary-hover: oklch(0.28 0.098 16);
-  --primary-foreground: oklch(0.983 0.008 65);
+  /* Pomegranate: primary actions and headings. */
+  --primary: #a81d46;
+  --primary-hover: #8a1538;
+  --primary-foreground: #fffaf7;
+  /* What `text-primary` resolves to. The pomegranate is for things to press; as the
+     colour of every heading and label it would shout, so text takes the wine. */
+  --primary-ink: #4a0f2a;
 
   /* Pale blush — supporting surfaces and quiet fills. */
-  --secondary: oklch(0.94 0.02 22);
-  --secondary-foreground: oklch(0.32 0.07 18);
+  --secondary: #ffe6de;
+  --secondary-foreground: #7a1636;
 
-  --muted: oklch(0.955 0.01 60);
+  --muted: #fdf0ea;
   /* 0.47, not the 0.52 a default palette would use: this carries hints and helper
      text that a guest in their seventies has to read on a phone. */
-  --muted-foreground: oklch(0.47 0.018 25);
+  --muted-foreground: #6e4a57;
 
-  /* Gold. Two weights, and the distinction is load-bearing. */
-  --accent: oklch(0.78 0.1 78);
-  --accent-soft: oklch(0.9 0.05 82);
-  /* The only gold allowed to carry text — 5.4:1 on paper. */
-  --accent-strong: oklch(0.52 0.088 72);
-  --accent-foreground: oklch(0.28 0.045 70);
+  /* Apricot, in two weights; see rule 1 above. */
+  --accent: #ffb273;
+  --accent-soft: #ffe0c2;
+  --accent-strong: #a34316;
+  --accent-foreground: #5c2410;
 
-  /*
-   * Destructive, and the hardest token in a burgundy palette: the brand colour is
-   * already red, so an ordinary red error would read as brand chrome and a "delete"
-   * button would look like a primary one.
-   *
-   * It is separated on all three axes rather than on hue alone — brighter (0.52 to the
-   * primary's 0.33), far more saturated (0.19 to 0.095), and pushed toward orange
-   * (hue 30 to 16). That combination is what makes it read as an alarm next to wine
-   * instead of a darker shade of it.
-   */
-  --destructive: oklch(0.52 0.19 30);
-  --destructive-foreground: oklch(0.99 0.004 70);
-  --destructive-soft: oklch(0.955 0.035 35);
+  /* Orange rather than crimson, so it never reads as the brand colour. */
+  --destructive: #c0330c;
+  --destructive-foreground: #fffefd;
+  --destructive-soft: #ffeae1;
 
-  /* Sage. The one cool note in the palette, which is exactly why it survives as a
-     status colour: nothing else on the page is green. */
-  --success: oklch(0.46 0.09 158);
-  --success-foreground: oklch(0.99 0.004 70);
-  --success-soft: oklch(0.95 0.032 158);
+  /* Leaf. The one cool note in the palette, which is why it works as a status. */
+  --success: #2c6b3f;
+  --success-foreground: #fffefd;
+  --success-soft: #e6f3e4;
 
-  --warning: oklch(0.55 0.11 75);
-  --warning-soft: oklch(0.955 0.04 82);
+  --warning: #96590a;
+  --warning-soft: #fff1d3;
 
-  --border: oklch(0.9 0.012 55);
-  --border-strong: oklch(0.82 0.018 50);
-  --input: oklch(0.875 0.014 50);
-  --ring: oklch(0.33 0.095 16);
+  --border: #f3ddd3;
+  --border-strong: #dfbdb2;
+  --input: #dcbdb3;
+  --ring: #a81d46;
+
+  /* The sheets of a papercut, outermost first. Each surface that stacks paper takes its
+     colours from here, in order, so depth always runs from wine towards light. */
+  --paper-1: #4a0f2a;
+  --paper-2: #85173b;
+  --paper-3: #bf2a45;
+  --paper-4: #e8604c;
+  --paper-5: #fb9d6c;
+  --paper-glow: #ffe3c6;
 
   /* ── Radius ──────────────────────────────────────────────────────────────── */
-  --radius: 0.75rem;
+  --radius: 0.875rem;
 
   /* ── Elevation ───────────────────────────────────────────────────────────────
      Paper, not glass. Each level is two layers — a tight contact shadow that keeps
      the edge crisp and a wide diffuse one — and every shadow is tinted with the ink
      hue instead of neutral black, which is what stops them looking like grey smudge. */
-  --shadow-paper: 0 1px 2px -1px oklch(0.25 0.022 20 / 0.07), 0 1px 3px oklch(0.25 0.022 20 / 0.05);
-  --shadow-raised:
-    0 2px 4px -2px oklch(0.25 0.022 20 / 0.08), 0 6px 16px -4px oklch(0.25 0.022 20 / 0.08);
-  --shadow-lifted:
-    0 4px 8px -4px oklch(0.25 0.022 20 / 0.1), 0 16px 32px -12px oklch(0.25 0.022 20 / 0.12);
-  --shadow-overlay: 0 24px 60px -20px oklch(0.25 0.022 20 / 0.28);
+  --shadow-paper: 0 1px 2px -1px rgb(74 15 42 / 0.07), 0 1px 3px rgb(74 15 42 / 0.05);
+  --shadow-raised: 0 2px 4px -2px rgb(74 15 42 / 0.08), 0 6px 16px -4px rgb(74 15 42 / 0.08);
+  --shadow-lifted: 0 4px 8px -4px rgb(74 15 42 / 0.1), 0 16px 32px -12px rgb(74 15 42 / 0.12);
+  --shadow-overlay: 0 24px 60px -20px rgb(74 15 42 / 0.28);
 
   /* ── Motion ───────────────────────────────────────────────────────────────
      Fast enough to feel like feedback rather than animation. Nothing here is longer
@@ -146,6 +139,7 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --text-color-primary: var(--primary-ink);
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -170,38 +164,36 @@
   --color-ring: var(--ring);
 
   --font-sans: var(--font-assistant), system-ui, sans-serif;
-  --font-display: var(--font-frank-ruhl), Georgia, serif;
+  --font-display: var(--font-suez), Georgia, serif;
 
   /* Fluid type. `clamp` rather than a stack of breakpoint overrides: the display
      sizes need to move continuously between a 320px phone and a 1440px desktop, and
      a stepped scale visibly jumps at exactly the widths people resize through. */
   /*
-   * Set tighter and heavier than a default scale. Hebrew display type at 800 with
-   * negative tracking is what separates an editorial page from a template one: the
-   * letterforms of Frank Ruhl Libre have enough weight to hold together at -0.025em,
-   * and the headline reads as one object rather than a row of words.
+   * Suez One has one weight, drawn as heavy cut shapes, so the scale never asks for a
+   * bolder one: a synthesised bold would clog the counters the face is chosen for.
    */
   --text-display: clamp(2.75rem, 1.5rem + 5.4vw, 5.75rem);
-  --text-display--line-height: 0.98;
-  --text-display--letter-spacing: -0.025em;
-  --text-display--font-weight: 800;
+  --text-display--line-height: 1.06;
+  --text-display--letter-spacing: -0.01em;
+  --text-display--font-weight: 400;
   --text-h1: clamp(2.15rem, 1.5rem + 3.1vw, 3.75rem);
-  --text-h1--line-height: 1.05;
-  --text-h1--letter-spacing: -0.02em;
-  --text-h1--font-weight: 800;
+  --text-h1--line-height: 1.14;
+  --text-h1--letter-spacing: -0.005em;
+  --text-h1--font-weight: 400;
   --text-h2: clamp(1.65rem, 1.25rem + 1.9vw, 2.75rem);
-  --text-h2--line-height: 1.1;
-  --text-h2--letter-spacing: -0.018em;
-  --text-h2--font-weight: 800;
+  --text-h2--line-height: 1.2;
+  --text-h2--letter-spacing: 0;
+  --text-h2--font-weight: 400;
   --text-h3: clamp(1.2rem, 1.08rem + 0.6vw, 1.5rem);
   --text-h3--line-height: 1.28;
   --text-lead: clamp(1.075rem, 1rem + 0.4vw, 1.3rem);
   --text-lead--line-height: 1.65;
   /* Eyebrow labels. Hebrew has no case, so the emphasis has to come from tracking
      and weight — `uppercase` would do nothing at all here. */
-  --text-eyebrow: 0.8125rem;
+  --text-eyebrow: 0.9375rem;
   --text-eyebrow--line-height: 1.2;
-  --text-eyebrow--letter-spacing: 0.08em;
+  --text-eyebrow--letter-spacing: 0.01em;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -252,37 +244,6 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /**
-   * Paper grain.
-   *
-   * The design brief for this product is "a printed invitation, brought online", and the
-   * one thing a flat ivory fill cannot do is read as paper. Real stock has tooth; a
-   * hex colour does not, and no amount of typography fixes that — the page looked
-   * *well-made and plain*, which is the gap this closes.
-   *
-   * An inline `feTurbulence` rather than an image: a tiling noise PNG is another asset to
-   * ship, cache and get wrong at a device pixel ratio, and this is a few hundred bytes
-   * that scales to any screen. Fractal noise at a high base frequency is film grain
-   * rather than clouds.
-   *
-   * `position: fixed` so the grain belongs to the screen and not to the document —
-   * scrolling a texture with the content makes it read as a printed pattern rather than
-   * as the surface itself. `pointer-events: none` because it covers everything, and
-   * `z-index` below the header so nothing interactive is affected.
-   *
-   * 4% opacity is the whole trick. At 8% it is a visible effect and looks like a mistake;
-   * at 4% nobody can name it and the cream stops looking like a swatch.
-   */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
-    opacity: 0.04;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-
   /* §9: a focus state that stays visible on every surface, including the gold accent.
      Two rings — ink on paper — so it reads on both light and dark bands. */
   :focus-visible {
@@ -297,6 +258,16 @@
   h3 {
     font-family: var(--font-display);
     text-wrap: balance;
+  }
+
+  /* Suez One draws its default figures at the height of a Latin x, so a lone zero reads as
+     the letter o and every number sits short beside the Hebrew. Its alternate figures are
+     drawn to the height of the Hebrew letters. */
+  h1,
+  h2,
+  h3,
+  [class*='--font-display'] {
+    font-feature-settings: 'onum';
   }
 
   p {
@@ -687,188 +658,9 @@
     }
   }
 
-  /**
-   * The pointer-tracking tilt on the invitation card.
-   *
-   * `perspective` lives here, on the wrapper, and the rotation on the child — set on the
-   * rotating element itself the vanishing point travels with it and the result reads as a
-   * shear. 1100px is far enough back that a 9° tilt does not fish-eye the near corner.
-   *
-   * The resting state keeps the -0.8° the card had before, so nothing jumps when the
-   * pointer leaves; the tilt is added to it rather than replacing it.
-   */
-  .tilt-scene {
-    perspective: 1100px;
-  }
-
-  /*
-   * The rotating element has to be as tall as the scene, and this is not decoration.
-   *
-   * Wrapping the plan cards in a tilt put a second element between the grid and the card.
-   * The grid stretches its own child — `.tilt-scene` — to the row height, but `.tilt-target`
-   * inside it kept an automatic height, so the card's own `h-full` resolved against a box
-   * that was only as tall as the card itself. Two cards sharing a row came out 64px and
-   * 112px apart, at every width from 768 up.
-   *
-   * Deliberately outside the `hover` query below: the rotation is for pointers, but a grid
-   * row has to line up on a phone too.
-   *
-   * Harmless where there is no height to inherit — `height: 100%` against an automatic
-   * parent resolves to automatic — so the hero's invitation card is untouched.
-   */
-  .tilt-scene > .tilt-target {
-    height: 100%;
-  }
-
-  @media (hover: hover) {
-    /* The tilt lives on its own element, one inside the perspective wrapper. That is
-       what lets the invitation card keep the resting -0.8deg it has always had on
-       `.card-lift`: the two rotations compose across two elements instead of one rule
-       having to know about the other. */
-    .tilt-scene > .tilt-target {
-      transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-      transition: transform 220ms var(--ease-out);
-    }
-
-    .tilt-scene:hover .card-lift {
-      box-shadow: var(--shadow-overlay);
-    }
-  }
-
-  /**
-   * The hero card drifting against the scroll.
-   *
-   * A scroll-driven parallax, so there is no listener and nothing runs on the main
-   * thread. The card rises 40px more slowly than the page it sits on across the section's
-   * own travel, which is the layer separation the flat version was missing.
-   *
-   * Guarded the same way the reveals are: `@supports` because a browser without
-   * scroll-driven animations must simply not do it, and `no-preference` because a
-   * scroll-linked animation has no duration for the blanket override to collapse.
-   */
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      .parallax-slow {
-        animation: parallax-slow linear both;
-        animation-timeline: view();
-        animation-range: cover 0% cover 100%;
-      }
-    }
-  }
-
-  /**
-   * One mote of dust in candlelight.
-   *
-   * A radial gradient rather than a flat disc with a blur: `filter: blur()` on seventeen
-   * permanently animating elements is seventeen offscreen buffers to composite every
-   * frame, and a gradient gets the same soft edge for free. The transform is the only
-   * animated property, so each mote lives on the compositor and the main thread never
-   * hears about them.
-   *
-   * They rise. Dust in a warm room rises, and downward motion would read as snow, which
-   * is a different season and a different feeling entirely.
-   */
-  .mote {
-    position: absolute;
-    bottom: -10%;
-    border-radius: 9999px;
-    /*
-       `accent-strong`, not `accent`. The decorative gold sits at lightness 0.78 against a
-       0.983 ivory ground — on a 3px dot that is invisible, which is what the first
-       version was. The palette's own note says `accent-strong` is the only gold with
-       enough contrast to sit on paper, and a mote is exactly that case.
-    */
-    background: radial-gradient(circle, var(--color-accent-strong) 0%, transparent 70%);
-    animation-name: mote-drift;
-    animation-timing-function: linear;
-    animation-iteration-count: infinite;
-    will-change: transform;
-  }
-
-  /**
-   * The hero's warm glow.
-   *
-   * Two very large, very soft radial washes — gold from the top, wine from the lower
-   * edge — drifting on a slow loop. They are what stops a flat cream field reading as a
-   * swatch, and at these opacities neither is nameable as a colour; you notice the page
-   * has depth without being able to say why.
-   *
-   * `blur` on a huge element is expensive, so this is plain radial gradients moving by a
-   * few per cent instead: no filter, no repaint of anything but this one layer, and the
-   * transform runs on the compositor. 34 seconds because a drift you can perceive is a
-   * distraction, and this one has to survive being on screen for the whole visit.
-   */
-  .hero-glow {
-    position: absolute;
-    inset: -20% -10%;
-    z-index: -1;
-    pointer-events: none;
-    background:
-      radial-gradient(42rem 26rem at 22% 8%, var(--color-accent-soft), transparent 62%),
-      radial-gradient(38rem 24rem at 82% 92%, var(--color-secondary), transparent 66%);
-    opacity: 0.55;
-    animation: hero-drift 34s var(--ease-in-out) infinite alternate;
-  }
-
-  /**
-   * The hero arriving, one part at a time.
-   *
-   * Everything used to appear at once, which is the visual equivalent of a page that has
-   * finished loading rather than one that is greeting you. Five steps, 90ms apart,
-   * finishing inside half a second — fast enough that a returning visitor never waits for
-   * it, ordered so the eye is led from the eyebrow down to the call to action.
-   *
-   * `both` is correct here and wrong for the scroll-driven reveals: these have a real
-   * delay to fill, and without it each element would flash at full opacity before its
-   * turn.
-   */
+  /** A single element arriving. */
   .enter {
     animation: enter var(--duration-slow) var(--ease-out) both;
-  }
-
-  .enter-1 {
-    animation-delay: 60ms;
-  }
-
-  .enter-2 {
-    animation-delay: 150ms;
-  }
-
-  .enter-3 {
-    animation-delay: 240ms;
-  }
-
-  .enter-4 {
-    animation-delay: 330ms;
-  }
-
-  .enter-5 {
-    animation-delay: 420ms;
-  }
-
-  /**
-   * The invitation card, lifted off the page.
-   *
-   * A card with no shadow is a rectangle; a card with one is an object lying on a
-   * surface, which is the entire metaphor. The tilt is under a degree — enough to say
-   * "placed" rather than "pasted", little enough that the gold rule inside it does not
-   * visibly stair-step.
-   *
-   * It straightens on hover, which is the small reward for touching it.
-   */
-  .card-lift {
-    transform: rotate(-0.8deg);
-    box-shadow: var(--shadow-lifted);
-    transition:
-      transform var(--duration-slow) var(--ease-out),
-      box-shadow var(--duration-slow) var(--ease-out);
-  }
-
-  @media (hover: hover) {
-    .card-lift:hover {
-      transform: rotate(0deg) translateY(-4px);
-      box-shadow: var(--shadow-overlay);
-    }
   }
 
   /**
@@ -946,10 +738,6 @@
    * than no dust at all.
    */
   @media (prefers-reduced-motion: reduce) {
-    .mote {
-      display: none;
-    }
-
     /*
      * The words sit where they belong, immediately.
      *
@@ -1058,6 +846,189 @@
     .marquee-mask:hover .marquee-track {
       animation-play-state: paused;
     }
+  }
+
+  /**
+   * Stacked sheets with an arch cut through them.
+   *
+   * `.paper-opening` is the hole. Its spread shadow, far wider than any screen, paints the
+   * sheet around the hole, and its inset shadow is the one that sheet casts on the next.
+   * The arch is therefore fluid: it is a rounded box, not a drawing, and one rule covers a
+   * 320px phone and a wide desktop. `--side` is how far the innermost opening stands in
+   * from the edges, and each sheet takes its share of it.
+   */
+  .paper-arch {
+    --side: max(1.75rem, calc((100% - 62rem) / 2));
+    --rise: 1.5rem;
+    --curve: min(26rem, 62vw);
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: clip;
+    pointer-events: none;
+    background: radial-gradient(ellipse 60% 50% at 50% 34%, #fff6ea, var(--paper-glow) 75%);
+  }
+
+  /** The same arch from the other side: light paper opening onto the night. */
+  .paper-arch-night {
+    background: var(--paper-1);
+  }
+  .paper-arch-night > .paper-sheet[data-depth='1'] {
+    --sheet: var(--background);
+  }
+  .paper-arch-night > .paper-sheet[data-depth='2'] {
+    --sheet: var(--paper-5);
+  }
+  .paper-arch-night > .paper-sheet[data-depth='3'] {
+    --sheet: var(--paper-4);
+  }
+  .paper-arch-night > .paper-sheet[data-depth='4'] {
+    --sheet: var(--paper-3);
+  }
+  .paper-arch-night > .paper-sheet[data-depth='5'] {
+    --sheet: var(--paper-2);
+  }
+
+  /** One sheet only, for the quietest invitation. */
+  .paper-arch-single {
+    --side: max(0.75rem, calc((100% - 52rem) / 2));
+    --rise: 0.35rem;
+    background: #fffefd;
+  }
+
+  /** A small arch, for a card rather than a screen. */
+  .paper-arch-card {
+    --side: clamp(1.25rem, 8%, 3rem);
+    --rise: 0.55rem;
+    --curve: 11rem;
+  }
+
+  /** An event's arch in the console: across the head of a card, and as an upright tile. */
+  .paper-arch-band {
+    --side: max(2.5rem, calc((100% - 11rem) / 2));
+    --rise: 0.4rem;
+    --curve: 6rem;
+    --shade: 0.4;
+  }
+  .paper-arch-mini {
+    --side: 1rem;
+    --rise: 0.32rem;
+    --curve: 3rem;
+    --shade: 0.35;
+  }
+
+  .paper-sheet {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+  }
+
+  .paper-sheet > .paper-opening {
+    position: absolute;
+    inset: calc(var(--rise) * var(--step)) calc(var(--side) * var(--step) / 5) -2rem;
+    border-radius: 50% 50% 0 0 / var(--curve) var(--curve) 0 0;
+    box-shadow:
+      0 0 0 100vmax var(--sheet),
+      inset 0 calc(var(--shade, 1) * 0.75rem) calc(var(--shade, 1) * 1.5rem)
+        calc(var(--shade, 1) * -0.25rem) rgb(74 15 42 / 0.42),
+      inset 0 0 0.25rem rgb(74 15 42 / 0.3);
+  }
+
+  .paper-side {
+    --edge: calc(var(--side) * var(--step) / 5);
+    position: absolute;
+    inset: 0;
+  }
+
+  .paper-side > svg {
+    position: absolute;
+    color: var(--sheet);
+  }
+
+  .paper-sheet[data-depth='1'] {
+    --step: 1;
+    --sheet: var(--paper-1);
+  }
+  .paper-sheet[data-depth='2'] {
+    --step: 2;
+    --sheet: var(--paper-2);
+  }
+  .paper-sheet[data-depth='3'] {
+    --step: 3;
+    --sheet: var(--paper-3);
+  }
+  .paper-sheet[data-depth='4'] {
+    --step: 4;
+    --sheet: var(--paper-4);
+  }
+  .paper-sheet[data-depth='5'] {
+    --step: 5;
+    --sheet: var(--paper-5);
+  }
+
+  /* The artwork drifts a little against the scroll, nearer sheets further than far ones. */
+  @supports ((animation-timeline: scroll()) and (animation-range: entry)) {
+    @media (prefers-reduced-motion: no-preference) {
+      .paper-side {
+        animation: paper-drift linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 100vh;
+      }
+    }
+  }
+
+  /**
+   * Cut-paper flags on a string, one per kind of celebration.
+   *
+   * The notch at the foot is a clip, so a flag is one box of flat colour that fits
+   * whatever word is on it, in either language.
+   */
+  .paper-flag {
+    display: flex;
+    min-width: 7.5rem;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem 1.25rem 2.5rem;
+    background: var(--flag);
+    color: var(--flag-ink);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 1.25rem), 0 100%);
+  }
+
+  .paper-flag:nth-child(4n + 1) {
+    --flag: var(--paper-3);
+    --flag-ink: #fffaf7;
+  }
+  .paper-flag:nth-child(4n + 2) {
+    --flag: var(--paper-glow);
+    --flag-ink: var(--paper-1);
+  }
+  .paper-flag:nth-child(4n + 3) {
+    --flag: var(--paper-4);
+    --flag-ink: var(--paper-1);
+  }
+  .paper-flag:nth-child(4n) {
+    --flag: var(--paper-5);
+    --flag-ink: var(--paper-1);
+  }
+
+  /** The lace edge: a row of half-rounds with a hole punched in each. */
+  .paper-lace {
+    --lace: 1.75rem;
+    height: calc(var(--lace) * 0.75);
+    background: currentColor;
+    mask:
+      radial-gradient(
+          circle at 50% 0,
+          #0000 0 0.16rem,
+          #000 0.2rem calc(var(--lace) / 2 - 0.5px),
+          #0000 calc(var(--lace) / 2)
+        )
+        50% 0.3rem / var(--lace) 100% repeat-x,
+      linear-gradient(#000 0 0) top / 100% 0.32rem no-repeat;
   }
 
   /**
@@ -1203,6 +1174,35 @@
   }
 
   /**
+   * The header on wine, and the footer that ends every page on the same sheet. The tokens are inverted rather than every control restyled, so
+   * the links, the language switch and the menu sheet stay the same components.
+   */
+  .header-ink,
+  .site-footer,
+  .analytics-privacy {
+    --background: var(--paper-1);
+    --primary: #fffaf7;
+    --primary-ink: #fffaf7;
+    --primary-hover: var(--paper-glow);
+    --primary-foreground: var(--paper-1);
+    --foreground: #fffaf7;
+    --muted-foreground: rgb(255 250 247 / 0.78);
+    --accent-strong: #ffb273;
+    --secondary: rgb(255 255 255 / 0.2);
+    --card: transparent;
+    --border: rgb(255 255 255 / 0.22);
+    --border-strong: rgb(255 255 255 / 0.4);
+    --ring: #ffb273;
+    --color-ring: #ffb273;
+    background-color: var(--paper-1);
+    color: #fffaf7;
+  }
+
+  .header-ink .header-cta {
+    background: #ffb273;
+  }
+
+  /**
    * FAQ item: the marker replaced by a chevron that turns, the answer sliding open.
    */
   .faq-item > summary {
@@ -1219,16 +1219,6 @@
 
   .faq-item[open] > .faq-body {
     animation: faq-open var(--duration-base) var(--ease-out) both;
-  }
-
-  /** The auth panel's warm glow — the hero's wash, on ink. */
-  .auth-aside-glow {
-    position: absolute;
-    inset: -30% -20%;
-    pointer-events: none;
-    background:
-      radial-gradient(38rem 26rem at 20% 15%, oklch(0.78 0.1 78 / 0.22), transparent 62%),
-      radial-gradient(34rem 24rem at 85% 90%, oklch(0.5 0.12 16 / 0.5), transparent 66%);
   }
 
   /**
@@ -1264,34 +1254,12 @@
   }
 
   /**
-   * The stage a feature drawing sits on.
-   *
-   * A wash of blush from one corner and gold from the other over the sand surface — the
-   * same two lights the hero uses, at a fraction of the strength. It separates the
-   * drawing from the text below it without a second border, and gives a row of tiles
-   * one shared light source rather than eight flat panels.
+   * The sheet a feature drawing lies on: one flat colour, set by the tile, with a branch
+   * cut in the neighbouring one.
    */
   .bento-art {
-    background:
-      radial-gradient(60% 90% at 100% 0%, oklch(0.9 0.05 82 / 0.5), transparent 70%),
-      radial-gradient(55% 80% at 0% 100%, oklch(0.94 0.02 22 / 0.9), transparent 70%),
-      var(--color-surface-sand);
-  }
-
-  /**
-   * A soft grid behind the console pages, so the app surface reads as a workspace and
-   * not as the same cream field the marketing page sits on. Two 1px lines at a very low
-   * alpha, fading out downward so the first screen has it and a long list does not.
-   */
-  .console-grid {
-    background-image:
-      linear-gradient(to bottom, var(--color-background) 0%, transparent 100%),
-      linear-gradient(to right, oklch(0.25 0.022 20 / 0.045) 1px, transparent 1px),
-      linear-gradient(to bottom, oklch(0.25 0.022 20 / 0.045) 1px, transparent 1px);
-    background-size:
-      100% 100%,
-      32px 32px,
-      32px 32px;
+    background: var(--tile);
+    color: var(--tile-cut);
   }
 }
 
@@ -1310,6 +1278,12 @@
  */
 body:has([data-invitation-style]) .footer-columns {
   display: none;
+}
+
+@keyframes paper-drift {
+  to {
+    translate: 0 calc((6 - var(--step)) * -0.9rem);
+  }
 }
 
 @keyframes hero-float {
@@ -1462,26 +1436,6 @@ body:has([data-invitation-style]) .footer-columns {
  * ratio that reads as air moving rather than as a dot on a path. It fades in and out at
  * the ends so nothing ever pops into or out of existence at an edge.
  */
-@keyframes mote-drift {
-  0% {
-    transform: translate3d(0, 0, 0);
-    opacity: 0;
-  }
-  12% {
-    opacity: var(--mote-opacity);
-  }
-  50% {
-    transform: translate3d(18px, -45vh, 0);
-  }
-  88% {
-    opacity: var(--mote-opacity);
-  }
-  100% {
-    transform: translate3d(0, -95vh, 0);
-    opacity: 0;
-  }
-}
-
 /**
  * A word uncovered from its own leading edge.
  *
@@ -1565,25 +1519,7 @@ body:has([data-invitation-style]) .footer-columns {
   }
 }
 
-@keyframes parallax-slow {
-  from {
-    transform: translate3d(0, 40px, 0);
-  }
-  to {
-    transform: translate3d(0, -40px, 0);
-  }
-}
-
 /** A few per cent of travel on a very large soft wash — perceptible only as depth. */
-@keyframes hero-drift {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(2%, -1.5%, 0) scale(1.06);
-  }
-}
-
 /** 14px, which is enough to read as arrival and short enough never to be waited on. */
 @keyframes enter {
   from {
@@ -1720,7 +1656,6 @@ body:has([data-invitation-style]) .footer-columns {
  * here is the primary one.
  */
 .analytics-privacy {
-  background-color: color-mix(in oklab, var(--color-surface-sand) 60%, var(--color-background));
   padding: 0 1rem 1rem;
   text-align: center;
   font-size: 0.8125rem;
@@ -1730,7 +1665,7 @@ body:has([data-invitation-style]) .footer-columns {
   min-height: 2.75rem;
   padding: 0.5rem 0.875rem;
   border-radius: 9999px;
-  color: var(--color-muted-foreground);
+  color: rgb(255 250 247 / 0.85);
   text-decoration: underline;
   text-underline-offset: 4px;
   cursor: pointer;
@@ -1738,7 +1673,7 @@ body:has([data-invitation-style]) .footer-columns {
 }
 
 .analytics-settings:hover {
-  color: var(--color-primary);
+  color: #fffaf7;
 }
 
 .analytics-consent {
@@ -1845,7 +1780,6 @@ body:has([data-invitation-style]) .footer-columns {
     margin: 14mm 12mm;
   }
 
-  body::before,
   body > header,
   body > footer,
   body > a[href='#main'],

@@ -46,12 +46,16 @@ const assistant = localFont({
   weight: '400 700',
 });
 
-/** Display face for the invitation headline — a Hebrew serif with real ceremony. */
-const frankRuhl = localFont({
-  src: '../../public/fonts/frank-ruhl-libre-variable.woff2',
-  variable: '--font-frank-ruhl',
+/**
+ * Display face. Suez One is a single heavy weight whose letters look cut out of paper with
+ * scissors, which is the site's whole visual idea. The declared range stops the browser
+ * from synthesising a bold on top of it.
+ */
+const suezOne = localFont({
+  src: '../../public/fonts/suez-one-regular.woff2',
+  variable: '--font-suez',
   display: 'swap',
-  weight: '400 700',
+  weight: '400 900',
   adjustFontFallback: 'Times New Roman',
 });
 
@@ -122,7 +126,7 @@ export function buildMetadata(locale: Locale): Metadata {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#5e1b28',
+  themeColor: '#4a0f2a',
 };
 
 /**
@@ -149,7 +153,7 @@ export function RootDocument({
       lang={languageTag(locale)}
       dir={directionOf(locale)}
       data-scroll-behavior="smooth"
-      className={`${assistant.variable} ${frankRuhl.variable} h-full`}
+      className={`${assistant.variable} ${suezOne.variable} h-full`}
     >
       <body className="flex min-h-full flex-col">
         {/*
