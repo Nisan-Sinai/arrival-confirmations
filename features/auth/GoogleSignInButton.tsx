@@ -8,13 +8,22 @@ import { getDictionary } from '@/config/dictionary';
 import type { Locale } from '@/lib/i18n';
 import { createClientSideClient } from '@/lib/supabase.browser';
 
+/** On a preview, sign-in returns through the main site. See lib/previewSignIn.ts. */
+const previewReturns = JSON.parse(process.env.NEXT_PUBLIC_PREVIEW_SIGN_IN || '{}') as Record<
+  string,
+  string
+>;
+
 export function GoogleSignInButton({ locale }: { locale: Locale }) {
   const { auth } = getDictionary(locale);
   const [status, setStatus] = useState<'idle' | 'pending' | 'error'>('idle');
 
   async function startSignIn() {
     setStatus('pending');
-    const callback = new URL('/auth/google/callback', window.location.origin);
+    const callback = new URL(
+      previewReturns[window.location.host] ?? '/auth/google/callback',
+      window.location.origin,
+    );
     callback.searchParams.set('locale', locale);
 
     try {
