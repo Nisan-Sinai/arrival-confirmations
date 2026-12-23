@@ -14,6 +14,8 @@ import {
   type InviteSendGuest,
 } from '@/features/admin/InviteSendRow';
 import {
+  EVENT_DRAFT_REFUSED,
+  PERSONAL_INVITE_NOTE_MAX,
   buildPersonalInviteSendPath,
   buildPremiumWhatsAppMessage,
   buildWhatsAppSendUrl,
@@ -160,6 +162,13 @@ export function WhatsAppSendCenter({
     const href = sendHref(guest);
     if (href === null) return false;
 
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(window.navigator.userAgent);
+    // On a phone the app opens over this page and this page waits underneath. On a computer
+    // WhatsApp is a web page and took this one's place, and the host came back to a list
+    // that had forgotten how far they were. It gets a tab of its own there, opened here
+    // because a browser allows that only while it is still handling the click.
+    const tab = isMobile ? null : window.open('', '_blank');
+
     setOpeningGuestId(guest.id);
     setSendError(null);
     try {
@@ -169,45 +178,61 @@ export function WhatsAppSendCenter({
         const response = await fetch(`${href}${separator}format=json`, {
           headers: { Accept: 'application/json' },
         });
+        if (response.status === 409) throw new Error('event_unpublished');
         if (!response.ok) throw new Error('invite_link_failed');
         const payload = (await response.json()) as { whatsappUrl?: unknown };
         if (typeof payload.whatsappUrl !== 'string') throw new Error('invalid_whatsapp_url');
         whatsappUrl = payload.whatsappUrl;
       }
 
-      const isMobile = /Android|iPhone|iPad|iPod/i.test(window.navigator.userAgent);
       const destination = isMobile
         ? whatsappUrl.replace(/^https:\/\/api\.whatsapp\.com\/send\?/, 'whatsapp://send?')
         : whatsappUrl;
-      window.location.assign(destination);
+      if (tab === null) window.location.assign(destination);
+      else {
+        tab.opener = null;
+        tab.location.replace(destination);
+      }
       markSent(guest.id);
       return true;
-    } catch {
-      setSendError('לא הצלחנו לפתוח את WhatsApp. נסו שוב.');
+    } catch (error) {
+      tab?.close();
+      setSendError(
+        error instanceof Error && error.message === 'event_unpublished'
+          ? EVENT_DRAFT_REFUSED
+          : 'לא הצלחנו לפתוח את WhatsApp. נסו שוב.',
+      );
       return false;
     } finally {
       setOpeningGuestId(null);
     }
   };
 
-  const reachableGuests = shownGuests.filter(
-    (guest) => normalizeWhatsAppPhone(guest.phone) !== null,
+  // Whoever this message already went to is not in the queue. A host who left halfway and
+  // came back would otherwise start again from the first guest, and every new personal link
+  // cancels the one that guest already has.
+  const queuedGuests = shownGuests.filter(
+    (guest) => normalizeWhatsAppPhone(guest.phone) !== null && !sentGuestIds.has(guest.id),
   );
 
   const startBulkSend = async () => {
-    const firstGuest = reachableGuests[0];
+    const firstGuest = queuedGuests[0];
     if (firstGuest === undefined) return;
-    setBulkGuestIds(reachableGuests.map((guest) => guest.id));
+    setBulkGuestIds(queuedGuests.map((guest) => guest.id));
     setBulkIndex(-1);
     if (await openWhatsApp(firstGuest)) setBulkIndex(0);
   };
 
   const openNextBulkGuest = async () => {
-    const nextIndex = bulkIndex + 1;
-    const nextGuestId = bulkGuestIds[nextIndex];
-    if (nextGuestId === undefined) return;
-    const nextGuest = guests.find((guest) => guest.id === nextGuestId);
-    if (nextGuest === undefined) return;
+    // Past anyone taken off the list since the queue was built.
+    const nextIndex = bulkGuestIds.findIndex(
+      (id, index) => index > bulkIndex && guests.some((guest) => guest.id === id),
+    );
+    const nextGuest = guests.find((guest) => guest.id === bulkGuestIds[nextIndex]);
+    if (nextGuest === undefined) {
+      setBulkIndex(bulkGuestIds.length - 1);
+      return;
+    }
     if (await openWhatsApp(nextGuest)) setBulkIndex(nextIndex);
   };
 
@@ -309,6 +334,7 @@ export function WhatsAppSendCenter({
               >
                 <Textarea
                   value={note}
+                  maxLength={PERSONAL_INVITE_NOTE_MAX}
                   onChange={(event) => setNote(event.target.value)}
                   rows={2}
                   placeholder="האולם עבר לרחוב הרצל 4"
@@ -331,7 +357,8 @@ export function WhatsAppSendCenter({
           <div className="border-accent/30 bg-accent-soft/25 mt-4 rounded-xl border p-4">
             <p className="text-primary font-semibold">שליחה אחד אחרי השני</p>
             <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
-              עוברים על המוזמנים שבסינון. אחרי כל שליחה חוזרים לכאן ופותחים את הבא בתור.
+              עוברים על המוזמנים שבסינון, בלי מי שכבר סומן כנשלח. אחרי כל שליחה חוזרים לכאן ופותחים
+              את הבא בתור.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               {bulkInProgress ? (
@@ -351,12 +378,12 @@ export function WhatsAppSendCenter({
                   type="button"
                   variant="secondary"
                   size="sm"
-                  disabled={reachableGuests.length === 0 || openingGuestId !== null}
+                  disabled={queuedGuests.length === 0 || openingGuestId !== null}
                   onClick={() => void startBulkSend()}
                 >
                   {openingGuestId !== null
                     ? 'פותח WhatsApp…'
-                    : `התחלת שליחה לכולם (${reachableGuests.length})`}
+                    : `התחלת שליחה לכולם (${queuedGuests.length})`}
                 </Button>
               )}
               {bulkCompleted && (

@@ -8,6 +8,7 @@ import { getPlanDefinition, isMonetizedEvent } from '@/app/_lib/plans';
 import { loadPlatformWhatsAppSettings } from '@/app/_lib/platformWhatsAppSettings';
 import { readWhatsAppCloudConfig } from '@/app/_lib/whatsappCloud';
 import { buttonClass } from '@/components/ui/button';
+import { Alert } from '@/components/ui/feedback';
 import { Icon } from '@/components/ui/icons';
 import { Container } from '@/components/ui/layout';
 import { BackLink, PageHeader } from '@/components/ui/page-header';
@@ -120,7 +121,7 @@ export default async function GuestPage({ params, searchParams }: GuestPageProps
   const { data: event } = await guestDb
     .from('events')
     .select(
-      'id, title, public_id, created_at, brand_primary_color, brand_accent_color, brand_logo_url, invitation_style',
+      'id, title, public_id, is_active, created_at, brand_primary_color, brand_accent_color, brand_logo_url, invitation_style',
     )
     .eq('id', id)
     .maybeSingle();
@@ -325,6 +326,14 @@ export default async function GuestPage({ params, searchParams }: GuestPageProps
             count={count}
             skipped={skipped}
           />
+          {!event.is_active && (
+            <Alert tone="warning" title="ההזמנה עדיין בטיוטה">
+              קישורים שיישלחו עכשיו לא ייפתחו אצל המוזמנים.{' '}
+              <Link href={`/dashboard/events/${id}/edit`} className="font-semibold underline">
+                לפרסום ההזמנה
+              </Link>
+            </Alert>
+          )}
           {automaticSending ? (
             <AutomaticWhatsAppSendPanel
               eventId={event.id}

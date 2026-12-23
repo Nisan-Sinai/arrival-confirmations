@@ -76,7 +76,7 @@ export async function POST(
   const userDb = userClient as unknown as SupabaseClient;
   const { data: event, error: eventError } = await userDb
     .from('events')
-    .select('id, title, created_at')
+    .select('id, title, created_at, is_active')
     .eq('id', eventId)
     .maybeSingle();
 
@@ -90,6 +90,12 @@ export async function POST(
   );
   if (!toolsEnabled(license)) {
     return NextResponse.json({ error: 'premium_required' }, { status: 403 });
+  }
+
+  // The links in these messages open on "not available" for as long as the event is a draft.
+  // A thank-you carries none.
+  if (!event.is_active && parsed.data.kind !== 'thanks') {
+    return NextResponse.json({ error: 'event_unpublished' }, { status: 409 });
   }
 
   const db = createPrivilegedClient() as unknown as SupabaseClient;

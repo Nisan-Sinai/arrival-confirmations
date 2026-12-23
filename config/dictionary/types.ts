@@ -181,6 +181,9 @@ export type Dictionary = {
       passwordTooShort: string;
       passwordsMismatch: string;
       linkExpired: string;
+      passwordReused: string;
+      passwordWeak: string;
+      tooManyAttempts: string;
     };
     /** Server-action "we sent a mail" acknowledgements, deliberately non-committal. */
     sent: {

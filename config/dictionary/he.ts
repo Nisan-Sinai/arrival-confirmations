@@ -170,6 +170,9 @@ export const he: Dictionary = {
       passwordTooShort: 'הסיסמה חייבת להכיל לפחות {min} תווים',
       passwordsMismatch: 'שתי הסיסמאות אינן זהות',
       linkExpired: 'הקישור פג תוקף. בקשו קישור איפוס חדש.',
+      passwordReused: 'זו הסיסמה הקודמת שלכם. בחרו סיסמה חדשה.',
+      passwordWeak: 'הסיסמה קלה מדי לניחוש. בחרו סיסמה אחרת.',
+      tooManyAttempts: 'נעשו יותר מדי ניסיונות. נסו שוב מאוחר יותר.',
     },
     sent: {
       signupMaybe: 'אם הכתובת פנויה, נשלח אליה מייל אימות. בדקו את תיבת הדואר.',

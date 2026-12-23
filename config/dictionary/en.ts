@@ -182,6 +182,9 @@ export const en: Dictionary = {
       passwordTooShort: 'The password must be at least {min} characters',
       passwordsMismatch: 'The two passwords do not match',
       linkExpired: 'The link has expired. Request a new reset link.',
+      passwordReused: 'That is your current password. Choose a new one.',
+      passwordWeak: 'That password is too easy to guess. Choose another.',
+      tooManyAttempts: 'Too many attempts. Please try again later.',
     },
     sent: {
       signupMaybe:

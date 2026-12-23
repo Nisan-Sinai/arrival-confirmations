@@ -106,6 +106,14 @@ export function VisualSeatingFloor({
 }) {
   const [saveState, saveAction, saving] = useActionState(saveProGuestSeatingAction, INITIAL);
   const [assignments, setAssignments] = useState<AssignmentMap>(() => buildAssignments(guests));
+  // The floor starts again from what the server holds whenever that changes. It used to be
+  // remounted for this, and the "saved" message went with it, so saving looked like nothing.
+  const saved = guests.map((guest) => `${guest.id}:${guest.tableId}:${guest.seatLocked}`).join('|');
+  const [shown, setShown] = useState(saved);
+  if (saved !== shown) {
+    setShown(saved);
+    setAssignments(buildAssignments(guests));
+  }
   const [selectedGuestId, setSelectedGuestId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [announcement, setAnnouncement] = useState('');
@@ -121,6 +129,9 @@ export function VisualSeatingFloor({
   const liveGuests = useMemo(
     () => guests.map((guest) => withLiveAssignment(guest, assignments, tableById)),
     [assignments, guests, tableById],
+  );
+  const movedGuests = liveGuests.filter(
+    (guest) => guest.tableId !== (guestById.get(guest.id)?.tableId ?? null),
   );
   const analytics = useMemo(() => getSeatingAnalytics(tables, liveGuests), [liveGuests, tables]);
   const occupancyById = useMemo(
@@ -413,7 +424,9 @@ export function VisualSeatingFloor({
 
       <form action={saveAction} className="border-border bg-card border-t p-5 sm:p-6">
         <input type="hidden" name="eventId" value={eventId} />
-        {liveGuests.map((guest) => (
+        {/* Only the guests who were moved. Sending the whole hall put back, for everyone else,
+            whatever this page had been showing since it was opened. */}
+        {movedGuests.map((guest) => (
           <div key={guest.id}>
             <input type="hidden" name="guestId" value={guest.id} />
             <input type="hidden" name="guestTableId" value={guest.tableId ?? ''} />

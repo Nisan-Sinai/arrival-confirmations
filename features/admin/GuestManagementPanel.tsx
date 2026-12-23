@@ -29,6 +29,7 @@ import { UI_MESSAGES } from '@/config/messages';
 import { DisclosureSection, revealSection } from '@/features/admin/DisclosureSection';
 import { GUEST_NAME_MAX_LENGTH, GUEST_NAME_MIN_LENGTH, GUEST_PARTY_MAX } from '@/lib/guestRows';
 import { formatStoredPhoneForDisplay, tryNormalizeIsraeliPhone } from '@/lib/phone';
+import { EVENT_DRAFT_REFUSED } from '@/lib/premiumWhatsApp';
 import { cn } from '@/lib/utils';
 
 export interface ManagedGuest {
@@ -112,6 +113,10 @@ function messageFor(
   if (error === 'guest-duplicate') return { tone: 'error', text: 'כבר קיים מוזמן עם המספר הזה.' };
   if (error === 'guest-save') return { tone: 'error', text: 'שמירת המוזמן נכשלה.' };
   if (error === 'guest-delete') return { tone: 'error', text: 'מחיקת המוזמן נכשלה.' };
+  if (error === 'invite-link') {
+    return { tone: 'error', text: 'יצירת הקישור האישי נכשלה. נסו שוב.' };
+  }
+  if (error === 'event-draft') return { tone: 'error', text: EVENT_DRAFT_REFUSED };
   if (error === 'guests-reset') {
     return { tone: 'error', text: 'איפוס רשימת המוזמנים נכשל. לא בוצעו שינויים נוספים.' };
   }

@@ -66,7 +66,10 @@ function localeOf(formData: FormData): Locale {
  * spraying many addresses and also stops a single account from being attacked by
  * rotating source addresses. No raw IP or email is stored in the limiter table.
  */
-async function allowAuthAttempt(scope: AuthRateLimitScope, email: string): Promise<boolean> {
+async function checkAuthAttempt(
+  scope: AuthRateLimitScope,
+  email: string,
+): Promise<'allowed' | 'limited' | 'unavailable'> {
   const { limit, windowSeconds } = AUTH_RATE_LIMITS[scope];
   const { hash: ipHash } = resolveClientIpHash(await headers());
   const emailHash = hashIdentity(email.trim().toLocaleLowerCase('en-US'), TOKEN_PURPOSES.rateLimit);
@@ -85,15 +88,33 @@ async function allowAuthAttempt(scope: AuthRateLimitScope, email: string): Promi
     }),
   ]);
 
-  if (ipResult.error !== null || accountResult.error !== null) return false;
-  return ipResult.data?.[0]?.allowed === true && accountResult.data?.[0]?.allowed === true;
+  const ip = ipResult.data?.[0];
+  const account = accountResult.data?.[0];
+  if (ipResult.error !== null || accountResult.error !== null || !ip || !account) {
+    return 'unavailable';
+  }
+  return ip.allowed && account.allowed ? 'allowed' : 'limited';
+}
+
+/** `null` when the attempt may go ahead, otherwise what to tell the person. */
+async function refusedAttempt(
+  scope: AuthRateLimitScope,
+  email: string,
+  locale: Locale,
+): Promise<string | null> {
+  const verdict = await checkAuthAttempt(scope, email);
+  if (verdict === 'allowed') return null;
+  const { auth, errors } = getDictionary(locale);
+  // "Refresh the page" sent someone who had run out of attempts round in a circle.
+  return verdict === 'limited' ? auth.errors.tooManyAttempts : errors.genericBody;
 }
 
 export async function signInAction(
   _previous: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
-  const { auth, errors } = getDictionary(localeOf(formData));
+  const locale = localeOf(formData);
+  const { auth } = getDictionary(locale);
   const email = formData.get('email');
   const password = formData.get('password');
 
@@ -101,9 +122,8 @@ export async function signInAction(
     return { status: 'error', message: auth.errors.loginFailed, email: echo(email) };
   }
 
-  if (!(await allowAuthAttempt('sign-in', email))) {
-    return { status: 'error', message: errors.genericBody, email };
-  }
+  const refused = await refusedAttempt('sign-in', email, locale);
+  if (refused !== null) return { status: 'error', message: refused, email };
 
   const supabase = await createUserClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -122,7 +142,7 @@ export async function signUpAction(
   formData: FormData,
 ): Promise<AuthFormState> {
   const locale = localeOf(formData);
-  const { auth, errors } = getDictionary(locale);
+  const { auth } = getDictionary(locale);
   const email = formData.get('email');
   const password = formData.get('password');
 
@@ -137,9 +157,8 @@ export async function signUpAction(
     };
   }
 
-  if (!(await allowAuthAttempt('sign-up', email))) {
-    return { status: 'error', message: errors.genericBody, email };
-  }
+  const refused = await refusedAttempt('sign-up', email, locale);
+  if (refused !== null) return { status: 'error', message: refused, email };
 
   const supabase = await createUserClient();
   const { data, error } = await supabase.auth.signUp({
@@ -186,15 +205,14 @@ export async function requestPasswordResetAction(
   formData: FormData,
 ): Promise<AuthFormState> {
   const locale = localeOf(formData);
-  const { auth, errors } = getDictionary(locale);
+  const { auth } = getDictionary(locale);
   const email = formData.get('email');
   if (!isValidEmail(email)) {
     return { status: 'error', message: auth.errors.invalidEmail, email: echo(email) };
   }
 
-  if (!(await allowAuthAttempt('password-reset', email))) {
-    return { status: 'error', message: errors.genericBody, email };
-  }
+  const refused = await refusedAttempt('password-reset', email, locale);
+  if (refused !== null) return { status: 'error', message: refused, email };
 
   const supabase = await createUserClient();
   await supabase.auth.resetPasswordForEmail(email, {
@@ -243,7 +261,14 @@ export async function updatePasswordAction(
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {
-    return { status: 'error', message: auth.errors.linkExpired };
+    // Asking for another link would not have helped with either of these.
+    const message =
+      error.code === 'same_password'
+        ? auth.errors.passwordReused
+        : error.code === 'weak_password'
+          ? auth.errors.passwordWeak
+          : auth.errors.linkExpired;
+    return { status: 'error', message };
   }
 
   revalidatePath('/', 'layout');

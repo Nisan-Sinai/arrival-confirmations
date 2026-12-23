@@ -204,7 +204,13 @@ export function RsvpRow({ rsvp, eventId }: { rsvp: RsvpRowData; eventId: string 
 
             <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
               <Field label="סטטוס">
-                <Select name="attendanceStatus" defaultValue={rsvp.attendance_status}>
+                {/* Keyed so that it is drawn again around the answer just saved. A select returns to
+                    the option it was first drawn with once the form is sent. */}
+                <Select
+                  key={rsvp.attendance_status}
+                  name="attendanceStatus"
+                  defaultValue={rsvp.attendance_status}
+                >
                   <option value="attending">מגיע</option>
                   <option value="maybe">אולי</option>
                   <option value="not_attending">לא מגיע</option>

@@ -83,11 +83,9 @@ export function PremiumToolsPanel({
     INITIAL,
   );
   const [seatingState, seatingAction, savingSeating] = useActionState(saveSeatingAction, INITIAL);
+  const shownBranding = brandingState.branding ?? branding;
   const tables = seatingSummary(guests);
   const seatingRows = locked ? guests.slice(0, PREVIEW_GUESTS) : guests;
-  const visualSeatingVersion = guests
-    .map((guest) => `${guest.id}:${guest.tableId ?? ''}:${guest.seatLocked ? '1' : '0'}`)
-    .join('|');
 
   const body = (
     <div className="space-y-3">
@@ -146,7 +144,7 @@ export function PremiumToolsPanel({
                 name="primaryColor"
                 type="color"
                 className={COLOUR_WELL}
-                defaultValue={branding.primaryColor}
+                defaultValue={shownBranding.primaryColor}
               />
             </Field>
             <Field label="צבע הדגשה">
@@ -154,7 +152,7 @@ export function PremiumToolsPanel({
                 name="accentColor"
                 type="color"
                 className={COLOUR_WELL}
-                defaultValue={branding.accentColor}
+                defaultValue={shownBranding.accentColor}
               />
             </Field>
           </div>
@@ -164,12 +162,18 @@ export function PremiumToolsPanel({
               type="url"
               dir="ltr"
               className="text-start"
-              defaultValue={branding.logoUrl ?? ''}
+              defaultValue={shownBranding.logoUrl ?? ''}
               placeholder="https://example.com/logo.png"
             />
           </Field>
           <Field label="סגנון הזמנה">
-            <Select name="invitationStyle" defaultValue={branding.invitationStyle}>
+            {/* A select keeps the option it was first drawn with, and the form returns to that
+                one after saving. The key draws it again around the style just saved. */}
+            <Select
+              key={shownBranding.invitationStyle}
+              name="invitationStyle"
+              defaultValue={shownBranding.invitationStyle}
+            >
               <option value="classic">קלאסי</option>
               <option value="modern">מודרני</option>
               <option value="minimal">מינימליסטי</option>
@@ -184,12 +188,7 @@ export function PremiumToolsPanel({
 
       {isPro ? (
         <>
-          <VisualSeatingFloor
-            key={visualSeatingVersion}
-            eventId={eventId}
-            guests={guests}
-            tables={seatingTables}
-          />
+          <VisualSeatingFloor eventId={eventId} guests={guests} tables={seatingTables} />
           <ProSeatingStudio
             eventId={eventId}
             guests={guests}

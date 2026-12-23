@@ -22,6 +22,13 @@ export interface PremiumToolState {
   readonly status: 'idle' | 'success' | 'error';
   readonly message: string;
   readonly details?: readonly string[];
+  /** What was typed into a branding form that was refused, for the form to come back with. */
+  readonly branding?: {
+    readonly primaryColor: string;
+    readonly accentColor: string;
+    readonly logoUrl: string;
+    readonly invitationStyle: string;
+  };
 }
 
 interface OwnedEvent {
@@ -148,14 +155,18 @@ export async function saveBrandingAction(
   const invitationStyle = text(formData, 'invitationStyle');
   const logoUrl = normalizeHttpsUrl(logoInput);
 
+  const refused = {
+    status: 'error',
+    branding: { primaryColor, accentColor, logoUrl: logoInput, invitationStyle },
+  } as const;
   if (!isHexColor(primaryColor) || !isHexColor(accentColor)) {
-    return { status: 'error', message: 'יש לבחור צבעים תקינים בפורמט HEX.' };
+    return { ...refused, message: 'יש לבחור צבעים תקינים בפורמט HEX.' };
   }
   if (logoInput !== '' && logoUrl === null) {
-    return { status: 'error', message: 'כתובת הלוגו חייבת להיות כתובת HTTPS תקינה.' };
+    return { ...refused, message: 'כתובת הלוגו חייבת להיות כתובת HTTPS תקינה.' };
   }
   if (!isInvitationStyle(invitationStyle)) {
-    return { status: 'error', message: 'סגנון ההזמנה אינו תקין.' };
+    return { ...refused, message: 'סגנון ההזמנה אינו תקין.' };
   }
 
   const { error } = await context.db
@@ -167,7 +178,7 @@ export async function saveBrandingAction(
       invitation_style: invitationStyle,
     })
     .eq('id', eventId);
-  if (error) return { status: 'error', message: 'שמירת המיתוג נכשלה.' };
+  if (error) return { ...refused, message: 'שמירת המיתוג נכשלה.' };
 
   revalidatePath(`/dashboard/events/${eventId}/guests`);
   revalidatePath('/e', 'layout');
