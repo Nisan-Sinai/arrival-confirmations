@@ -185,7 +185,7 @@ function HeroArch() {
       <PaperSheet depth={1}>
         <Mirrored>
           {/* Cut *out* of the front sheet, so these show the colours of the ones behind. */}
-          <BroadBranch className="-top-10 -left-6 w-[clamp(6.5rem,19vw,19rem)] rotate-90 text-(--paper-2)!" />
+          <BroadBranch className="top-0 -left-6 w-[clamp(6.5rem,19vw,19rem)] rotate-90 text-(--paper-2)!" />
           <Pomegranate className="top-3 left-[17%] w-[clamp(1.6rem,4.4vw,4.4rem)] -rotate-[24deg] text-(--paper-3)! max-sm:hidden" />
           <Rosette className="top-[11rem] left-[1.5%] w-[clamp(1rem,2.6vw,2.6rem)] text-(--paper-4)! max-sm:hidden" />
           <Rosette className="top-4 left-[29%] w-[clamp(0.9rem,2vw,2rem)] text-(--paper-4)! max-sm:hidden" />
