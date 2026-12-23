@@ -5,16 +5,14 @@ import { redirect } from 'next/navigation';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { readEventLinks } from '@/app/_lib/eventLinks';
+import { findGuestByPhone, guestFormColumns, readGuestForm } from '@/app/_lib/guestForm';
 import { assertPlatformOwner } from '@/app/_lib/platformAdmin';
 import type { EventFormState } from '@/app/actions/manageEvent';
 import { isEventType } from '@/config/eventTypes';
-import { normalizeIsraeliPhone, PhoneNormalizationError } from '@/lib/phone';
 import { createPrivilegedClient } from '@/lib/server/supabase';
 import type { Database, Json } from '@/types/database.types';
-import type { GuestUpdate } from '@/types/guestDatabase.types';
 
 type EventWrite = Database['public']['Tables']['events']['Update'];
-type GuestWrite = GuestUpdate;
 
 function optional(value: FormDataEntryValue | null): string | null {
   const text = typeof value === 'string' ? value.trim() : '';
@@ -26,13 +24,6 @@ function optionalCount(value: FormDataEntryValue | null): number | null {
   if (text === null) return null;
   const parsed = Number(text);
   return Number.isInteger(parsed) && parsed > 0 && parsed <= 5000 ? parsed : null;
-}
-
-function positivePartySize(value: FormDataEntryValue | null): number | null {
-  const text = optional(value);
-  if (text === null) return 1;
-  const parsed = Number(text);
-  return Number.isInteger(parsed) && parsed > 0 && parsed <= 100 ? parsed : null;
 }
 
 function eventIdFrom(formData: FormData): string | null {
@@ -242,91 +233,32 @@ export async function adminSaveGuestAction(formData: FormData): Promise<void> {
   const admin = await assertPlatformOwner();
   const eventId = eventIdFrom(formData);
   const guestId = optional(formData.get('guestId'));
-  const fullName = optional(formData.get('fullName'));
-  const phone = optional(formData.get('phone'));
-  const partySize = positivePartySize(formData.get('partySize'));
-
   if (eventId === null) throw new Error('Invalid admin guest request');
   // See `saveGuestAction`: a refused edit comes back with its own row open.
   const refused = (error: string) =>
     adminEventPath(eventId, guestId === null ? { error } : { error, guest: guestId });
-  if (fullName === null || phone === null || partySize === null) {
-    redirect(refused('guest-fields'));
-  }
+  const form = readGuestForm(formData);
+  if (typeof form === 'string') redirect(refused(form));
 
   await requireExistingEvent(eventId);
-
-  let normalized: string;
-  try {
-    normalized = normalizeIsraeliPhone(phone);
-  } catch (error) {
-    if (error instanceof PhoneNormalizationError) {
-      redirect(refused('guest-phone'));
-    }
-    throw error;
-  }
-
   const privileged = createPrivilegedClient() as unknown as SupabaseClient;
-  let duplicateQuery = privileged
-    .from('guests')
-    .select('id')
-    .eq('event_id', eventId)
-    .eq('phone_normalized', normalized);
-  if (guestId !== null) duplicateQuery = duplicateQuery.neq('id', guestId);
-  const { data: duplicate } = await duplicateQuery.maybeSingle();
-  if (guestId !== null && duplicate !== null) {
-    redirect(refused('guest-duplicate'));
-  }
-  const effectiveGuestId = guestId ?? duplicate?.id ?? null;
+  const other = await findGuestByPhone(privileged, eventId, form.normalizedPhone, guestId);
+  if (guestId !== null && other !== null) redirect(refused('guest-duplicate'));
+  const existingId = guestId ?? other?.id ?? null;
+  const onto =
+    guestId !== null ? 'edited' : other === null ? 'new' : other.onList ? 'merged' : 'returning';
+  const columns = await guestFormColumns(privileged, eventId, form, onto);
 
-  const values: GuestWrite = {
-    full_name: fullName.slice(0, 200),
-    phone: phone.slice(0, 40),
-    phone_normalized: normalized,
-    email: optional(formData.get('email'))?.slice(0, 320) ?? null,
-    party_size: partySize,
-    table_name: optional(formData.get('tableName'))?.slice(0, 100) ?? null,
-    seat_number: optional(formData.get('seatNumber'))?.slice(0, 50) ?? null,
-    notes: optional(formData.get('notes'))?.slice(0, 1000) ?? null,
-    is_active: true,
-    token_revoked_at: null,
-  };
+  const guests = privileged.from('guests');
+  const { data, error } = await (
+    existingId === null
+      ? guests.insert({ ...columns, event_id: eventId, import_source: 'admin_manual' })
+      : guests.update(columns).eq('event_id', eventId).eq('id', existingId)
+  ).select('id');
+  const savedGuestId = data?.[0]?.id;
+  if (error || savedGuestId === undefined) redirect(refused('guest-save'));
 
-  let savedGuestId = effectiveGuestId;
-  if (effectiveGuestId === null) {
-    const { data, error } = await privileged
-      .from('guests')
-      .insert({
-        event_id: eventId,
-        full_name: values.full_name ?? '',
-        phone: values.phone ?? '',
-        phone_normalized: values.phone_normalized ?? '',
-        email: values.email,
-        party_size: values.party_size ?? 1,
-        table_name: values.table_name,
-        seat_number: values.seat_number,
-        notes: values.notes,
-        import_source: 'admin_manual',
-        is_active: true,
-      })
-      .select('id')
-      .single();
-    if (error || data === null) redirect(refused('guest-save'));
-    savedGuestId = data.id;
-  } else {
-    const { data, error } = await privileged
-      .from('guests')
-      .update(values)
-      .eq('event_id', eventId)
-      .eq('id', effectiveGuestId)
-      .select('id');
-    if (error || data === null || data.length === 0) {
-      redirect(refused('guest-save'));
-    }
-  }
-
-  if (savedGuestId === null) throw new Error('Guest save returned no id');
-  const mergedDuplicate = guestId === null && duplicate !== null;
+  const mergedDuplicate = onto === 'merged';
   await recordAudit({
     adminUserId: admin.id,
     action: mergedDuplicate
@@ -338,8 +270,8 @@ export async function adminSaveGuestAction(formData: FormData): Promise<void> {
     entityId: savedGuestId,
     metadata: {
       eventId,
-      fullName: values.full_name,
-      phoneNormalized: normalized,
+      fullName: form.fullName,
+      phoneNormalized: form.normalizedPhone,
       mergedDuplicate,
     },
   });

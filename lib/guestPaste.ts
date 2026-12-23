@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { GuestImportError, type ImportedGuest } from '@/lib/guestImport';
+import { GuestImportError } from '@/lib/guestImport';
 import { normalizeIsraeliPhone } from '@/lib/phone';
 
 /**
@@ -46,14 +46,28 @@ import { normalizeIsraeliPhone } from '@/lib/phone';
  * The three shapes, matched by their prefix so the invariant with the normaliser holds:
  * a mobile `5x`, a two-digit `07x` non-geographic line, or a one-digit geographic area
  * code (`2 3 4 8 9`) — each followed by a seven-digit subscriber number, with `+972`/`972`
- * and scattered spaces, hyphens or dots all allowed. The prefixes are exactly those
+ * and scattered spaces, dashes, dots or brackets all allowed: address books write
+ * `(050) 123-4567` and `+972 (0)50-1234567`. The prefixes are exactly those
  * `normalizeIsraeliPhone` knows, `075`/`079`/`06` and the like left out on both sides.
  *
  * The trailing boundary matters. Without it `0501234567890` — a mistyped number with
  * three extra digits — would match its first ten characters and silently invent a
  * plausible wrong number, which is worse than refusing the line.
  */
-const PHONE = /(?<![\d֐-׿])((?:\+?972[-. ]?|0)(?:5\d|7[234678]|[23489])(?:[-. ]?\d){7})(?![\d])/u;
+const PHONE =
+  /(?<!\d)\(?(?:(?:\+|00)?972[-–—. ()]{0,3}(?:0[-–—. ()]{0,2})?|0)(?:5\d|7[234678]|[23489])(?:[-–—. ()]{0,2}\d){7}(?!\d)/gu;
+
+/**
+ * What a list carries in front of each name when it was copied out of a numbered or
+ * bulleted one. Left in, every guest was called `1. דוד כהן` and was greeted by it.
+ *
+ * A number only counts when it cannot be the start of a telephone: `050.123.4567` opens
+ * the line just as `12.` does.
+ */
+const LIST_MARKER = /^(?:[1-9]\d{0,2}[.)](?!\d)|[-–—•*·▪])\s*/u;
+
+/** Marks that steer text direction, which arrive with a number copied from WhatsApp. */
+const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/gu;
 
 /**
  * Whatever separated the fields, once the number is lifted out from between them.
@@ -82,23 +96,6 @@ export interface GuestPasteResult {
   readonly skipped: readonly string[];
 }
 
-/**
- * Everything the file import would have produced, for a row that carries only the two
- * fields a pasted line can honestly supply.
- */
-export function toImportedGuest(guest: PastedGuest): ImportedGuest {
-  return {
-    fullName: guest.fullName,
-    phone: guest.phone,
-    email: null,
-    familySide: null,
-    partySize: 1,
-    tableName: null,
-    seatNumber: null,
-    notes: null,
-  };
-}
-
 export function parsePastedGuests(input: string): GuestPasteResult {
   if (input.trim() === '') {
     throw new GuestImportError('לא הודבקה רשימה.');
@@ -112,11 +109,11 @@ export function parsePastedGuests(input: string): GuestPasteResult {
   const seen = new Set<string>();
 
   for (const rawLine of input.split(/\r?\n/)) {
-    const line = rawLine.trim();
+    const line = rawLine.replace(INVISIBLE, '').replace(/\s+/gu, ' ').trim();
     if (line === '') continue;
 
-    const match = PHONE.exec(line);
-    if (match === null) {
+    const number = line.match(PHONE)?.[0];
+    if (number === undefined) {
       skipped.push(line);
       continue;
     }
@@ -127,10 +124,13 @@ export function parsePastedGuests(input: string): GuestPasteResult {
     // anyone when it stopped being true. The invariant is asserted directly in the tests
     // instead, so the two definitions drifting apart fails loudly at build time rather
     // than quietly at a guest's expense.
-    const phone = normalizeIsraeliPhone(match[1]!);
+    const phone = normalizeIsraeliPhone(number);
 
+    // Every number goes, not only the one that was used: a couple listed with two would
+    // otherwise carry the second as part of their name.
     const fullName = line
-      .replace(match[1]!, ' ')
+      .replace(LIST_MARKER, '')
+      .replace(PHONE, ' ')
       .split(SEPARATORS)
       .filter((part) => part !== '')
       .join(' ');

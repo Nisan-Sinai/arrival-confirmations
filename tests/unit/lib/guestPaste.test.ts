@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { GuestImportError } from '@/lib/guestImport';
-import { parsePastedGuests, toImportedGuest } from '@/lib/guestPaste';
+import { parsePastedGuests } from '@/lib/guestPaste';
 
 /**
  * A guest list pasted as ordinary text.
@@ -99,6 +99,38 @@ describe('parsePastedGuests', () => {
     expect(guests).toEqual([{ fullName: 'דוד כהן', phone: '+972501234567' }]);
   });
 
+  it('takes a numbered or bulleted list without keeping the numbering as a name', () => {
+    const { guests } = parsePastedGuests(
+      [
+        '1. דוד כהן 0501234567',
+        '2) שרה לוי 0521234567',
+        '• יוסי 0531234567',
+        '- מירי 0541234567',
+        '050.765.4321 רחל',
+      ].join('\n'),
+    );
+
+    expect(guests.map((guest) => guest.fullName)).toEqual([
+      'דוד כהן',
+      'שרה לוי',
+      'יוסי',
+      'מירי',
+      'רחל',
+    ]);
+  });
+
+  it('keeps a second number out of the name', () => {
+    const { guests } = parsePastedGuests('דוד ושרה 0501234567 / 052-9876543');
+
+    expect(guests).toEqual([{ fullName: 'דוד ושרה', phone: '+972501234567' }]);
+  });
+
+  it('reads a number wrapped in the invisible marks WhatsApp copies along with it', () => {
+    const { guests } = parsePastedGuests('דוד\u00a0כהן \u2066+972 50-123-4567\u2069');
+
+    expect(guests).toEqual([{ fullName: 'דוד כהן', phone: '+972501234567' }]);
+  });
+
   it('ignores blank lines and stray whitespace', () => {
     const { guests } = parsePastedGuests('\n\n   דוד 0501234567   \n\n');
 
@@ -143,6 +175,12 @@ describe('parsePastedGuests', () => {
       '073-1234567',
       '+97231234567',
       '972 2 5645584',
+      // As address books and business cards print them.
+      '(050) 123-4567',
+      '(03) 1234567',
+      '+972 (0)50-123-4567',
+      '00972501234567',
+      '050–1234567',
     ];
 
     for (const shape of shapes) {
@@ -150,21 +188,5 @@ describe('parsePastedGuests', () => {
       expect(skipped, shape).toEqual([]);
       expect(guests[0]?.phone, shape).toMatch(/^\+972\d{8,9}$/);
     }
-  });
-
-  it('fills the remaining import fields with honest blanks', () => {
-    // A pasted line supplies a name and a number. Anything else the file import carries
-    // must be absent rather than guessed — a default party size of 4 would quietly inflate
-    // a caterer's headcount.
-    expect(toImportedGuest({ fullName: 'דוד', phone: '+972501234567' })).toEqual({
-      fullName: 'דוד',
-      phone: '+972501234567',
-      email: null,
-      familySide: null,
-      partySize: 1,
-      tableName: null,
-      seatNumber: null,
-      notes: null,
-    });
   });
 });

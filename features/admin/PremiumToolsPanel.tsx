@@ -95,7 +95,7 @@ export function PremiumToolsPanel({
         id="tool-import"
         icon="file-spreadsheet"
         title="ייבוא מלא מ-Excel"
-        hint="כל העמודות: כמות, צד, שולחן, מושב והערות"
+        hint="כל העמודות: כמות, צד, שולחן, מושב, מנה והערות"
         defaultOpen={locked}
       >
         <p className="text-muted-foreground text-sm leading-relaxed">
@@ -107,7 +107,7 @@ export function PremiumToolsPanel({
           <Field
             label="קובץ מוזמנים"
             required
-            hint={`עד 1,000 שורות בקובץ ועד 5MB · קיבולת המסלול: ${attendeeLimit.toLocaleString('he-IL')} מוזמנים`}
+            hint={`עד 1,000 שורות בקובץ ועד 4MB · קיבולת המסלול: ${attendeeLimit.toLocaleString('he-IL')} מוזמנים`}
           >
             <Input name="guestFile" type="file" accept=".xlsx,.csv,.tsv,.txt" required />
           </Field>
@@ -122,7 +122,7 @@ export function PremiumToolsPanel({
           href={
             'data:text/csv;charset=utf-8,%EF%BB%BF' +
             encodeURIComponent(
-              'שם,טלפון,אימייל,צד,כמות,שולחן,מושב,הערות\nישראל ישראלי,050-1234567,israel@example.com,צד א,2,12,3,צמחוני',
+              'שם,טלפון,אימייל,צד,כמות,שולחן,מושב,מנה,הערות\nישראל ישראלי,050-1234567,israel@example.com,צד א,2,12,3,צמחוני,קרובי משפחה',
             )
           }
           download="תבנית-מוזמנים.csv"

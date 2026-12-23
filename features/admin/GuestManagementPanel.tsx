@@ -27,6 +27,7 @@ import { Icon, type IconName } from '@/components/ui/icons';
 import { SearchInput } from '@/components/ui/search-input';
 import { UI_MESSAGES } from '@/config/messages';
 import { DisclosureSection, revealSection } from '@/features/admin/DisclosureSection';
+import { GUEST_NAME_MAX_LENGTH, GUEST_NAME_MIN_LENGTH, GUEST_PARTY_MAX } from '@/lib/guestRows';
 import { formatStoredPhoneForDisplay, tryNormalizeIsraeliPhone } from '@/lib/phone';
 import { cn } from '@/lib/utils';
 
@@ -86,19 +87,27 @@ function messageFor(
   if (saved === 'guests-reset') {
     return { tone: 'success', text: `רשימת המוזמנים אופסה. הוסרו ${count || 'כל'} רשומות פעילות.` };
   }
-  if (saved === 'contacts') {
+  if (saved === 'contacts' || saved === 'file') {
     // The skipped count is the whole reason this is worth reporting. The old parser
     // dropped anything without a comma in silence, so a host who pasted forty names and
     // got twelve had no way to know why — and went back to sharing one public link.
-    const lost = Number(skipped ?? '');
+    const lost = Number(skipped);
     const tail =
-      Number.isInteger(lost) && lost > 0 ? ` ${lost} שורות ללא מספר טלפון לא יובאו.` : '';
-    return { tone: 'success', text: `יובאו ${count || 'מספר'} אנשי קשר.${tail}` };
+      Number.isInteger(lost) && lost > 0
+        ? ` ${lost === 1 ? 'שורה אחת לא יובאה' : `${lost} שורות לא יובאו`}: חסר שם או טלפון ישראלי תקין, או שהמספר מופיע פעמיים.`
+        : '';
+    return {
+      tone: 'success',
+      text: `יובאו ${count || 'מספר'} ${saved === 'file' ? 'מוזמנים מהקובץ' : 'אנשי קשר'}.${tail}`,
+    };
   }
-  if (saved === 'file') {
-    return { tone: 'success', text: `יובאו ${count || 'מספר'} מוזמנים מהקובץ.` };
+  if (error === 'guest-fields') {
+    return {
+      tone: 'error',
+      text: `יש למלא שם של ${GUEST_NAME_MIN_LENGTH} אותיות לפחות, טלפון וכמות בין 1 ל-${GUEST_PARTY_MAX}.`,
+    };
   }
-  if (error === 'guest-fields') return { tone: 'error', text: 'יש למלא שם, טלפון וכמות תקינה.' };
+  if (error === 'guest-email') return { tone: 'error', text: 'כתובת האימייל אינה תקינה.' };
   if (error === 'guest-phone') return { tone: 'error', text: PHONE_REFUSED };
   if (error === 'guest-duplicate') return { tone: 'error', text: 'כבר קיים מוזמן עם המספר הזה.' };
   if (error === 'guest-save') return { tone: 'error', text: 'שמירת המוזמן נכשלה.' };
@@ -118,7 +127,16 @@ function messageFor(
   if (error === 'contacts-save') return { tone: 'error', text: 'ייבוא אנשי הקשר נכשל.' };
   if (error === 'file-empty') return { tone: 'error', text: 'יש לבחור קובץ.' };
   if (error === 'file-large') {
-    return { tone: 'error', text: 'הקובץ גדול מדי. הגודל המרבי הוא 5MB.' };
+    return { tone: 'error', text: 'הקובץ גדול מדי. הגודל המרבי הוא 4MB.' };
+  }
+  if (error === 'file-columns') {
+    return { tone: 'error', text: 'לא נמצאו בקובץ עמודות של שם וטלפון. הוסיפו שורת כותרות.' };
+  }
+  if (error === 'file-rows') {
+    return { tone: 'error', text: 'לא נמצאה בקובץ אף שורה עם שם וטלפון.' };
+  }
+  if (error === 'file-limit') {
+    return { tone: 'error', text: 'אפשר לייבא עד 1,000 מוזמנים בכל קובץ. חלקו אותו לכמה קבצים.' };
   }
   if (error === 'file-format') {
     return { tone: 'error', text: 'פורמט הקובץ אינו נתמך או שהקובץ אינו תקין.' };
@@ -185,6 +203,7 @@ const PHONE_REFUSED = 'מספר הטלפון אינו תקין.';
 /** The refusals of the save action that leave a form to go back to. */
 const REFUSED_SAVES: ReadonlySet<string> = new Set([
   'guest-fields',
+  'guest-email',
   'guest-phone',
   'guest-duplicate',
   'guest-save',
@@ -213,7 +232,13 @@ function GuestFields({ guest }: { readonly guest?: ManagedGuest }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <Field label="שם מלא" required>
-        <Input name="fullName" autoComplete="name" defaultValue={guest?.fullName ?? ''} />
+        <Input
+          name="fullName"
+          autoComplete="name"
+          minLength={GUEST_NAME_MIN_LENGTH}
+          maxLength={GUEST_NAME_MAX_LENGTH}
+          defaultValue={guest?.fullName ?? ''}
+        />
       </Field>
       <Field label="טלפון" required>
         <Input
@@ -233,7 +258,7 @@ function GuestFields({ guest }: { readonly guest?: ManagedGuest }) {
           type="number"
           inputMode="numeric"
           min="1"
-          max="100"
+          max={GUEST_PARTY_MAX}
           defaultValue={guest?.partySize ?? 1}
         />
       </Field>
@@ -510,8 +535,8 @@ export function GuestManagementPanel({
               label="קובץ מהטלפון או מהמחשב"
               hint={
                 mode === 'owner'
-                  ? 'שם וטלפון, מ-Excel, CSV או TSV, עד 5MB. לייבוא עם שולחן, מנה וצד יש ייבוא מלא בכלים המתקדמים.'
-                  : 'שם וטלפון, מ-Excel, CSV או TSV, עד 5MB. ייבוא חוזר מעדכן לפי מספר הטלפון בלי ליצור כפילויות.'
+                  ? 'שם וטלפון, מ-Excel, CSV או TSV, עד 4MB. לייבוא עם כמות, שולחן, מנה וצד יש ייבוא מלא בכלים המתקדמים.'
+                  : 'שם וטלפון, מ-Excel, CSV או TSV, עד 4MB. ייבוא חוזר מעדכן לפי מספר הטלפון בלי ליצור כפילויות.'
               }
               required
             >
