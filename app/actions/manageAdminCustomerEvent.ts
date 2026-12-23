@@ -252,9 +252,12 @@ export async function adminSaveGuestAction(formData: FormData): Promise<void> {
   const phone = optional(formData.get('phone'));
   const partySize = positivePartySize(formData.get('partySize'));
 
-  if (eventId === null || fullName === null || phone === null || partySize === null) {
-    if (eventId === null) throw new Error('Invalid admin guest request');
-    redirect(adminEventPath(eventId, { error: 'guest-fields' }));
+  if (eventId === null) throw new Error('Invalid admin guest request');
+  // See `saveGuestAction`: a refused edit comes back with its own row open.
+  const refused = (error: string) =>
+    adminEventPath(eventId, guestId === null ? { error } : { error, guest: guestId });
+  if (fullName === null || phone === null || partySize === null) {
+    redirect(refused('guest-fields'));
   }
 
   await requireExistingEvent(eventId);
@@ -264,7 +267,7 @@ export async function adminSaveGuestAction(formData: FormData): Promise<void> {
     normalized = normalizeIsraeliPhone(phone);
   } catch (error) {
     if (error instanceof PhoneNormalizationError) {
-      redirect(adminEventPath(eventId, { error: 'guest-phone' }));
+      redirect(refused('guest-phone'));
     }
     throw error;
   }
@@ -278,7 +281,7 @@ export async function adminSaveGuestAction(formData: FormData): Promise<void> {
   if (guestId !== null) duplicateQuery = duplicateQuery.neq('id', guestId);
   const { data: duplicate } = await duplicateQuery.maybeSingle();
   if (guestId !== null && duplicate !== null) {
-    redirect(adminEventPath(eventId, { error: 'guest-duplicate' }));
+    redirect(refused('guest-duplicate'));
   }
   const effectiveGuestId = guestId ?? duplicate?.id ?? null;
 
@@ -314,7 +317,7 @@ export async function adminSaveGuestAction(formData: FormData): Promise<void> {
       })
       .select('id')
       .single();
-    if (error || data === null) redirect(adminEventPath(eventId, { error: 'guest-save' }));
+    if (error || data === null) redirect(refused('guest-save'));
     savedGuestId = data.id;
   } else {
     const { data, error } = await privileged
@@ -324,7 +327,7 @@ export async function adminSaveGuestAction(formData: FormData): Promise<void> {
       .eq('id', effectiveGuestId)
       .select('id');
     if (error || data === null || data.length === 0) {
-      redirect(adminEventPath(eventId, { error: 'guest-save' }));
+      redirect(refused('guest-save'));
     }
   }
 

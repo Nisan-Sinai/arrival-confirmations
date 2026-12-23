@@ -1,8 +1,9 @@
 'use client';
 
-import { useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useFormStatus } from 'react-dom';
 
+import { adminImportGuestFileAction } from '@/app/actions/adminGuestFileImport';
 import { adminImportPhoneContactsAction } from '@/app/actions/adminGuestImports';
 import {
   adminDeleteGuestAction,
@@ -25,7 +26,8 @@ import { Alert, Badge } from '@/components/ui/feedback';
 import { Icon, type IconName } from '@/components/ui/icons';
 import { SearchInput } from '@/components/ui/search-input';
 import { UI_MESSAGES } from '@/config/messages';
-import { formatStoredPhoneForDisplay } from '@/lib/phone';
+import { DisclosureSection, revealSection } from '@/features/admin/DisclosureSection';
+import { formatStoredPhoneForDisplay, tryNormalizeIsraeliPhone } from '@/lib/phone';
 import { cn } from '@/lib/utils';
 
 export interface ManagedGuest {
@@ -97,7 +99,7 @@ function messageFor(
     return { tone: 'success', text: `יובאו ${count || 'מספר'} מוזמנים מהקובץ.` };
   }
   if (error === 'guest-fields') return { tone: 'error', text: 'יש למלא שם, טלפון וכמות תקינה.' };
-  if (error === 'guest-phone') return { tone: 'error', text: 'מספר הטלפון אינו תקין.' };
+  if (error === 'guest-phone') return { tone: 'error', text: PHONE_REFUSED };
   if (error === 'guest-duplicate') return { tone: 'error', text: 'כבר קיים מוזמן עם המספר הזה.' };
   if (error === 'guest-save') return { tone: 'error', text: 'שמירת המוזמן נכשלה.' };
   if (error === 'guest-delete') return { tone: 'error', text: 'מחיקת המוזמן נכשלה.' };
@@ -178,6 +180,26 @@ function SubmitButton({
 
 const OPTIONAL = 'לא חובה';
 
+const PHONE_REFUSED = 'מספר הטלפון אינו תקין.';
+
+/** The refusals of the save action that leave a form to go back to. */
+const REFUSED_SAVES: ReadonlySet<string> = new Set([
+  'guest-fields',
+  'guest-phone',
+  'guest-duplicate',
+  'guest-save',
+]);
+
+/**
+ * Stops a number the server would refuse before it is sent. The refusal is a redirect, so
+ * it used to come back with an empty form and everything typed gone.
+ */
+function checkPhone(event: FormEvent<HTMLInputElement>) {
+  const input = event.currentTarget;
+  const blank = input.value.trim() === '';
+  input.setCustomValidity(blank || tryNormalizeIsraeliPhone(input.value).ok ? '' : PHONE_REFUSED);
+}
+
 function GuestFields({ guest }: { readonly guest?: ManagedGuest }) {
   /*
    * Adding a guest on a phone takes a name, a number and a head count, and the four
@@ -202,6 +224,7 @@ function GuestFields({ guest }: { readonly guest?: ManagedGuest }) {
           dir="ltr"
           className="text-start"
           defaultValue={guest?.phone ?? ''}
+          onInput={checkPhone}
         />
       </Field>
       <Field label="כמות" required>
@@ -250,41 +273,6 @@ function GuestFields({ guest }: { readonly guest?: ManagedGuest }) {
   );
 }
 
-/** A card's eyebrow, heading and lede, with an icon disc at the start. */
-function SectionIntro({
-  id,
-  icon,
-  eyebrow,
-  title,
-  children,
-}: {
-  id: string;
-  icon: IconName;
-  eyebrow: string;
-  title: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="flex items-start gap-4">
-      <span
-        aria-hidden="true"
-        className="bg-accent-soft/70 text-accent-strong flex size-11 shrink-0 items-center justify-center rounded-xl"
-      >
-        <Icon name={icon} className="size-5" />
-      </span>
-      <div className="min-w-0">
-        <p className="text-eyebrow text-accent-strong font-semibold">{eyebrow}</p>
-        <h2 id={id} className="text-primary mt-1 text-xl font-bold sm:text-2xl">
-          {title}
-        </h2>
-        {children !== undefined && (
-          <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{children}</p>
-        )}
-      </div>
-    </div>
-  );
-}
-
 /** What a confirmation dialog is currently asking about. */
 type PendingDelete = { kind: 'reset' } | { kind: 'guest'; guest: ManagedGuest } | null;
 
@@ -294,6 +282,7 @@ export function GuestManagementPanel({
   guests,
   saved = '',
   error = '',
+  refusedGuestId = '',
   count = '',
   skipped = '',
 }: {
@@ -304,6 +293,8 @@ export function GuestManagementPanel({
   /** How many pasted lines held no mobile number. Absent when none did. */
   readonly skipped?: string;
   readonly error?: string;
+  /** The guest whose edit was refused. Absent when the refusal was about a new one. */
+  readonly refusedGuestId?: string;
   readonly count?: string;
 }) {
   const [pickerMessage, setPickerMessage] = useState('');
@@ -313,7 +304,9 @@ export function GuestManagementPanel({
   // The ids of rows whose edit panel is open. Each panel is a full form — seven fields, a
   // submit-status hook, a delete form — so rendering one per guest up front froze the tab
   // on a real list of hundreds. The summary is always there; the panel mounts on open.
-  const [openGuestIds, setOpenGuestIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [openGuestIds, setOpenGuestIds] = useState<ReadonlySet<string>>(
+    () => new Set(refusedGuestId === '' ? [] : [refusedGuestId]),
+  );
   const setGuestOpen = (guestId: string, open: boolean) => {
     setOpenGuestIds((current) => {
       if (open === current.has(guestId)) return current;
@@ -338,6 +331,7 @@ export function GuestManagementPanel({
   const resetAction = mode === 'admin' ? adminResetGuestListAction : resetGuestListAction;
   const contactAction =
     mode === 'admin' ? adminImportPhoneContactsAction : importPhoneContactsAction;
+  const fileAction = mode === 'admin' ? adminImportGuestFileAction : importGuestFileAction;
   const status = messageFor(saved, error, count, skipped);
 
   const totalPeople = useMemo(
@@ -419,22 +413,26 @@ export function GuestManagementPanel({
     <div className="space-y-6">
       {status !== null && <Alert tone={status.tone}>{status.text}</Alert>}
 
-      <section
-        id="manual-add"
-        tabIndex={-1}
-        className="scroll-mt-32"
-        aria-labelledby="manual-add-title"
-      >
-        <Card padding="lg">
-          <SectionIntro
-            id="manual-add-title"
-            icon="user-plus"
-            eyebrow="הוספה ידנית"
-            title="מוזמן חדש"
-          >
-            ממלאים שם, טלפון וכמות. אימייל, שולחן, מושב והערות הם שדות לא חובה.
-          </SectionIntro>
-          <form action={saveAction} className="mt-6 space-y-5">
+      {/*
+        Once there is a list, the list is what a host comes for, so the two ways of adding
+        to it wait in one row each. On an empty event they are the whole job and stand open.
+        A guest just added keeps the form open for the next one.
+      */}
+      <div className="grid items-start gap-3 lg:grid-cols-2">
+        <DisclosureSection
+          id="manual-add"
+          icon="user-plus"
+          title="מוזמן חדש"
+          hint="שם, טלפון וכמות"
+          defaultOpen={
+            guests.length === 0 ||
+            saved === 'guest-added' ||
+            saved === 'guest-merged' ||
+            (refusedGuestId === '' && REFUSED_SAVES.has(error))
+          }
+          className="lg:has-[[data-section-disclosure][open]]:col-span-2"
+        >
+          <form action={saveAction} className="space-y-5">
             <input type="hidden" name="eventId" value={eventId} />
             <GuestFields />
             <SubmitButton
@@ -444,110 +442,96 @@ export function GuestManagementPanel({
               className="w-full sm:w-auto"
             />
           </form>
-        </Card>
-      </section>
+        </DisclosureSection>
 
-      <section
-        id="phone-import"
-        tabIndex={-1}
-        className="scroll-mt-32"
-        aria-labelledby="phone-import-title"
-      >
-        <Card padding="lg">
-          <SectionIntro
-            id="phone-import-title"
-            icon="contacts"
-            eyebrow="ייבוא מהיר"
-            title="אנשי קשר מהטלפון"
-          >
-            באנדרואיד ובדפדפן תומך אפשר לבחור כמה אנשי קשר יחד. בכל מכשיר אפשר גם להדביק רשימה.
-          </SectionIntro>
-
-          <form ref={contactsFormRef} action={contactAction} className="mt-6 space-y-4">
+        <DisclosureSection
+          id="phone-import"
+          icon="contacts"
+          title="ייבוא רשימה"
+          hint="מאנשי הקשר, מהדבקה או מקובץ Excel"
+          defaultOpen={
+            guests.length === 0 || error.startsWith('contacts') || error.startsWith('file')
+          }
+          className="lg:has-[[data-section-disclosure][open]]:col-span-2"
+        >
+          <form ref={contactsFormRef} action={contactAction} className="space-y-4">
             <input type="hidden" name="eventId" value={eventId} />
             <input ref={contactsJsonRef} type="hidden" name="contactsJson" />
 
-            {supportsContactPicker === false && (
-              <Alert tone="warning">
-                הבחירה הישירה אינה זמינה בדפדפן הזה. אפשר להדביק רשימה למטה או לייבא קובץ.
-              </Alert>
-            )}
-
-            <Button
-              type="button"
-              onClick={choosePhoneContacts}
-              disabled={supportsContactPicker !== true || selectingContacts}
-              aria-disabled={supportsContactPicker !== true || selectingContacts}
-              className="w-full sm:w-auto"
+            <Field
+              label="הדבקת רשימה"
+              hint="שורה לכל מוזמן, שם ומספר טלפון בכל סדר. פסיק לא חובה — אפשר להדביק ישר מוואטסאפ או מפתק."
             >
-              <Icon name="contacts" />
-              {selectingContacts ? 'פותח אנשי קשר...' : 'בחירת אנשי קשר מהטלפון'}
-            </Button>
-
+              <Textarea
+                name="pastedContacts"
+                rows={4}
+                placeholder={'ישראל ישראלי, 050-1234567\nשרה כהן, 052-7654321'}
+              />
+            </Field>
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <SubmitButton
+                idleLabel="ייבוא הרשימה המודבקת"
+                pendingLabel="מייבא אנשי קשר..."
+                icon="upload"
+                className="w-full sm:w-auto"
+              />
+              {/* Only Chrome on Android can open the address book. Everywhere else the first
+                  thing in this section was a greyed button under a warning, about something
+                  the device would never do; one line at the end says it instead. */}
+              {supportsContactPicker && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={choosePhoneContacts}
+                  disabled={selectingContacts}
+                  aria-disabled={selectingContacts}
+                  className="w-full sm:w-auto"
+                >
+                  <Icon name="contacts" />
+                  {selectingContacts ? 'פותח אנשי קשר...' : 'בחירה מאנשי הקשר בטלפון'}
+                </Button>
+              )}
+            </div>
+            {!supportsContactPicker && (
+              <p className="text-muted-foreground text-xs">
+                בטלפון אנדרואיד, בדפדפן Chrome, אפשר גם לבחור ישירות מאנשי הקשר.
+              </p>
+            )}
             {pickerMessage !== '' && (
               <p role="status" className="text-muted-foreground text-sm">
                 {pickerMessage}
               </p>
             )}
-
-            <div className="border-border border-t pt-5">
-              <Field
-                label="הדבקת רשימה"
-                hint="שורה לכל מוזמן, שם ומספר טלפון בכל סדר. פסיק לא חובה — אפשר להדביק ישר מוואטסאפ או מפתק."
-              >
-                <Textarea
-                  name="pastedContacts"
-                  rows={4}
-                  placeholder={'ישראל ישראלי, 050-1234567\nשרה כהן, 052-7654321'}
-                />
-              </Field>
-              <SubmitButton
-                idleLabel="ייבוא הרשימה המודבקת"
-                pendingLabel="מייבא אנשי קשר..."
-                variant="outline"
-                icon="upload"
-                className="mt-4 w-full sm:w-auto"
-              />
-            </div>
           </form>
 
-          {mode === 'owner' && (
-            <form
-              id="file-import"
-              tabIndex={-1}
-              action={importGuestFileAction}
-              className="border-border mt-6 scroll-mt-32 space-y-4 border-t pt-6"
+          <form action={fileAction} className="border-border mt-6 space-y-4 border-t pt-6">
+            <input type="hidden" name="eventId" value={eventId} />
+            <Field
+              label="קובץ מהטלפון או מהמחשב"
+              hint={
+                mode === 'owner'
+                  ? 'שם וטלפון, מ-Excel, CSV או TSV, עד 5MB. לייבוא עם שולחן, מנה וצד יש ייבוא מלא בכלים המתקדמים.'
+                  : 'שם וטלפון, מ-Excel, CSV או TSV, עד 5MB. ייבוא חוזר מעדכן לפי מספר הטלפון בלי ליצור כפילויות.'
+              }
+              required
             >
-              <div className="flex items-start gap-3">
-                <Icon name="file-spreadsheet" className="text-accent-strong mt-0.5 size-5" />
-                <div>
-                  <h3 className="text-primary font-semibold">ייבוא מהיר מקובץ</h3>
-                  <p className="text-muted-foreground mt-1 text-sm">
-                    שם וטלפון בלבד, מ-Excel/CSV/TSV, עד 5MB. לייבוא עם שולחן, מנה וצד — ייבוא
-                    ה-Excel המלא שבכלים המתקדמים.
-                  </p>
-                </div>
-              </div>
-              <input type="hidden" name="eventId" value={eventId} />
-              <Field label="קובץ מהטלפון או מהמחשב" required>
-                <Input
-                  name="guestFile"
-                  type="file"
-                  accept=".xlsx,.csv,.tsv,.txt"
-                  className="file:bg-secondary file:text-secondary-foreground py-2 file:me-3 file:rounded-full file:border-0 file:px-3 file:py-1 file:text-sm file:font-semibold"
-                />
-              </Field>
-              <SubmitButton
-                idleLabel="ייבוא קובץ"
-                pendingLabel="מייבא קובץ..."
-                variant="outline"
-                icon="upload"
-                className="w-full sm:w-auto"
+              <Input
+                name="guestFile"
+                type="file"
+                accept=".xlsx,.csv,.tsv,.txt"
+                className="file:bg-secondary file:text-secondary-foreground py-2 file:me-3 file:rounded-full file:border-0 file:px-3 file:py-1 file:text-sm file:font-semibold"
               />
-            </form>
-          )}
-        </Card>
-      </section>
+            </Field>
+            <SubmitButton
+              idleLabel="ייבוא קובץ"
+              pendingLabel="מייבא קובץ..."
+              variant="outline"
+              icon="upload"
+              className="w-full sm:w-auto"
+            />
+          </form>
+        </DisclosureSection>
+      </div>
 
       <section
         id="guest-list"
@@ -555,14 +539,11 @@ export function GuestManagementPanel({
         className="scroll-mt-32"
         aria-labelledby="guest-list-title"
       >
-        <Card padding="lg">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <SectionIntro
-              id="guest-list-title"
-              icon="users"
-              eyebrow="רשימת מוזמנים"
-              title="ניהול ועריכה"
-            />
+        <Card padding="none" className="p-4 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h2 id="guest-list-title" className="text-primary text-xl font-bold sm:text-2xl">
+              רשימת המוזמנים
+            </h2>
             <div className="text-muted-foreground flex flex-wrap gap-2 text-sm">
               <Badge tone="outline">{guests.length} רשומות</Badge>
               <Badge tone="outline">{totalPeople} אנשים</Badge>
@@ -577,14 +558,22 @@ export function GuestManagementPanel({
               </span>
               <p className="text-primary mt-4 font-semibold">עדיין אין מוזמנים ברשימה</p>
               <p className="text-muted-foreground mt-1 text-sm">
-                התחילו בהוספה ידנית או בייבוא אנשי קשר מהטלפון.
+                התחילו בהוספת מוזמן או בייבוא רשימה מוכנה.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2">
-                <a href="#manual-add" className={buttonClass({ size: 'sm' })}>
+                <a
+                  href="#manual-add"
+                  onClick={revealSection}
+                  className={buttonClass({ size: 'sm' })}
+                >
                   הוספת מוזמן
                 </a>
-                <a href="#phone-import" className={buttonClass({ variant: 'outline', size: 'sm' })}>
-                  ייבוא מהטלפון
+                <a
+                  href="#phone-import"
+                  onClick={revealSection}
+                  className={buttonClass({ variant: 'outline', size: 'sm' })}
+                >
+                  ייבוא רשימה
                 </a>
               </div>
             </div>
@@ -595,7 +584,7 @@ export function GuestManagementPanel({
                 placeholder="שם, טלפון, אימייל או שולחן"
                 value={query}
                 onValueChange={setQuery}
-                className="mt-6"
+                className="mt-4"
               />
 
               {/* The button in each row is a bare tick on a phone, so its meaning is given
@@ -621,7 +610,7 @@ export function GuestManagementPanel({
                   </Button>
                 </div>
               ) : (
-                <ul className="mt-5 space-y-3">
+                <ul className="mt-4 space-y-2">
                   {filteredGuests.map((guest) => {
                     const arrived = guest.checkedInAt !== null;
                     return (
@@ -631,7 +620,7 @@ export function GuestManagementPanel({
                         // and seating details can wrap, so an estimated height moves the
                         // WhatsApp target while a long anchor jump is still scrolling.
                         className={cn(
-                          'border-border relative rounded-2xl border transition-colors duration-(--duration-fast)',
+                          'group/guest border-border relative rounded-2xl border transition-colors duration-(--duration-fast)',
                           arrived ? 'border-success/30 bg-success-soft/30' : 'bg-card',
                         )}
                       >
@@ -650,7 +639,7 @@ export function GuestManagementPanel({
                         {mode === 'owner' && (
                           <form
                             action={toggleGuestCheckInAction}
-                            className="absolute end-12 top-4 z-10 shrink-0 sm:end-24"
+                            className="absolute end-12 top-1/2 z-10 shrink-0 -translate-y-1/2 group-has-[[open]]/guest:top-9 sm:end-24"
                           >
                             <input type="hidden" name="eventId" value={eventId} />
                             <input type="hidden" name="guestId" value={guest.id} />
@@ -678,11 +667,12 @@ export function GuestManagementPanel({
                         )}
                         <details
                           className="group"
+                          open={guest.id === refusedGuestId || undefined}
                           onToggle={(event) => setGuestOpen(guest.id, event.currentTarget.open)}
                         >
                           <summary
                             className={cn(
-                              'flex cursor-pointer list-none items-center gap-3 rounded-2xl p-4 [&::-webkit-details-marker]:hidden',
+                              'flex cursor-pointer list-none items-center gap-3 rounded-2xl p-3 sm:p-4 [&::-webkit-details-marker]:hidden',
                               mode === 'owner' && 'pe-24 sm:pe-56',
                             )}
                           >
@@ -723,7 +713,7 @@ export function GuestManagementPanel({
                                 )}
                               </p>
                             </div>
-                            <span className="text-muted-foreground absolute end-4 top-1/2 inline-flex shrink-0 -translate-y-1/2 items-center gap-1 text-sm group-open:top-8">
+                            <span className="text-muted-foreground absolute end-4 top-1/2 inline-flex shrink-0 -translate-y-1/2 items-center gap-1 text-sm group-open:top-9">
                               <span className="hidden sm:inline">עריכה</span>
                               <Icon
                                 name="chevron-down"
@@ -799,34 +789,25 @@ export function GuestManagementPanel({
                 </ul>
               )}
 
-              <div className="border-destructive/25 bg-destructive-soft/40 mt-8 rounded-2xl border p-4">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-start gap-3">
-                    <Icon
-                      name="alert-triangle"
-                      className="text-destructive mt-0.5 size-5 shrink-0"
-                    />
-                    <div>
-                      <p className="text-foreground font-semibold">צריך להתחיל את הרשימה מחדש?</p>
-                      <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
-                        מחיקת כל המוזמנים מאפסת את הרשימה הפעילה, מבטלת קישורי הזמנה ישנים ומאפשרת
-                        לייבא את אנשי הקשר מחדש. אישורי הגעה שכבר התקבלו נשמרים.
-                      </p>
-                    </div>
-                  </div>
-                  <form ref={resetFormRef} action={resetAction} className="shrink-0">
-                    <input type="hidden" name="eventId" value={eventId} />
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      className="w-full sm:w-auto"
-                      onClick={() => setPendingDelete({ kind: 'reset' })}
-                    >
-                      <Icon name="trash" />
-                      מחיקת כל המוזמנים
-                    </Button>
-                  </form>
-                </div>
+              {/* Used once in an event's life, if that: it asks for a confirmation anyway, so
+                  it does not also need to be the loudest thing under the list. */}
+              <div className="border-border mt-6 flex flex-col gap-3 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-muted-foreground text-sm leading-relaxed">
+                  מתחילים מחדש? המחיקה מבטלת גם את הקישורים האישיים. אישורי הגעה שהתקבלו נשמרים.
+                </p>
+                <form ref={resetFormRef} action={resetAction} className="shrink-0">
+                  <input type="hidden" name="eventId" value={eventId} />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="border-destructive/40 text-destructive hover:border-destructive hover:bg-destructive-soft hover:text-destructive w-full sm:w-auto"
+                    onClick={() => setPendingDelete({ kind: 'reset' })}
+                  >
+                    <Icon name="trash" />
+                    מחיקת כל המוזמנים
+                  </Button>
+                </form>
               </div>
             </>
           )}

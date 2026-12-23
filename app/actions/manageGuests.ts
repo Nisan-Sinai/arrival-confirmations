@@ -65,8 +65,12 @@ export async function saveGuestAction(formData: FormData): Promise<void> {
   const phone = optional(formData.get('phone'));
   const count = partySize(formData.get('partySize'));
   if (eventId === null) throw new Error('Invalid guest request');
+  // An edit that was refused names its guest, so the page comes back with that row open
+  // instead of a closed list and a message about nobody in particular.
+  const refused = (error: string) =>
+    eventPath(eventId, guestId === null ? { error } : { error, guest: guestId });
   if (fullName === null || phone === null || count === null) {
-    redirect(eventPath(eventId, { error: 'guest-fields' }));
+    redirect(refused('guest-fields'));
   }
 
   const supabase = await requireOwnedEvent(eventId);
@@ -77,14 +81,14 @@ export async function saveGuestAction(formData: FormData): Promise<void> {
     normalized = normalizeIsraeliPhone(phone);
   } catch (error) {
     if (error instanceof PhoneNormalizationError) {
-      redirect(eventPath(eventId, { error: 'guest-phone' }));
+      redirect(refused('guest-phone'));
     }
     throw error;
   }
 
   const duplicateId = await duplicateGuestId(supabase, eventId, normalized, guestId);
   if (guestId !== null && duplicateId !== null) {
-    redirect(eventPath(eventId, { error: 'guest-duplicate' }));
+    redirect(refused('guest-duplicate'));
   }
   const effectiveGuestId = guestId ?? duplicateId;
 
@@ -115,7 +119,7 @@ export async function saveGuestAction(formData: FormData): Promise<void> {
       import_source: 'manual',
       is_active: true,
     });
-    if (error) redirect(eventPath(eventId, { error: 'guest-save' }));
+    if (error) redirect(refused('guest-save'));
   } else {
     const { data, error } = await supabase
       .from('guests')
@@ -124,7 +128,7 @@ export async function saveGuestAction(formData: FormData): Promise<void> {
       .eq('id', effectiveGuestId)
       .select('id');
     if (error || data === null || data.length === 0) {
-      redirect(eventPath(eventId, { error: 'guest-save' }));
+      redirect(refused('guest-save'));
     }
   }
 

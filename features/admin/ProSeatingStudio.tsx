@@ -22,8 +22,16 @@ import {
   type ProSeatingGuest,
   type ProSeatingTable,
 } from '@/lib/proSeating';
+import { cn } from '@/lib/utils';
 
 const INITIAL: ProSeatingState = { status: 'idle', message: '' };
+
+/**
+ * A row of a `stack-table` that holds several short fields: two abreast on a phone. One
+ * under the other, nine fields took a screen for every guest in the list.
+ */
+export const PHONE_ROW =
+  'border-border border-t max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-3 max-sm:px-3';
 
 function Result({ state }: { state: ProSeatingState }) {
   if (state.status === 'idle') return null;
@@ -102,7 +110,7 @@ export function ProSeatingStudio({
 
   return (
     <div className="space-y-6">
-      <Card padding="lg" className="overflow-hidden">
+      <Card padding="lg" className="overflow-hidden max-sm:p-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-eyebrow text-accent-strong font-semibold">Pro</p>
@@ -152,7 +160,7 @@ export function ProSeatingStudio({
         )}
       </Card>
 
-      <Card padding="lg" className="print:hidden">
+      <Card padding="lg" className="max-sm:p-4 print:hidden">
         <p className="text-eyebrow text-accent-strong font-semibold">פעולות חכמות</p>
         <h3 className="text-h3 text-primary mt-2 font-semibold">הושבה, איפוס ונקודות שחזור</h3>
         <div className="mt-5 grid gap-5 lg:grid-cols-3">
@@ -191,7 +199,7 @@ export function ProSeatingStudio({
         </div>
       </Card>
 
-      <Card padding="lg">
+      <Card padding="lg" className="max-sm:p-4">
         <p className="text-eyebrow text-accent-strong font-semibold">מפת האולם</p>
         <h3 className="text-h3 text-primary mt-2 font-semibold">שולחנות, קיבולת ואזורים</h3>
         <p className="text-muted-foreground mt-3 leading-relaxed print:hidden">
@@ -251,8 +259,8 @@ export function ProSeatingStudio({
               </thead>
               <tbody>
                 {[...tables, null].map((table, index) => (
-                  <tr key={table?.id ?? 'new-table'} className="border-border border-t">
-                    <td data-label="שם שולחן" className="px-3 py-2">
+                  <tr key={table?.id ?? 'new-table'} className={PHONE_ROW}>
+                    <td data-label="שם שולחן" className="px-3 py-2 max-sm:px-0">
                       <input type="hidden" name="tableId" value={table?.id ?? ''} />
                       <Input
                         name="tableName"
@@ -262,7 +270,7 @@ export function ProSeatingStudio({
                         maxLength={80}
                       />
                     </td>
-                    <td data-label="צורה" className="px-3 py-2">
+                    <td data-label="צורה" className="px-3 py-2 max-sm:px-0">
                       <Select
                         name="tableShape"
                         defaultValue={table?.shape ?? 'round'}
@@ -275,7 +283,7 @@ export function ProSeatingStudio({
                         ))}
                       </Select>
                     </td>
-                    <td data-label="קיבולת" className="px-3 py-2">
+                    <td data-label="קיבולת" className="px-3 py-2 max-sm:px-0">
                       <Input
                         name="tableCapacity"
                         type="number"
@@ -285,7 +293,7 @@ export function ProSeatingStudio({
                         aria-label={`קיבולת שולחן ${index + 1}`}
                       />
                     </td>
-                    <td data-label="אזור" className="px-3 py-2">
+                    <td data-label="אזור" className="px-3 py-2 max-sm:px-0">
                       <Input
                         name="tableZone"
                         defaultValue={table?.zone ?? ''}
@@ -294,7 +302,7 @@ export function ProSeatingStudio({
                         maxLength={80}
                       />
                     </td>
-                    <td data-label="הערה" className="px-3 py-2">
+                    <td data-label="הערה" className="px-3 py-2 max-sm:col-span-2 max-sm:px-0">
                       <Input
                         name="tableNotes"
                         defaultValue={table?.notes ?? ''}
@@ -315,7 +323,7 @@ export function ProSeatingStudio({
         </form>
       </Card>
 
-      <Card padding="lg">
+      <Card padding="lg" className="max-sm:p-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-eyebrow text-accent-strong font-semibold">מוזמנים</p>
@@ -324,7 +332,7 @@ export function ProSeatingStudio({
               מוצגים {visibleGuests.length} מתוך {guests.length} מוזמנים.
             </p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 print:hidden">
+          <div className="grid gap-3 max-sm:w-full sm:grid-cols-2 print:hidden">
             <label className="text-sm font-medium">
               <span className="sr-only">חיפוש מוזמן, קבוצה או שולחן</span>
               <Input
@@ -361,15 +369,15 @@ export function ProSeatingStudio({
               <table className="stack-table w-full min-w-[1500px] text-sm">
                 <thead className="bg-secondary/35 text-muted-foreground">
                   <tr>
-                    <th className="px-3 py-3 text-start">מוזמן</th>
-                    <th className="px-3 py-3 text-start">כמות</th>
-                    <th className="px-3 py-3 text-start">שולחן</th>
-                    <th className="px-3 py-3 text-start">מושב</th>
-                    <th className="px-3 py-3 text-start">קבוצה</th>
-                    <th className="px-3 py-3 text-start">אוכל</th>
-                    <th className="px-3 py-3 text-start">נגישות</th>
-                    <th className="px-3 py-3 text-start">עדיפות</th>
-                    <th className="px-3 py-3 text-start">נעילה</th>
+                    <th className="px-3 py-3 text-start max-sm:px-0">מוזמן</th>
+                    <th className="px-3 py-3 text-start max-sm:px-0">כמות</th>
+                    <th className="px-3 py-3 text-start max-sm:px-0">שולחן</th>
+                    <th className="px-3 py-3 text-start max-sm:px-0">מושב</th>
+                    <th className="px-3 py-3 text-start max-sm:px-0">קבוצה</th>
+                    <th className="px-3 py-3 text-start max-sm:px-0">אוכל</th>
+                    <th className="px-3 py-3 text-start max-sm:px-0">נגישות</th>
+                    <th className="px-3 py-3 text-start max-sm:px-0">עדיפות</th>
+                    <th className="px-3 py-3 text-start max-sm:px-0">נעילה</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -377,8 +385,8 @@ export function ProSeatingStudio({
                     const assignedTable =
                       guest.tableId === null ? undefined : tableById.get(guest.tableId);
                     return (
-                      <tr key={guest.id} className="border-border border-t align-top">
-                        <td className="px-3 py-3 font-medium">
+                      <tr key={guest.id} className={cn(PHONE_ROW, 'align-top')}>
+                        <td className="px-3 py-3 font-medium max-sm:px-0">
                           {guest.fullName}
                           <input type="hidden" name="guestId" value={guest.id} />
                           <p className="text-muted-foreground mt-1 text-xs">
@@ -388,10 +396,14 @@ export function ProSeatingStudio({
                               : ` · ${assignedTable.zone ?? 'ללא אזור'}`}
                           </p>
                         </td>
-                        <td data-label="כמות" data-inline="" className="px-3 py-3 tabular-nums">
+                        <td
+                          data-label="כמות"
+                          data-inline=""
+                          className="px-3 py-3 tabular-nums max-sm:px-0"
+                        >
                           {guest.partySize}
                         </td>
-                        <td data-label="שולחן" className="px-3 py-2">
+                        <td data-label="שולחן" className="px-3 py-2 max-sm:px-0">
                           <Select
                             name="guestTableId"
                             defaultValue={guest.tableId ?? ''}
@@ -405,7 +417,7 @@ export function ProSeatingStudio({
                             ))}
                           </Select>
                         </td>
-                        <td data-label="מושב" className="px-3 py-2">
+                        <td data-label="מושב" className="px-3 py-2 max-sm:px-0">
                           <Input
                             name="guestSeatNumber"
                             defaultValue={guest.seatNumber ?? ''}
@@ -413,7 +425,7 @@ export function ProSeatingStudio({
                             maxLength={40}
                           />
                         </td>
-                        <td data-label="קבוצה" className="px-3 py-2">
+                        <td data-label="קבוצה" className="px-3 py-2 max-sm:px-0">
                           <Input
                             name="guestGroup"
                             defaultValue={guest.seatingGroup ?? ''}
@@ -422,7 +434,7 @@ export function ProSeatingStudio({
                             maxLength={120}
                           />
                         </td>
-                        <td data-label="אוכל" className="px-3 py-2">
+                        <td data-label="אוכל" className="px-3 py-2 max-sm:px-0">
                           <Input
                             name="guestMeal"
                             defaultValue={guest.mealPreference ?? ''}
@@ -431,7 +443,7 @@ export function ProSeatingStudio({
                             maxLength={120}
                           />
                         </td>
-                        <td data-label="נגישות" className="px-3 py-2">
+                        <td data-label="נגישות" className="px-3 py-2 max-sm:col-span-2 max-sm:px-0">
                           <Input
                             name="guestAccessibility"
                             defaultValue={guest.accessibilityNeeds ?? ''}
@@ -440,7 +452,7 @@ export function ProSeatingStudio({
                             maxLength={500}
                           />
                         </td>
-                        <td data-label="עדיפות" className="px-3 py-2">
+                        <td data-label="עדיפות" className="px-3 py-2 max-sm:px-0">
                           <Select
                             name="guestPriority"
                             defaultValue={String(guest.priority)}
@@ -453,7 +465,7 @@ export function ProSeatingStudio({
                             ))}
                           </Select>
                         </td>
-                        <td data-label="נעילה" className="px-3 py-2">
+                        <td data-label="נעילה" className="px-3 py-2 max-sm:px-0">
                           <Select
                             name="guestLocked"
                             defaultValue={guest.seatLocked ? 'true' : 'false'}

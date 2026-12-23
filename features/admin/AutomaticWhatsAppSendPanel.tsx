@@ -263,9 +263,9 @@ export function AutomaticWhatsAppSendPanel({
                 }}
                 disabled={sending}
               >
-                <option value="unanswered">רק מי שעדיין לא ענה</option>
-                <option value="not_sent">רק מי שטרם נשלח כעת</option>
-                <option value="attending">רק מי שמגיע או שוקל</option>
+                <option value="unanswered">מי שטרם ענה</option>
+                <option value="not_sent">מי שטרם נשלח</option>
+                <option value="attending">מגיעים או שוקלים</option>
                 <option value="all">כל המוזמנים</option>
               </Select>
             </Field>

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
 import { updateEventLicenseAction } from '@/app/actions/manageLicense';
 import { getEventLicenses, trialEventLicense } from '@/app/_lib/eventLicenses';
@@ -20,6 +21,7 @@ import { Icon } from '@/components/ui/icons';
 import { Container } from '@/components/ui/layout';
 import { PageHeader } from '@/components/ui/page-header';
 import { SearchInput } from '@/components/ui/search-input';
+import { formatEventDate } from '@/lib/eventDate';
 import { createPrivilegedClient } from '@/lib/server/supabase';
 
 export const metadata: Metadata = {
@@ -82,7 +84,7 @@ export default async function AdminPlansPage({ searchParams }: AdminPlansPagePro
   const updatedEvent = updated === '' ? undefined : eventRows.find((event) => event.id === updated);
   const updatedLicense = updatedEvent === undefined ? undefined : licenses.get(updatedEvent.id);
 
-  const filtered = eventRows.filter((event) => {
+  const matching = eventRows.filter((event) => {
     if (query === '') return true;
     const ownerEmail =
       event.owner_user_id === null ? '' : (ownerEmails.get(event.owner_user_id) ?? '');
@@ -91,6 +93,11 @@ export default async function AdminPlansPage({ searchParams }: AdminPlansPagePro
       .toLowerCase()
       .includes(query);
   });
+  // A payment that has arrived and waits to be recorded is what this page is opened for.
+  const awaiting = (event: (typeof matching)[number]) =>
+    licenses.get(event.id)?.status === 'pending_payment';
+  const filtered = [...matching.filter(awaiting), ...matching.filter((event) => !awaiting(event))];
+  const awaitingCount = eventRows.filter(awaiting).length;
 
   return (
     <main id="main" className="flex-1 py-8 sm:py-12">
@@ -98,8 +105,7 @@ export default async function AdminPlansPage({ searchParams }: AdminPlansPagePro
         <PageHeader
           eyebrow="ניהול ידני"
           title="מסלולים ותשלומים"
-          lede="לאחר קבלת תשלום בטלפון, ב-Bit או בהעברה, בוחרים מסלול ומפעילים אותו לאירוע. כל שינוי נשמר ביומן פעולות בלתי מחיק."
-          actions={<Badge tone="outline">{eventRows.length} אירועים במערכת</Badge>}
+          lede="אחרי שהתקבל תשלום, פותחים את האירוע, בוחרים מסלול ושומרים. כל שינוי נרשם ביומן שלא ניתן למחיקה."
         />
 
         <form role="search" className="mt-8 flex max-w-2xl gap-2">
@@ -115,6 +121,25 @@ export default async function AdminPlansPage({ searchParams }: AdminPlansPagePro
           </Button>
         </form>
 
+        <p className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-3 text-sm">
+          {query === ''
+            ? `${eventRows.length} אירועים במערכת`
+            : `${filtered.length} מתוך ${eventRows.length} אירועים מתאימים לחיפוש`}
+          {awaitingCount > 0 && (
+            <span className="text-accent-strong font-semibold">
+              {awaitingCount === 1 ? 'אחד ממתין לתשלום' : `${awaitingCount} ממתינים לתשלום`}
+            </span>
+          )}
+          {query !== '' && (
+            <Link
+              href="/admin/plans"
+              className="text-primary rounded-sm font-semibold underline underline-offset-4"
+            >
+              ניקוי החיפוש
+            </Link>
+          )}
+        </p>
+
         {updatedEvent !== undefined && updatedLicense !== undefined && (
           <Alert tone="success" className="mt-6" title="המסלול נשמר והמסכים עודכנו בהצלחה.">
             {updatedEvent.title}: {getPlanLabel(updatedLicense.plan)} ·{' '}
@@ -129,7 +154,7 @@ export default async function AdminPlansPage({ searchParams }: AdminPlansPagePro
             description="נסו לחפש לפי שם האירוע, כתובת האימייל, הטלפון או המזהה."
           />
         ) : (
-          <ul className="mt-8 space-y-5">
+          <ul className="mt-5 space-y-3">
             {filtered.map((event) => {
               const license = licenses.get(event.id);
               const currentPlan = license?.plan ?? 'legacy';
@@ -144,144 +169,173 @@ export default async function AdminPlansPage({ searchParams }: AdminPlansPagePro
 
               return (
                 <li key={event.id}>
-                  <Card padding="lg">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div>
-                        <h2 className="text-h3 text-primary font-semibold">{event.title}</h2>
-                        <p className="text-muted-foreground mt-1 text-sm" dir="ltr">
-                          {ownerEmail}
-                        </p>
-                        <p className="text-muted-foreground mt-1 text-sm">
-                          {event.event_date} · {event.contact_phone ?? 'ללא טלפון'}
+                  <Card padding="none" className="p-4 sm:p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+                      <div className="min-w-0">
+                        <h2 className="text-primary text-lg leading-snug font-bold">
+                          <Link
+                            href={`/admin/events/${event.id}`}
+                            className="rounded-sm underline-offset-4 hover:underline"
+                          >
+                            {event.title}
+                          </Link>
+                        </h2>
+                        <p className="text-muted-foreground mt-1 flex flex-wrap gap-x-2 text-sm">
+                          <span dir="ltr">{ownerEmail}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{formatEventDate(event.event_date)}</span>
+                          <span aria-hidden="true">·</span>
+                          <span dir={event.contact_phone === null ? undefined : 'ltr'}>
+                            {event.contact_phone ?? 'ללא טלפון'}
+                          </span>
                         </p>
                       </div>
-                      <div className="flex flex-wrap gap-2">
-                        <Badge
-                          tone={
-                            currentPlan === 'premium' || currentPlan === 'pro' ? 'gold' : 'neutral'
-                          }
-                        >
-                          {getPlanLabel(currentPlan)}
-                        </Badge>
-                        <Badge tone={statusTone(currentStatus)}>{statusLabel(currentStatus)}</Badge>
-                        <Badge tone={event.is_active ? 'success' : 'warning'}>
-                          {event.is_active ? 'הזמנה מפורסמת' : 'טיוטה'}
-                        </Badge>
+                      <div className="flex flex-wrap gap-1.5">
+                        {currentPlan === 'legacy' ? (
+                          <Badge tone="success">ללא חיוב</Badge>
+                        ) : (
+                          <>
+                            <Badge
+                              tone={
+                                currentPlan === 'premium' || currentPlan === 'pro'
+                                  ? 'gold'
+                                  : 'neutral'
+                              }
+                            >
+                              {getPlanLabel(currentPlan)} ·{' '}
+                              {formatPlanPrice(license?.priceAgorot ?? 0)}
+                            </Badge>
+                            <Badge tone={statusTone(currentStatus)}>
+                              {statusLabel(currentStatus)}
+                            </Badge>
+                          </>
+                        )}
+                        {!event.is_active && <Badge tone="warning">הזמנה בטיוטה</Badge>}
                       </div>
                     </div>
 
-                    <dl className="border-border bg-secondary/25 mt-5 grid gap-3 rounded-xl border px-4 py-3 text-sm sm:grid-cols-3">
-                      <div>
-                        <dt className="text-muted-foreground">מזהה אירוע</dt>
-                        <dd className="text-foreground mt-1 font-mono text-xs" dir="ltr">
-                          {event.id}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-muted-foreground">סכום מתועד</dt>
-                        <dd className="text-foreground mt-1 font-semibold">
-                          {formatPlanPrice(license?.priceAgorot ?? 0)}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-muted-foreground">עודכן לאחרונה</dt>
-                        <dd className="text-foreground mt-1">
-                          {license?.changedAt === null || license?.changedAt === undefined
-                            ? 'לא הופעל ידנית'
-                            : new Intl.DateTimeFormat('he-IL', {
-                                dateStyle: 'short',
-                                timeStyle: 'short',
-                              }).format(new Date(license.changedAt))}
-                        </dd>
-                      </div>
-                    </dl>
-
-                    <form
-                      action={updateEventLicenseAction}
-                      className="mt-6 grid gap-4 lg:grid-cols-6"
+                    {/* Seven fields for every event in the system made this page a wall of
+                        forms. The one being worked on is open: the only search result, or a
+                        payment that is waiting. */}
+                    <details
+                      open={filtered.length === 1 || awaiting(event) || undefined}
+                      className="group border-border mt-4 border-t pt-3"
                     >
-                      <input type="hidden" name="eventId" value={event.id} />
-                      <input type="hidden" name="currentPlan" value={formPlan} />
-                      <input type="hidden" name="currentPriceAgorot" value={String(defaultPrice)} />
-                      <input type="hidden" name="q" value={q} />
+                      <summary className="text-primary flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-ring) [&::-webkit-details-marker]:hidden">
+                        <Icon
+                          name="chevron-down"
+                          strokeWidth={2}
+                          className="size-4 transition-transform duration-(--duration-base) group-open:rotate-180"
+                        />
+                        עדכון מסלול ותשלום
+                        <span className="sr-only">של {event.title}</span>
+                      </summary>
+                      <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+                        מעבר ממצב בדיקה למסלול בתשלום מפעיל אותו אוטומטית במחיר המחירון, אלא אם הוזן
+                        סכום אחר.
+                      </p>
 
-                      <Field
-                        label="מסלול"
-                        hint="מעבר ממצב בדיקה למסלול בתשלום מפעיל אותו אוטומטית ומעדכן למחיר המחירון, אלא אם הזנת מחיר אחר."
-                        className="lg:col-span-2"
+                      <form
+                        action={updateEventLicenseAction}
+                        className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 lg:grid-cols-6 lg:gap-x-4"
                       >
-                        <Select name="plan" defaultValue={formPlan}>
-                          {PLAN_CATALOG.map((plan) => (
-                            <option key={plan.code} value={plan.code}>
-                              {plan.name} — {formatPlanPrice(plan.priceAgorot)}
-                            </option>
-                          ))}
-                        </Select>
-                      </Field>
-
-                      <Field label="סטטוס">
-                        <Select
-                          name="status"
-                          defaultValue={currentStatus === 'legacy' ? 'active' : currentStatus}
-                        >
-                          {(
-                            [
-                              'trial',
-                              'pending_payment',
-                              'active',
-                              'cancelled',
-                              'refunded',
-                            ] as LicenseStatus[]
-                          ).map((status) => (
-                            <option key={status} value={status}>
-                              {statusLabel(status)}
-                            </option>
-                          ))}
-                        </Select>
-                      </Field>
-
-                      <Field label="סכום בשקלים">
-                        <Input
-                          name="price"
-                          type="number"
-                          min="0"
-                          max="10000"
-                          step="0.01"
-                          defaultValue={defaultPrice / 100}
+                        <input type="hidden" name="eventId" value={event.id} />
+                        <input type="hidden" name="currentPlan" value={formPlan} />
+                        <input
+                          type="hidden"
+                          name="currentPriceAgorot"
+                          value={String(defaultPrice)}
                         />
-                      </Field>
+                        <input type="hidden" name="q" value={q} />
 
-                      <Field label="אמצעי תשלום">
-                        <Select
-                          name="paymentMethod"
-                          defaultValue={license?.paymentMethod ?? 'phone'}
-                        >
-                          {PAYMENT_METHODS.map((method) => (
-                            <option key={method} value={method}>
-                              {PAYMENT_METHOD_LABELS[method]}
-                            </option>
-                          ))}
-                        </Select>
-                      </Field>
+                        <Field label="מסלול" className="col-span-2">
+                          <Select name="plan" defaultValue={formPlan}>
+                            {PLAN_CATALOG.map((plan) => (
+                              <option key={plan.code} value={plan.code}>
+                                {plan.name} — {formatPlanPrice(plan.priceAgorot)}
+                              </option>
+                            ))}
+                          </Select>
+                        </Field>
 
-                      <Field label="אסמכתה">
-                        <Input
-                          name="paymentReference"
-                          defaultValue={license?.paymentReference ?? ''}
-                        />
-                      </Field>
+                        <Field label="סטטוס">
+                          <Select
+                            name="status"
+                            defaultValue={currentStatus === 'legacy' ? 'active' : currentStatus}
+                          >
+                            {(
+                              [
+                                'trial',
+                                'pending_payment',
+                                'active',
+                                'cancelled',
+                                'refunded',
+                              ] as LicenseStatus[]
+                            ).map((status) => (
+                              <option key={status} value={status}>
+                                {statusLabel(status)}
+                              </option>
+                            ))}
+                          </Select>
+                        </Field>
 
-                      <Field label="הערה" className="lg:col-span-3">
-                        <Input name="notes" defaultValue={license?.notes ?? ''} />
-                      </Field>
+                        <Field label="סכום בשקלים">
+                          <Input
+                            name="price"
+                            type="number"
+                            min="0"
+                            max="10000"
+                            step="0.01"
+                            defaultValue={defaultPrice / 100}
+                          />
+                        </Field>
 
-                      <div className="flex items-end lg:col-span-3 lg:justify-end">
-                        <Button type="submit">
-                          <Icon name="check" strokeWidth={2.2} />
-                          שמירה והפעלת המסלול
-                        </Button>
-                      </div>
-                    </form>
+                        <Field label="אמצעי תשלום">
+                          <Select
+                            name="paymentMethod"
+                            defaultValue={license?.paymentMethod ?? 'phone'}
+                          >
+                            {PAYMENT_METHODS.map((method) => (
+                              <option key={method} value={method}>
+                                {PAYMENT_METHOD_LABELS[method]}
+                              </option>
+                            ))}
+                          </Select>
+                        </Field>
+
+                        <Field label="אסמכתה">
+                          <Input
+                            name="paymentReference"
+                            defaultValue={license?.paymentReference ?? ''}
+                          />
+                        </Field>
+
+                        <Field label="הערה" className="col-span-2 lg:col-span-4">
+                          <Input name="notes" defaultValue={license?.notes ?? ''} />
+                        </Field>
+
+                        <div className="col-span-2 flex items-end lg:justify-end">
+                          <Button type="submit" className="max-sm:w-full">
+                            <Icon name="check" strokeWidth={2.2} />
+                            שמירה והפעלת המסלול
+                          </Button>
+                        </div>
+                      </form>
+
+                      <p className="text-muted-foreground mt-4 text-xs leading-relaxed">
+                        {license?.changedAt === null || license?.changedAt === undefined
+                          ? 'עוד לא עודכן ידנית'
+                          : `עודכן לאחרונה ב־${new Intl.DateTimeFormat('he-IL', {
+                              dateStyle: 'short',
+                              timeStyle: 'short',
+                              timeZone: 'Asia/Jerusalem',
+                            }).format(new Date(license.changedAt))}`}{' '}
+                        · מזהה אירוע{' '}
+                        <span className="font-mono break-all" dir="ltr">
+                          {event.id}
+                        </span>
+                      </p>
+                    </details>
                   </Card>
                 </li>
               );

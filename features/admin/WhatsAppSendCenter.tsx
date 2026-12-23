@@ -6,10 +6,13 @@ import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import { Button, buttonClass } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
-import { Alert, Badge } from '@/components/ui/feedback';
+import { Alert } from '@/components/ui/feedback';
 import { Icon } from '@/components/ui/icons';
-import { StatCard } from '@/components/ui/stat';
-import { formatStoredPhoneForDisplay } from '@/lib/phone';
+import {
+  InviteSendRow,
+  SEND_LIST_PAGE,
+  type InviteSendGuest,
+} from '@/features/admin/InviteSendRow';
 import {
   buildPersonalInviteSendPath,
   buildPremiumWhatsAppMessage,
@@ -33,18 +36,9 @@ import {
  * that operates on the same list. There is no second card to compare against.
  */
 
-export interface SendCenterGuest {
-  readonly id: string;
-  readonly fullName: string;
-  readonly phone: string;
+export interface SendCenterGuest extends InviteSendGuest {
   /** From the RSVP table, for the audience filter. */
   readonly attendanceStatus: PremiumAttendanceStatus;
-  readonly inviteLinkIssuedAt: string | null;
-  readonly inviteFirstOpenedAt: string | null;
-  readonly inviteLastOpenedAt: string | null;
-  readonly inviteOpenCount: number;
-  readonly inviteLastResponseAt: string | null;
-  readonly inviteLastResponseStatus: 'attending' | 'not_attending' | 'maybe' | null;
 }
 
 const PROGRESS_CHANGE_EVENT = 'whatsapp-send-progress-change';
@@ -80,90 +74,6 @@ function announceProgressChange(): void {
   window.dispatchEvent(new Event(PROGRESS_CHANGE_EVENT));
 }
 
-function formatTrackingDate(value: string | null): string | null {
-  if (value === null) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat('he-IL', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-    timeZone: 'Asia/Jerusalem',
-  }).format(date);
-}
-
-type ResponseStatus = 'attending' | 'not_attending' | 'maybe';
-
-function responseLabel(status: ResponseStatus): string {
-  if (status === 'attending') return 'מגיע/ה';
-  if (status === 'not_attending') return 'לא מגיע/ה';
-  return 'אולי';
-}
-
-function responseTone(status: ResponseStatus): 'success' | 'danger' | 'warning' {
-  if (status === 'attending') return 'success';
-  if (status === 'not_attending') return 'danger';
-  return 'warning';
-}
-
-/** The link/open/answer story for one guest — the same signal on both plans. */
-function TrackingStatus({ guest }: { readonly guest: SendCenterGuest }) {
-  const lastOpenedAt = formatTrackingDate(guest.inviteLastOpenedAt);
-  const responseAt = formatTrackingDate(guest.inviteLastResponseAt);
-  const issuedAt = formatTrackingDate(guest.inviteLinkIssuedAt);
-  const firstOpenedAt = formatTrackingDate(guest.inviteFirstOpenedAt);
-
-  if (guest.inviteLastResponseStatus !== null) {
-    return (
-      <div className="mt-3 space-y-1.5">
-        <Badge tone={responseTone(guest.inviteLastResponseStatus)}>
-          {responseLabel(guest.inviteLastResponseStatus)}
-        </Badge>
-        <p className="text-muted-foreground text-xs">
-          תשובה אחרונה{responseAt === null ? '' : `: ${responseAt}`}
-        </p>
-        {guest.inviteOpenCount > 0 && (
-          <p className="text-muted-foreground text-xs">
-            ההזמנה נפתחה {guest.inviteOpenCount} פעמים
-            {lastOpenedAt === null ? '' : ` · לאחרונה ${lastOpenedAt}`}
-          </p>
-        )}
-      </div>
-    );
-  }
-
-  if (guest.inviteOpenCount > 0) {
-    return (
-      <div className="mt-3 space-y-1.5">
-        <Badge tone="gold">ההזמנה נפתחה</Badge>
-        <p className="text-muted-foreground text-xs">
-          {guest.inviteOpenCount} פתיחות{lastOpenedAt === null ? '' : ` · לאחרונה ${lastOpenedAt}`}
-        </p>
-        {firstOpenedAt !== null && firstOpenedAt !== lastOpenedAt && (
-          <p className="text-muted-foreground text-xs">פתיחה ראשונה: {firstOpenedAt}</p>
-        )}
-        <p className="text-muted-foreground text-xs">עדיין לא נבחרה תשובה.</p>
-      </div>
-    );
-  }
-
-  if (guest.inviteLinkIssuedAt !== null) {
-    return (
-      <div className="mt-3 space-y-1.5">
-        <Badge tone="warning">קישור נוצר — טרם נפתח</Badge>
-        {issuedAt !== null && (
-          <p className="text-muted-foreground text-xs">הקישור נוצר ב־{issuedAt}</p>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div className="mt-3">
-      <Badge tone="outline">טרם נוצר קישור</Badge>
-    </div>
-  );
-}
-
 export function WhatsAppSendCenter({
   eventId,
   eventTitle,
@@ -180,6 +90,7 @@ export function WhatsAppSendCenter({
   const [scope, setScope] = useState<PremiumCampaignScope>('unanswered');
   const [note, setNote] = useState('');
   const [query, setQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(SEND_LIST_PAGE);
   const [openingGuestId, setOpeningGuestId] = useState<string | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
   const [bulkGuestIds, setBulkGuestIds] = useState<readonly string[]>([]);
@@ -188,6 +99,7 @@ export function WhatsAppSendCenter({
   const selectKind = (next: PremiumMessageKind) => {
     setKind(next);
     setScope(next === 'update' || next === 'thanks' ? 'attending' : 'unanswered');
+    setVisibleCount(SEND_LIST_PAGE);
     setBulkGuestIds([]);
     setBulkIndex(-1);
   };
@@ -303,11 +215,16 @@ export function WhatsAppSendCenter({
   const bulkCompleted = bulkGuestIds.length > 0 && bulkIndex === bulkGuestIds.length - 1;
 
   return (
-    <Card id="whatsapp-send-center" tabIndex={-1} padding="lg" className="scroll-mt-32">
-      <div className="flex items-start gap-4">
+    <Card
+      id="whatsapp-send-center"
+      tabIndex={-1}
+      padding="none"
+      className="scroll-mt-32 p-4 sm:p-7"
+    >
+      <div className="flex items-start gap-3 sm:gap-4">
         <span
           aria-hidden="true"
-          className="bg-accent-soft/70 text-accent-strong flex size-11 shrink-0 items-center justify-center rounded-xl"
+          className="bg-accent-soft/70 text-accent-strong flex size-10 shrink-0 items-center justify-center rounded-xl sm:size-11"
         >
           <Icon name="whatsapp" className="size-5" />
         </span>
@@ -319,27 +236,33 @@ export function WhatsAppSendCenter({
             שליחה אישית ב־WhatsApp
           </h2>
           <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-            לכל מוזמן נוצר קישור אישי, וכאן רואים לכל אחד אם הקישור נוצר, אם ההזמנה נפתחה וכמה
-            פעמים, ומה הייתה התשובה האחרונה. ההודעה נפתחת ב-WhatsApp הפרטי עם הקישור מוכן — ללא
-            חיבור API וללא עלות.
+            לכל מוזמן קישור משלו. ההודעה נפתחת ב-WhatsApp שלכם כשהיא מוכנה, ואתם לוחצים שם על שליחה
+            — בלי חיבור ובלי עלות.
           </p>
         </div>
       </div>
 
       {premium ? (
         <>
-          <Alert tone="info" className="mt-5">
-            המערכת מכינה ופותחת את השיחה בלבד. בעל האירוע לוחץ בעצמו על כפתור השליחה ב-WhatsApp.
-          </Alert>
+          {/* One strip instead of four tiles: the page already opens with the same head
+              counts, and here they are context for the filter under them. */}
+          <dl className="border-border divide-border mt-5 grid grid-cols-4 divide-x rounded-xl border py-3 text-center">
+            {[
+              ['מוזמנים', guests.length],
+              ['ענו', answeredCount],
+              ['טרם ענו', unansweredCount],
+              ['סומנו כנשלחו', sentGuestIds.size],
+            ].map(([label, value]) => (
+              <div key={label} className="flex flex-col-reverse justify-end gap-0.5 px-1">
+                <dt className="text-muted-foreground text-xs leading-tight">{label}</dt>
+                <dd className="text-primary text-lg leading-tight font-bold tabular-nums">
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
 
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatCard label="מוזמנים" value={guests.length} icon={<Icon name="users" />} />
-            <StatCard label="כבר ענו" value={answeredCount} icon={<Icon name="check-circle" />} />
-            <StatCard label="טרם ענו" value={unansweredCount} icon={<Icon name="clock" />} />
-            <StatCard label="סומנו כנשלחו" value={sentGuestIds.size} icon={<Icon name="send" />} />
-          </div>
-
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
+          <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
             <Field label="סוג ההודעה">
               <Select
                 value={kind}
@@ -355,18 +278,24 @@ export function WhatsAppSendCenter({
             <Field label="קבוצת מוזמנים">
               <Select
                 value={scope}
-                onChange={(event) => setScope(event.target.value as PremiumCampaignScope)}
+                onChange={(event) => {
+                  setScope(event.target.value as PremiumCampaignScope);
+                  setVisibleCount(SEND_LIST_PAGE);
+                }}
               >
-                <option value="unanswered">רק מי שעדיין לא ענה</option>
-                <option value="not_sent">רק מי שטרם סומן כנשלח</option>
-                <option value="attending">רק מי שמגיע או שוקל</option>
+                <option value="unanswered">מי שטרם ענה</option>
+                <option value="not_sent">מי שטרם סומן</option>
+                <option value="attending">מגיעים או שוקלים</option>
                 <option value="all">כל המוזמנים</option>
               </Select>
             </Field>
-            <Field label="חיפוש">
+            <Field label="חיפוש" className="max-md:col-span-2">
               <Input
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setVisibleCount(SEND_LIST_PAGE);
+                }}
                 placeholder="שם או מספר טלפון"
               />
             </Field>
@@ -400,10 +329,9 @@ export function WhatsAppSendCenter({
           </div>
 
           <div className="border-accent/30 bg-accent-soft/25 mt-4 rounded-xl border p-4">
-            <p className="text-primary font-semibold">שליחה מרוכזת לפי הסינון הנוכחי</p>
+            <p className="text-primary font-semibold">שליחה אחד אחרי השני</p>
             <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
-              התור כולל את המוזמנים שמוצגים כעת ויש להם מספר תקין. לאחר כל שליחה חוזרים לאתר ופותחים
-              את המוזמן הבא.
+              עוברים על המוזמנים שבסינון. אחרי כל שליחה חוזרים לכאן ופותחים את הבא בתור.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               {bulkInProgress ? (
@@ -469,56 +397,56 @@ export function WhatsAppSendCenter({
           אין כרגע מוזמנים שמתאימים לסינון. ייתכן שכל המוזמנים כבר ענו או סומנו כנשלחו.
         </Alert>
       ) : (
-        <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-          {shownGuests.map((guest) => {
-            const href = sendHref(guest);
-            const wasSent = premium && sentGuestIds.has(guest.id);
-            const isFirstSend = guest.inviteLinkIssuedAt === null;
+        <>
+          <ul className="mt-5 grid gap-2 lg:grid-cols-2">
+            {shownGuests.slice(0, visibleCount).map((guest) => {
+              const href = sendHref(guest);
+              const opening = openingGuestId === guest.id;
 
-            return (
-              <li
-                key={guest.id}
-                className="border-border bg-card hover:border-border-strong flex flex-col justify-between gap-4 rounded-2xl border p-4 transition-colors"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-primary font-semibold break-words">{guest.fullName}</p>
-                    {wasSent && (
-                      <span className="bg-accent-soft text-accent-strong rounded-full px-2.5 py-1 text-xs font-medium">
-                        סומן כנשלח
+              return (
+                <InviteSendRow
+                  key={guest.id}
+                  guest={guest}
+                  marked={premium && sentGuestIds.has(guest.id)}
+                  action={
+                    href === null ? (
+                      <span className="text-destructive block max-w-24 text-sm leading-snug">
+                        מספר הטלפון אינו תקין
                       </span>
-                    )}
-                  </div>
-                  <p className="text-muted-foreground mt-1 text-sm break-words" dir="ltr">
-                    {formatStoredPhoneForDisplay(guest.phone)}
-                  </p>
-                  <TrackingStatus guest={guest} />
-                </div>
-                {href === null ? (
-                  <span className="text-destructive text-sm">מספר הטלפון אינו תקין</span>
-                ) : (
-                  <a
-                    href={href}
-                    aria-disabled={openingGuestId === guest.id}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      if (openingGuestId === null) void openWhatsApp(guest);
-                    }}
-                    className={buttonClass({ variant: 'secondary', size: 'sm' })}
-                  >
-                    <Icon name="whatsapp" />
-                    {openingGuestId === guest.id
-                      ? 'פותח WhatsApp…'
-                      : isFirstSend
-                        ? 'שליחת לינק אישי'
-                        : 'שליחה מחדש'}
-                    <span className="sr-only"> עבור {guest.fullName}, פתיחה ב־WhatsApp</span>
-                  </a>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                    ) : (
+                      <a
+                        href={href}
+                        aria-disabled={opening}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          if (openingGuestId === null) void openWhatsApp(guest);
+                        }}
+                        className={buttonClass({ variant: 'secondary', size: 'sm' })}
+                      >
+                        <Icon name="whatsapp" />
+                        {opening
+                          ? 'פותח…'
+                          : guest.inviteLinkIssuedAt === null
+                            ? 'שליחה'
+                            : 'שליחה מחדש'}
+                        <span className="sr-only"> עבור {guest.fullName}, פתיחה ב־WhatsApp</span>
+                      </a>
+                    )
+                  }
+                />
+              );
+            })}
+          </ul>
+          {shownGuests.length > visibleCount && (
+            <Button
+              variant="outline"
+              className="mt-3 w-full sm:w-auto"
+              onClick={() => setVisibleCount((count) => count + SEND_LIST_PAGE)}
+            >
+              הצגת עוד מוזמנים ({shownGuests.length - visibleCount} נוספים)
+            </Button>
+          )}
+        </>
       )}
     </Card>
   );

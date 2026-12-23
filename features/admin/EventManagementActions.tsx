@@ -97,7 +97,7 @@ export function EventManagementActions({
   };
 
   return (
-    <div className="border-border mt-5 border-t pt-4">
+    <div className="border-border mt-4 border-t pt-4">
       <Link
         href={`/dashboard/events/${eventId}`}
         className={buttonClass({ size: 'md', block: true })}
@@ -129,8 +129,9 @@ export function EventManagementActions({
         </Tile>
       </div>
 
+      {/* A phone has the copy tile and no room to read a URL. */}
       <p
-        className="text-muted-foreground mt-3 w-0 min-w-full truncate text-xs"
+        className="text-muted-foreground mt-3 w-0 min-w-full truncate text-xs max-sm:hidden"
         dir="ltr"
         title={inviteUrl}
       >

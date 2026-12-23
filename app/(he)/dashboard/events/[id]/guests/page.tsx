@@ -34,6 +34,7 @@ interface GuestPageProps {
   readonly searchParams: Promise<{
     saved?: string;
     error?: string;
+    guest?: string;
     count?: string;
     skipped?: string;
   }>;
@@ -105,7 +106,7 @@ async function automaticWhatsAppReady(): Promise<boolean> {
 
 export default async function GuestPage({ params, searchParams }: GuestPageProps) {
   const { id } = await params;
-  const { saved = '', error = '', count = '', skipped = '' } = await searchParams;
+  const { saved = '', error = '', guest = '', count = '', skipped = '' } = await searchParams;
   const supabase = await createUserClient();
   const {
     data: { user },
@@ -249,9 +250,9 @@ export default async function GuestPage({ params, searchParams }: GuestPageProps
 
         <PageHeader
           className="mt-4"
-          eyebrow="מוזמנים וכלים מתקדמים"
+          eyebrow="מוזמנים וכלים"
           title={event.title}
-          lede="הוספה ועריכה ידנית, ייבוא אנשי קשר, שליחת קישורים אישיים ומעקב — ומתחת, כל הכלים המתקדמים: ייבוא מ-Excel, שליחה אוטומטית דרך WhatsApp Business, מיתוג והושבה."
+          lede="מוסיפים מוזמנים, שולחים לכל אחד קישור אישי, ורואים מי פתח ומי ענה."
           actions={
             <Link
               href={`/e/${event.public_id}`}
@@ -297,7 +298,7 @@ export default async function GuestPage({ params, searchParams }: GuestPageProps
           />
         </section>
 
-        <div className="mt-8 space-y-6">
+        <div className="mt-6 space-y-4 sm:mt-8 sm:space-y-6">
           <GuestQuickNav mode="owner" guestCount={guestRows.length} />
           <GuestManagementPanel
             mode="owner"
@@ -305,6 +306,7 @@ export default async function GuestPage({ params, searchParams }: GuestPageProps
             guests={guestRows}
             saved={saved}
             error={error}
+            refusedGuestId={guest}
             count={count}
             skipped={skipped}
           />

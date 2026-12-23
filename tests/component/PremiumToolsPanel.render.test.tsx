@@ -73,4 +73,29 @@ describe('PremiumToolsPanel renders on the guest page', () => {
       ),
     ).not.toThrow();
   });
+
+  it('keeps each tool behind its own row, and shows them open only behind the glass', () => {
+    const props = {
+      eventId: 'e1',
+      guests: [guest],
+      branding,
+      isPro: false,
+      attendeeLimit: 1000,
+      seatingTables: [],
+      snapshotCount: 0,
+    };
+    const open = () =>
+      [...document.querySelectorAll<HTMLDetailsElement>('[data-section-disclosure]')].map(
+        (details) => details.open,
+      );
+
+    const { unmount } = render(<PremiumToolsPanel {...props} />);
+    expect(open()).toEqual([false, false, false]);
+    unmount();
+
+    render(<PremiumToolsPanel {...props} locked />);
+    expect(open()).toEqual([true, true, true]);
+    // The preview stays out of reach: nothing in it may take focus or a click.
+    expect(document.querySelector('[data-section-disclosure]')?.closest('[inert]')).not.toBeNull();
+  });
 });
