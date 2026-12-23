@@ -46,7 +46,7 @@ export function StatCard({
   return (
     <div
       className={cn(
-        'relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border p-4 transition-shadow duration-[--duration-base] sm:p-5',
+        'relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border p-4 transition-shadow duration-(--duration-base) sm:p-5',
         emphasis
           ? 'border-accent-strong/25 from-accent-soft/55 to-card shadow-paper bg-gradient-to-b'
           : 'border-border bg-card shadow-paper',
@@ -82,7 +82,7 @@ export function StatCard({
           className="bg-border/80 mt-3 h-1.5 w-full overflow-hidden rounded-full"
         >
           <div
-            className="bg-accent-strong h-full rounded-full transition-[width] duration-[--duration-slow] ease-[--ease-out]"
+            className="bg-accent-strong h-full rounded-full transition-[width] duration-(--duration-slow) ease-(--ease-out)"
             style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
           />
         </div>

@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 
 import { requirePlatformOwner } from '@/app/_lib/platformAdmin';
 import { loadPlatformWhatsAppSettings } from '@/app/_lib/platformWhatsAppSettings';
@@ -7,7 +6,7 @@ import {
   adminSaveWhatsAppSenderAction,
   adminTestWhatsAppSenderAction,
 } from '@/app/actions/manageWhatsAppSettings';
-import { Button, buttonClass } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field, Input } from '@/components/ui/field';
 import { Alert, Badge } from '@/components/ui/feedback';
@@ -105,7 +104,7 @@ export default async function WhatsAppSettingsPage({
               aria-hidden="true"
               className="bg-accent-soft/70 text-accent-strong flex size-11 shrink-0 items-center justify-center rounded-xl"
             >
-              <Icon name="whatsapp" />
+              <Icon name="whatsapp" className="size-5" />
             </span>
             <div className="min-w-0">
               <h2 className="text-primary text-xl font-bold">המספר המרכזי</h2>
@@ -187,12 +186,6 @@ export default async function WhatsAppSettingsPage({
             <li>לוחצים “בדיקת חיבור ל-Meta”.</li>
             <li>אם הבדיקה ירוקה, לוחצים “שמירת המספר הפעיל”.</li>
           </ol>
-          <Link
-            href="/admin/events"
-            className={buttonClass({ variant: 'ghost', size: 'sm', className: 'mt-4' })}
-          >
-            חזרה לאירועים
-          </Link>
         </Card>
       </Container>
     </main>

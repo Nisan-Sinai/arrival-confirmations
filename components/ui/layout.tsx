@@ -12,10 +12,10 @@ import { cn } from '@/lib/utils';
  */
 
 const WIDTHS = {
-  prose: 'max-w-[--container-prose]',
-  card: 'max-w-[--container-card]',
-  app: 'max-w-[--container-app]',
-  wide: 'max-w-[--container-wide]',
+  prose: 'max-w-(--container-prose)',
+  card: 'max-w-(--container-card)',
+  app: 'max-w-(--container-app)',
+  wide: 'max-w-(--container-wide)',
 } as const;
 
 export function Container({

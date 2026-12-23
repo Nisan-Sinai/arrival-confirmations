@@ -6,7 +6,6 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { requirePlatformOwner } from '@/app/_lib/platformAdmin';
 import { adminTransferCustomerEventAction } from '@/app/actions/manageAdminCustomerEvent';
 import { Button, buttonClass } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Field, Select } from '@/components/ui/field';
 import { Alert, Badge, EmptyState } from '@/components/ui/feedback';
 import { Icon } from '@/components/ui/icons';
@@ -14,7 +13,7 @@ import { Container } from '@/components/ui/layout';
 import { BackLink, MetaItem, PageHeader } from '@/components/ui/page-header';
 import { StatCard } from '@/components/ui/stat';
 import { UI_MESSAGES } from '@/config/messages';
-import { GuestFileImportForm } from '@/features/admin/GuestFileImportForm';
+import { DisclosureSection } from '@/features/admin/DisclosureSection';
 import { GuestManagementPanel } from '@/features/admin/GuestManagementPanel';
 import { GuestQuickNav } from '@/features/admin/GuestQuickNav';
 import { PersonalInviteSendList } from '@/features/admin/PersonalInviteSendList';
@@ -33,6 +32,7 @@ interface AdminCustomerEventPageProps {
   readonly searchParams: Promise<{
     saved?: string;
     error?: string;
+    guest?: string;
     count?: string;
     skipped?: string;
   }>;
@@ -50,13 +50,30 @@ function attendanceTone(status: string): 'success' | 'danger' | 'warning' {
   return 'warning';
 }
 
+/** The parts of a party that are there; "0 babies" on every line hid the ones with some. */
+function headCount(reply: {
+  readonly adults_count: number;
+  readonly children_count: number;
+  readonly babies_count: number;
+}): string {
+  const parts = [
+    [reply.adults_count, 'מבוגר אחד', 'מבוגרים'],
+    [reply.children_count, 'ילד אחד', 'ילדים'],
+    [reply.babies_count, 'תינוק אחד', 'תינוקות'],
+  ] as const;
+  return parts
+    .filter(([count]) => count > 0)
+    .map(([count, one, many]) => (count === 1 ? one : `${count} ${many}`))
+    .join(', ');
+}
+
 export default async function AdminCustomerEventPage({
   params,
   searchParams,
 }: AdminCustomerEventPageProps) {
   await requirePlatformOwner();
   const { id } = await params;
-  const { saved = '', error = '', count = '', skipped = '' } = await searchParams;
+  const { saved = '', error = '', guest = '', count = '', skipped = '' } = await searchParams;
   const privileged = createPrivilegedClient() as unknown as SupabaseClient;
 
   const { data: event, error: eventError } = await privileged
@@ -182,83 +199,16 @@ export default async function AdminCustomerEventPage({
                 <Icon name="eye" />
                 תצוגה מקדימה <span className="sr-only">({UI_MESSAGES.a11y.externalLink})</span>
               </Link>
-              <Link href="/admin/plans" className={buttonClass({ variant: 'ghost' })}>
+              <Link
+                href={`/admin/plans?q=${event.id}`}
+                className={buttonClass({ variant: 'ghost' })}
+              >
                 <Icon name="credit-card" />
                 מסלול ותשלום
               </Link>
             </>
           }
         />
-
-        <section aria-labelledby="admin-event-owner" className="mt-8">
-          <Card padding="lg">
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-              <div>
-                <p className="text-eyebrow text-accent-strong font-semibold">בעלות על האירוע</p>
-                <h2 id="admin-event-owner" className="text-h2 text-primary mt-2 font-bold">
-                  העברת האירוע ללקוח רשום
-                </h2>
-                <p className="text-muted-foreground mt-2 max-w-2xl text-sm leading-relaxed">
-                  בחר לקוח שנרשם ואימת את כתובת האימייל שלו. לאחר ההעברה האירוע יופיע בדשבורד של
-                  הלקוח והוא יוכל לנהל אותו כרגיל.
-                </p>
-              </div>
-
-              <form
-                action={adminTransferCustomerEventAction}
-                className="flex w-full max-w-xl flex-col gap-3 sm:flex-row sm:items-end"
-              >
-                <input type="hidden" name="eventId" value={event.id} />
-                <Field label="לקוח חדש" required className="min-w-0 flex-1">
-                  <Select name="targetUserId" defaultValue="">
-                    <option value="" disabled>
-                      בחר משתמש לפי אימייל
-                    </option>
-                    {registeredUsers.map((user) => (
-                      <option key={user.id} value={user.id}>
-                        {user.email}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-                <Button type="submit" disabled={registeredUsers.length === 0}>
-                  העבר אירוע ללקוח
-                </Button>
-              </form>
-            </div>
-
-            {registeredUsers.length === 0 && (
-              <Alert tone="info" className="mt-5">
-                אין כרגע משתמש רשום ומאומת אחר שאפשר להעביר אליו את האירוע.
-              </Alert>
-            )}
-            {saved === 'owner-transferred' && (
-              <Alert tone="success" className="mt-5">
-                האירוע הועבר בהצלחה ללקוח החדש.
-              </Alert>
-            )}
-            {error === 'owner-required' && (
-              <Alert tone="error" className="mt-5">
-                יש לבחור לקוח לפני העברת האירוע.
-              </Alert>
-            )}
-            {error === 'owner-same' && (
-              <Alert tone="error" className="mt-5">
-                המשתמש שבחרת כבר מוגדר כבעל האירוע.
-              </Alert>
-            )}
-            {error === 'owner-user' && (
-              <Alert tone="error" className="mt-5">
-                לא ניתן להעביר את האירוע למשתמש הזה. ודא שהחשבון קיים והאימייל מאומת.
-              </Alert>
-            )}
-            {error === 'owner-transfer' && (
-              <Alert tone="error" className="mt-5">
-                העברת האירוע נכשלה. רענן את הדף ונסה שוב.
-              </Alert>
-            )}
-          </Card>
-        </section>
 
         <section aria-labelledby="admin-event-summary" className="mt-8">
           <h2 id="admin-event-summary" className="sr-only">
@@ -281,7 +231,7 @@ export default async function AdminCustomerEventPage({
           </div>
         </section>
 
-        <section aria-labelledby="admin-guests" className="mt-10 space-y-6">
+        <section aria-labelledby="admin-guests" className="mt-6 space-y-4 sm:mt-8 sm:space-y-6">
           <h2 id="admin-guests" className="sr-only">
             ניהול מוזמנים
           </h2>
@@ -295,18 +245,26 @@ export default async function AdminCustomerEventPage({
             guests={guestRows}
             saved={saved}
             error={error}
+            refusedGuestId={guest}
             count={count}
             skipped={skipped}
           />
-          <GuestFileImportForm mode="admin" eventId={event.id} />
           <PersonalInviteSendList guests={guestRows} />
         </section>
 
-        <section aria-labelledby="admin-rsvps" className="mt-12">
+        <section
+          id="admin-rsvps"
+          tabIndex={-1}
+          aria-labelledby="admin-rsvps-title"
+          className="mt-10 scroll-mt-32"
+        >
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-eyebrow text-accent-strong font-semibold">אישורי הגעה</p>
-              <h2 id="admin-rsvps" className="text-h2 text-primary mt-2 font-bold">
+              <h2
+                id="admin-rsvps-title"
+                className="text-primary mt-1 text-xl font-bold sm:text-2xl"
+              >
                 תשובות האורחים
               </h2>
             </div>
@@ -320,38 +278,108 @@ export default async function AdminCustomerEventPage({
               description="כאשר אורחים יאשרו הגעה, התשובות יופיעו כאן גם למנהל המערכת."
             />
           ) : (
-            <ul className="mt-5 grid gap-3 lg:grid-cols-2">
+            <ul className="mt-4 grid gap-2 lg:grid-cols-2">
               {rsvpRows.map((response) => (
-                <li key={response.id}>
-                  <Card padding="md" className="h-full">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div>
-                        <p className="text-primary font-semibold">{response.full_name}</p>
-                        <p className="text-muted-foreground mt-1 text-sm" dir="ltr">
-                          {response.phone}
-                        </p>
-                      </div>
-                      <Badge tone={attendanceTone(response.attendance_status)} dot>
-                        {attendanceLabel(response.attendance_status)}
-                      </Badge>
-                    </div>
-                    <p className="text-muted-foreground mt-3 text-sm">
-                      מבוגרים: {response.adults_count} · ילדים: {response.children_count} · תינוקות:{' '}
-                      {response.babies_count}
-                    </p>
-                    {(response.dietary_requirements !== null || response.notes !== null) && (
-                      <p className="text-muted-foreground mt-2 text-sm">
-                        {[response.dietary_requirements, response.notes]
-                          .filter(Boolean)
-                          .join(' · ')}
+                <li
+                  key={response.id}
+                  className="border-border bg-card rounded-xl border p-3 sm:px-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-primary leading-snug font-semibold break-words">
+                        {response.full_name}
                       </p>
-                    )}
-                  </Card>
+                      <p className="text-muted-foreground mt-0.5 flex flex-wrap gap-x-2 text-xs leading-relaxed">
+                        <span dir="ltr">{response.phone}</span>
+                        {response.attendance_status !== 'not_attending' && (
+                          <span>{headCount(response)}</span>
+                        )}
+                      </p>
+                    </div>
+                    <Badge
+                      tone={attendanceTone(response.attendance_status)}
+                      dot
+                      className="shrink-0"
+                    >
+                      {attendanceLabel(response.attendance_status)}
+                    </Badge>
+                  </div>
+                  {(response.dietary_requirements !== null || response.notes !== null) && (
+                    <p className="text-muted-foreground mt-1.5 text-sm break-words">
+                      {[response.dietary_requirements, response.notes].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>
           )}
         </section>
+
+        {/* Done once in an event's life, so it waits at the end, closed. */}
+        <DisclosureSection
+          id="admin-event-owner"
+          icon="user"
+          title="העברת האירוע ללקוח רשום"
+          hint="האירוע יעבור לדשבורד של הלקוח"
+          defaultOpen={saved === 'owner-transferred' || error.startsWith('owner-')}
+          className="mt-10"
+        >
+          <p className="text-muted-foreground text-sm leading-relaxed">
+            אפשר לבחור לקוח שנרשם ואימת את כתובת האימייל שלו. לאחר ההעברה הוא ינהל את האירוע כרגיל.
+          </p>
+          <form
+            action={adminTransferCustomerEventAction}
+            className="mt-4 flex w-full max-w-xl flex-col gap-3 sm:flex-row sm:items-end"
+          >
+            <input type="hidden" name="eventId" value={event.id} />
+            <Field label="לקוח חדש" required className="min-w-0 flex-1">
+              <Select name="targetUserId" defaultValue="">
+                <option value="" disabled>
+                  בחר משתמש לפי אימייל
+                </option>
+                {registeredUsers.map((user) => (
+                  <option key={user.id} value={user.id}>
+                    {user.email}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Button type="submit" disabled={registeredUsers.length === 0}>
+              העבר אירוע ללקוח
+            </Button>
+          </form>
+
+          {registeredUsers.length === 0 && (
+            <Alert tone="info" className="mt-5">
+              אין כרגע משתמש רשום ומאומת אחר שאפשר להעביר אליו את האירוע.
+            </Alert>
+          )}
+          {saved === 'owner-transferred' && (
+            <Alert tone="success" className="mt-5">
+              האירוע הועבר בהצלחה ללקוח החדש.
+            </Alert>
+          )}
+          {error === 'owner-required' && (
+            <Alert tone="error" className="mt-5">
+              יש לבחור לקוח לפני העברת האירוע.
+            </Alert>
+          )}
+          {error === 'owner-same' && (
+            <Alert tone="error" className="mt-5">
+              המשתמש שבחרת כבר מוגדר כבעל האירוע.
+            </Alert>
+          )}
+          {error === 'owner-user' && (
+            <Alert tone="error" className="mt-5">
+              לא ניתן להעביר את האירוע למשתמש הזה. ודא שהחשבון קיים והאימייל מאומת.
+            </Alert>
+          )}
+          {error === 'owner-transfer' && (
+            <Alert tone="error" className="mt-5">
+              העברת האירוע נכשלה. רענן את הדף ונסה שוב.
+            </Alert>
+          )}
+        </DisclosureSection>
       </Container>
     </main>
   );

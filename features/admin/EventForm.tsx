@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { CheckboxField, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Alert } from '@/components/ui/feedback';
 import { Icon, type IconName } from '@/components/ui/icons';
+import { useFocusInvalid } from '@/components/ui/use-focus-invalid';
 import { getEventTypePreset, listEventTypePresets } from '@/config/eventTypes';
 
 /**
@@ -78,7 +79,9 @@ function Group({
   children: React.ReactNode;
 }) {
   return (
-    <fieldset className="border-border border-t pt-7 first:border-t-0 first:pt-0">
+    // `first-of-type`, not `first`: React puts the action's hidden inputs at the top of the
+    // form, so no fieldset is ever its first child and the card opened with a stray line.
+    <fieldset className="border-border border-t pt-7 first-of-type:border-t-0 first-of-type:pt-0">
       <legend className="sr-only">{title}</legend>
       <div aria-hidden="true" className="mb-5 flex items-center gap-3">
         <span className="bg-accent-soft/70 text-accent-strong flex size-9 shrink-0 items-center justify-center rounded-full">
@@ -96,6 +99,7 @@ function Group({
 
 export function EventForm({ action, submitLabel, defaults = {} }: EventFormProps) {
   const [state, formAction, isPending] = useActionState(action, INITIAL);
+  const form = useFocusInvalid(state);
   const presets = listEventTypePresets();
   const err = (field: string) => state.fieldErrors[field];
 
@@ -140,7 +144,14 @@ export function EventForm({ action, submitLabel, defaults = {} }: EventFormProps
     submitted?.is_active ?? (defaults.is_active === undefined ? true : defaults.is_active);
 
   return (
-    <form action={formAction} className="space-y-8" noValidate>
+    <form
+      ref={form}
+      action={formAction}
+      // The margin keeps a field reached with Tab clear of the submit bar, which is stuck to
+      // the bottom of the screen and would otherwise cover it.
+      className="space-y-8 [&_:is(input,select,textarea)]:scroll-mb-36"
+      noValidate
+    >
       {defaults.id !== undefined && <input type="hidden" name="eventId" value={defaults.id} />}
 
       <Group title="האירוע" icon="sparkles" hint="סוג האירוע קובע את הנוסח שהאורחים יראו">
@@ -209,7 +220,7 @@ export function EventForm({ action, submitLabel, defaults = {} }: EventFormProps
         </Field>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="קישור Waze" hint="חייב להתחיל ב-https://">
+          <Field label="קישור Waze" hint="חייב להתחיל ב-https://" error={err('wazeUrl')}>
             <Input
               name="wazeUrl"
               type="url"
@@ -218,7 +229,11 @@ export function EventForm({ action, submitLabel, defaults = {} }: EventFormProps
               defaultValue={value('waze_url')}
             />
           </Field>
-          <Field label="קישור Google Maps" hint="חייב להתחיל ב-https://">
+          <Field
+            label="קישור Google Maps"
+            hint="חייב להתחיל ב-https://"
+            error={err('googleMapsUrl')}
+          >
             <Input
               name="googleMapsUrl"
               type="url"
@@ -237,6 +252,7 @@ export function EventForm({ action, submitLabel, defaults = {} }: EventFormProps
           <Field
             label="קישור למתנה (ביט / PayBox)"
             hint="לא חובה. הקישור יופיע בהזמנה לאורחים. חייב להתחיל ב-https://"
+            error={err('giftUrl')}
           >
             <Input
               name="giftUrl"
@@ -310,9 +326,13 @@ export function EventForm({ action, submitLabel, defaults = {} }: EventFormProps
       )}
 
       <div className="border-border bg-card/95 sticky bottom-0 -mx-6 -mb-6 border-t px-6 py-4 backdrop-blur sm:-mx-9 sm:-mb-9 sm:px-9">
-        <Button type="submit" size="lg" block loading={isPending}>
-          {isPending ? 'שומר…' : submitLabel}
-        </Button>
+        {/* The bar is stuck to the bottom of the screen, where the accessibility and assistant
+            buttons already are. The button stays between the two at every width. */}
+        <div className="mx-auto max-w-sm max-sm:px-9">
+          <Button type="submit" size="lg" block loading={isPending}>
+            {isPending ? 'שומר…' : submitLabel}
+          </Button>
+        </div>
       </div>
     </form>
   );

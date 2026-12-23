@@ -409,7 +409,7 @@ test.describe('submitting an RSVP', () => {
     await page.goto(eventPath);
     await page.getByRole('radio', { name: 'לא נוכל להגיע' }).check();
     // Asking how many are coming after "we cannot come" is a question with no answer.
-    await expect(page.getByLabel('מבוגרים')).toBeHidden();
+    await expect(page.getByLabel('מבוגרים', { exact: true })).toBeHidden();
   });
 
   test('a repeat submission does not report failure', async ({ page }) => {

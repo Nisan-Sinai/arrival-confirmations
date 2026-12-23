@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 
 import { Card } from '@/components/ui/card';
 import { InvitationCard } from '@/features/invite/InvitationCard';
+import { RsvpJumpLink } from '@/features/invite/RsvpJumpLink';
 import { GiftLink } from '@/features/invite/GiftLink';
 import { SeatCard } from '@/features/invite/SeatCard';
 import { PersonalInviteOpenTracker } from '@/features/rsvp/PersonalInviteOpenTracker';
@@ -126,6 +127,8 @@ export default async function PersonalInvitePage() {
 
         <GiftLink url={context.event.giftUrl} />
       </div>
+
+      <RsvpJumpLink />
     </main>
   );
 }

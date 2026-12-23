@@ -1,6 +1,8 @@
 import { socialImage } from '@/lib/social-image';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Fragment } from 'react';
+
 import { getDictionary } from '@/config/dictionary';
 
 import { formatPlanPrice, getPlanCatalog } from '@/app/_lib/plans';
@@ -11,6 +13,7 @@ import { SiteHeader } from '@/features/layout/SiteHeader';
 import { PricingCards } from '@/features/pricing/PricingCards';
 import { languageAlternates, localePath, openGraphLocale, type Locale } from '@/lib/i18n';
 import { absoluteUrl } from '@/lib/seo';
+import { cn } from '@/lib/utils';
 
 /**
  * The pricing page, shared by both locales (§12).
@@ -207,11 +210,14 @@ export function PricingPageBody({ locale }: { locale: Locale }) {
                   <caption className="sr-only">{content.comparisonTitle}</caption>
                   <thead className="bg-secondary/40 text-primary">
                     <tr>
-                      {content.columns.map((column) => (
+                      {content.columns.map((column, index) => (
                         <th
                           key={column}
                           scope="col"
-                          className="px-5 py-4 text-start text-sm font-semibold"
+                          className={cn(
+                            'px-5 py-4 text-start text-sm font-semibold',
+                            index === content.columns.length - 1 && 'max-sm:hidden',
+                          )}
                         >
                           {column}
                         </th>
@@ -219,28 +225,47 @@ export function PricingPageBody({ locale }: { locale: Locale }) {
                     </tr>
                   </thead>
                   <tbody>
+                    {/*
+                      The last column is a sentence, and beside three others on a phone it was
+                      cut off at the edge of the screen with nothing to say it was there. On a
+                      phone it becomes a second line under the plan it describes.
+                    */}
                     {catalog.map((plan, index) => (
-                      <tr
-                        key={plan.code}
-                        className={
-                          plan.highlighted
-                            ? 'border-border bg-accent-soft/30 border-t'
-                            : 'border-border border-t'
-                        }
-                      >
-                        <th scope="row" className="text-primary px-5 py-4 text-start font-semibold">
-                          {plan.name}
-                        </th>
-                        <td className="text-primary px-5 py-4 font-[family-name:var(--font-display)] text-lg font-bold whitespace-nowrap tabular-nums">
-                          {formatPlanPrice(plan.priceAgorot)}
-                        </td>
-                        <td className="px-5 py-4 tabular-nums">
-                          {plan.attendeeLimit.toLocaleString(locale === 'he' ? 'he-IL' : 'en-GB')}
-                        </td>
-                        <td className="text-muted-foreground min-w-48 px-5 py-4 leading-relaxed">
-                          {content.suitability[index]}
-                        </td>
-                      </tr>
+                      <Fragment key={plan.code}>
+                        <tr
+                          className={
+                            plan.highlighted
+                              ? 'border-border bg-accent-soft/30 border-t'
+                              : 'border-border border-t'
+                          }
+                        >
+                          <th
+                            id={`plan-${plan.code}`}
+                            scope="row"
+                            className="text-primary px-5 py-4 text-start font-semibold"
+                          >
+                            {plan.name}
+                          </th>
+                          <td className="text-primary px-5 py-4 font-[family-name:var(--font-display)] text-lg font-bold whitespace-nowrap tabular-nums">
+                            {formatPlanPrice(plan.priceAgorot)}
+                          </td>
+                          <td className="px-5 py-4 tabular-nums">
+                            {plan.attendeeLimit.toLocaleString(locale === 'he' ? 'he-IL' : 'en-GB')}
+                          </td>
+                          <td className="text-muted-foreground min-w-48 px-5 py-4 leading-relaxed max-sm:hidden">
+                            {content.suitability[index]}
+                          </td>
+                        </tr>
+                        <tr className={cn('sm:hidden', plan.highlighted && 'bg-accent-soft/30')}>
+                          <td
+                            colSpan={3}
+                            headers={`plan-${plan.code}`}
+                            className="text-muted-foreground px-5 pb-4 leading-relaxed"
+                          >
+                            {content.suitability[index]}
+                          </td>
+                        </tr>
+                      </Fragment>
                     ))}
                   </tbody>
                 </table>

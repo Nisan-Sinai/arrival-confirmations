@@ -99,6 +99,8 @@ export const he: Dictionary = {
     trialCta: 'יצירת אירוע לבדיקה',
     choosePlan: 'בחירת {plan}',
     whatsappIntro: 'שלום ניסן, אני מעוניין להפעיל את מסלול {plan} לאירוע במערכת אישורי הגעה.',
+    showMoreFeatures: 'עוד {count} דברים שכלולים',
+    showFewerFeatures: 'הצגה מקוצרת',
   },
   authNotice: {
     otpExpired:

@@ -274,7 +274,7 @@ function AssistantConversation({ locale, pathname }: { locale: Locale; pathname:
               value={input}
               onChange={(event) => setInput(event.target.value)}
               placeholder={isHe ? 'כתבו שאלה על אישורי ההגעה…' : 'Ask about RSVPs…'}
-              className="border-input bg-background w-full resize-none rounded-lg border p-3 text-base focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[--color-ring]"
+              className="border-input bg-background w-full resize-none rounded-lg border p-3 text-base focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--color-ring)"
             />
             <div className="mt-2 flex items-center justify-between gap-2">
               <p className="text-muted-foreground text-xs leading-snug">
@@ -310,7 +310,7 @@ function AssistantConversation({ locale, pathname }: { locale: Locale; pathname:
               ? 'Close assistant'
               : 'Open assistant'
         }
-        className="bg-primary text-primary-foreground shadow-raised flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-ring] sm:h-12 sm:gap-2 sm:px-4"
+        className="bg-primary text-primary-foreground shadow-raised flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-ring) sm:h-12 sm:gap-2 sm:px-4"
       >
         <Icon name="sparkles" className="size-4 sm:size-5" />
         <span className="hidden sm:inline">{isHe ? 'שאלו את העוזר' : 'Ask the assistant'}</span>

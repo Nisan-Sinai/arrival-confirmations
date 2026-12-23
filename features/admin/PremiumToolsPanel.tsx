@@ -10,17 +10,23 @@ import {
   type PremiumToolState,
 } from '@/app/actions/managePremiumTools';
 import { Button, buttonClass } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Field, Input, Select } from '@/components/ui/field';
 import { Alert } from '@/components/ui/feedback';
 import { Icon } from '@/components/ui/icons';
-import { ProSeatingStudio } from '@/features/admin/ProSeatingStudio';
+import { DisclosureSection } from '@/features/admin/DisclosureSection';
+import { PHONE_ROW, ProSeatingStudio } from '@/features/admin/ProSeatingStudio';
 import { VisualSeatingFloor } from '@/features/admin/VisualSeatingFloor';
 import { seatingSummary } from '@/lib/premiumEventTools';
 import type { ProSeatingGuest, ProSeatingTable } from '@/lib/proSeating';
 import type { PremiumAttendanceStatus } from '@/lib/premiumWhatsApp';
 
 const INITIAL: PremiumToolState = { status: 'idle', message: '' };
+
+/** The shared text padding left a colour input as a hairline; a swatch needs its own box. */
+const COLOUR_WELL = 'h-12 cursor-pointer p-1.5';
+
+/** The preview behind glass is cut off after a screenful, so more rows are never seen. */
+const PREVIEW_GUESTS = 12;
 
 export interface PremiumGuestRow extends ProSeatingGuest {
   readonly phone: string;
@@ -78,22 +84,25 @@ export function PremiumToolsPanel({
   );
   const [seatingState, seatingAction, savingSeating] = useActionState(saveSeatingAction, INITIAL);
   const tables = seatingSummary(guests);
+  const seatingRows = locked ? guests.slice(0, PREVIEW_GUESTS) : guests;
   const visualSeatingVersion = guests
     .map((guest) => `${guest.id}:${guest.tableId ?? ''}:${guest.seatLocked ? '1' : '0'}`)
     .join('|');
 
   const body = (
-    <div className="space-y-6">
-      <Card padding="lg">
-        <p className="text-eyebrow text-accent-strong font-semibold">ייבוא מלא</p>
-        <h2 className="text-h2 text-primary mt-2 font-bold">ייבוא מלא מ-Excel</h2>
-        <p className="text-muted-foreground mt-3 leading-relaxed">
-          הייבוא המהיר שבניהול המוזמנים שומר שם וטלפון; כאן נכנסות גם כל שאר העמודות — אימייל, צד,
-          כמות, שולחן, מושב והערות — מ-XLSX, CSV או TSV. יבוא חוזר מעדכן לפי מספר הטלפון ולא יוצר
-          כפילויות.
+    <div className="space-y-3">
+      <DisclosureSection
+        id="tool-import"
+        icon="file-spreadsheet"
+        title="ייבוא מלא מ-Excel"
+        hint="כל העמודות: כמות, צד, שולחן, מושב והערות"
+        defaultOpen={locked}
+      >
+        <p className="text-muted-foreground text-sm leading-relaxed">
+          XLSX, CSV או TSV. ייבוא חוזר מעדכן לפי מספר הטלפון ולא יוצר כפילויות.
         </p>
 
-        <form action={importAction} className="mt-6 space-y-4">
+        <form action={importAction} className="mt-5 space-y-4">
           <input type="hidden" name="eventId" value={eventId} />
           <Field
             label="קובץ מוזמנים"
@@ -120,23 +129,33 @@ export function PremiumToolsPanel({
         >
           הורדת תבנית מוכנה ל-Excel
         </a>
-      </Card>
+      </DisclosureSection>
 
-      <Card padding="lg">
-        <p className="text-eyebrow text-accent-strong font-semibold">עיצוב</p>
-        <h2 className="text-h2 text-primary mt-2 font-bold">מיתוג מתקדם</h2>
-        <p className="text-muted-foreground mt-3 leading-relaxed">
-          צבעי מותג, לוגו וסגנון אישי להזמנה. התצוגה הציבורית מתעדכנת בלי לשנות את הקישור.
-        </p>
-
-        <form action={brandingAction} className="mt-6 space-y-5">
+      <DisclosureSection
+        id="tool-branding"
+        icon="palette"
+        title="מיתוג ההזמנה"
+        hint="צבעים, לוגו וסגנון. הקישור נשאר אותו קישור"
+        defaultOpen={locked}
+      >
+        <form action={brandingAction} className="space-y-5">
           <input type="hidden" name="eventId" value={eventId} />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-4">
             <Field label="צבע ראשי">
-              <Input name="primaryColor" type="color" defaultValue={branding.primaryColor} />
+              <Input
+                name="primaryColor"
+                type="color"
+                className={COLOUR_WELL}
+                defaultValue={branding.primaryColor}
+              />
             </Field>
             <Field label="צבע הדגשה">
-              <Input name="accentColor" type="color" defaultValue={branding.accentColor} />
+              <Input
+                name="accentColor"
+                type="color"
+                className={COLOUR_WELL}
+                defaultValue={branding.accentColor}
+              />
             </Field>
           </div>
           <Field label="כתובת לוגו" hint="כתובת HTTPS לתמונה מרובעת או שקופה">
@@ -161,7 +180,7 @@ export function PremiumToolsPanel({
           </Button>
           <Result state={brandingState} />
         </form>
-      </Card>
+      </DisclosureSection>
 
       {isPro ? (
         <>
@@ -179,12 +198,17 @@ export function PremiumToolsPanel({
           />
         </>
       ) : (
-        <Card padding="lg">
-          <p className="text-eyebrow text-accent-strong font-semibold">הושבה</p>
-          <h2 className="text-h2 text-primary mt-2 font-bold">מפת שולחנות ומושבים בסיסית</h2>
-          <p className="text-muted-foreground mt-3 leading-relaxed">
-            משייכים לכל מוזמן שולחן ומושב. מסלול Pro מוסיף קיבולת, אזורים, קבוצות, נגישות, הושבה
-            אוטומטית, נעילות, דוחות ונקודות שחזור.
+        <DisclosureSection
+          id="tool-seating"
+          icon="table"
+          title="שולחנות ומושבים"
+          hint="שיוך כל מוזמן לשולחן ולמושב"
+          defaultOpen={locked}
+          buildOnOpen
+        >
+          <p className="text-muted-foreground text-sm leading-relaxed">
+            מסלול Pro מוסיף קיבולת, אזורים, קבוצות, נגישות, הושבה אוטומטית, נעילות, דוחות ונקודות
+            שחזור.
           </p>
 
           {tables.length > 0 && (
@@ -217,19 +241,23 @@ export function PremiumToolsPanel({
                     </tr>
                   </thead>
                   <tbody>
-                    {guests.map((guest) => (
-                      <tr key={guest.id} className="border-border border-t">
-                        <td className="px-4 py-3 font-medium">
+                    {seatingRows.map((guest) => (
+                      <tr key={guest.id} className={PHONE_ROW}>
+                        <td className="px-4 py-3 font-medium max-sm:px-0">
                           {guest.fullName}
                           <input type="hidden" name="guestId" value={guest.id} />
                         </td>
-                        <td data-label="טלפון" data-inline="" className="px-4 py-3">
+                        <td className="px-4 py-3 max-sm:hidden">
                           <span dir="ltr">{guest.phone}</span>
                         </td>
-                        <td data-label="כמות" data-inline="" className="px-4 py-3">
+                        <td
+                          data-label="כמות"
+                          data-inline=""
+                          className="px-4 py-3 max-sm:w-auto max-sm:px-0 max-sm:text-end"
+                        >
                           {guest.partySize}
                         </td>
-                        <td data-label="שולחן" className="px-4 py-2">
+                        <td data-label="שולחן" className="px-4 py-2 max-sm:px-0">
                           <input
                             name="tableName"
                             defaultValue={guest.tableName ?? ''}
@@ -237,7 +265,7 @@ export function PremiumToolsPanel({
                             className="border-input bg-card text-foreground w-full rounded-xl border px-3.5 py-2.5 text-base"
                           />
                         </td>
-                        <td data-label="מושב" className="px-4 py-2">
+                        <td data-label="מושב" className="px-4 py-2 max-sm:px-0">
                           <input
                             name="seatNumber"
                             defaultValue={guest.seatNumber ?? ''}
@@ -256,7 +284,7 @@ export function PremiumToolsPanel({
               <Result state={seatingState} />
             </form>
           )}
-        </Card>
+        </DisclosureSection>
       )}
     </div>
   );
@@ -265,17 +293,19 @@ export function PremiumToolsPanel({
     // A paying host needs the premium block to read as its own labelled section, not as
     // a wall of cards continuing the free guest list above it.
     return (
-      <section aria-label="כלים מתקדמים" className="space-y-6">
+      <section
+        id="advanced-tools"
+        tabIndex={-1}
+        aria-labelledby="advanced-tools-title"
+        className="scroll-mt-32 space-y-4 pt-2"
+      >
         <div>
           <p className="text-eyebrow text-accent-strong font-semibold">
             {isPro ? 'Pro · הפקה והושבה' : 'Premium'}
           </p>
-          <h2 className="text-h2 text-primary mt-2 font-bold">כלים מתקדמים</h2>
-          <p className="text-muted-foreground mt-2 max-w-2xl text-sm leading-relaxed">
-            {isPro
-              ? 'ייבוא מלא מ-Excel (עם שולחן ומנה), מיתוג וסטודיו הושבה מלא — מחוברים לרשימה שלכם.'
-              : 'ייבוא מלא מ-Excel (עם שולחן ומנה), מיתוג וניהול הושבה — מחוברים לרשימה שלכם.'}
-          </p>
+          <h2 id="advanced-tools-title" className="text-primary mt-1 text-xl font-bold sm:text-2xl">
+            כלים מתקדמים
+          </h2>
         </div>
         {body}
       </section>
@@ -283,20 +313,29 @@ export function PremiumToolsPanel({
   }
 
   return (
-    <section aria-label="כלים מתקדמים של Premium">
+    <section
+      id="advanced-tools"
+      tabIndex={-1}
+      aria-label="כלים מתקדמים של Premium"
+      className="scroll-mt-32"
+    >
       {/*
         The whole suite is shown, not described — but behind glass. The banner carries the
         one live control; the preview under it is greyed and marked `inert`, so nothing in
         it takes focus, a click or an Enter. That is the "grey, as if not clickable" a host
         without a plan should see: their real list, in the real tools, one upgrade away.
+        It fades out after a screenful, because nobody scrolls through a form they cannot
+        fill in to reach the end of the page.
       */}
-      <div className="border-accent/40 bg-accent-soft/40 flex flex-col items-start gap-4 rounded-2xl border p-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="border-accent/40 bg-accent-soft/40 flex flex-col items-start gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="flex items-start gap-3">
           <span className="bg-card text-accent-strong shadow-paper mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full">
             <Icon name="sparkles" strokeWidth={1.8} className="size-4.5" />
           </span>
           <div>
-            <h2 className="text-h2 text-primary font-bold">הכלים המתקדמים — עם Premium</h2>
+            <h2 className="text-primary text-xl font-bold sm:text-2xl">
+              הכלים המתקדמים — עם Premium
+            </h2>
             <p className="text-muted-foreground mt-1 max-w-xl text-sm leading-relaxed">
               ייבוא מלא מ-Excel (עם שולחן, מושב ומנה), מיתוג מתקדם וניהול הושבה — הכול כאן, מחובר
               לרשימה שלכם. נפתח לעריכה עם שדרוג המסלול.
@@ -308,7 +347,11 @@ export function PremiumToolsPanel({
         </Link>
       </div>
 
-      <div inert aria-hidden className="pointer-events-none mt-6 opacity-55 grayscale select-none">
+      <div
+        inert
+        aria-hidden
+        className="pointer-events-none mt-6 max-h-[36rem] overflow-clip mask-b-from-40% opacity-55 grayscale select-none"
+      >
         {body}
       </div>
     </section>

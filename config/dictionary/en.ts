@@ -109,6 +109,8 @@ export const en: Dictionary = {
     choosePlan: 'Choose {plan}',
     whatsappIntro:
       'Hi Nisan, I would like to activate the {plan} plan for my event on Arrival Confirmations.',
+    showMoreFeatures: '{count} more included',
+    showFewerFeatures: 'Show fewer',
   },
   authNotice: {
     otpExpired:

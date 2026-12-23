@@ -77,10 +77,131 @@ describe('RsvpForm', () => {
 
     await user.click(screen.getByRole('radio', { name: 'לא נוכל להגיע' }));
 
-    expect(screen.queryByLabelText('מבוגרים')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('מבוגרים')).not.toBeVisible();
+  });
+
+  /** One mistaken tap used to turn a family of five back into one adult. */
+  it('gives back what was filled in when a guest changes their mind', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.click(screen.getByRole('button', { name: 'עוד מבוגרים' }));
+    await user.selectOptions(screen.getByLabelText('צד משפחה'), 'side_b');
+    await user.type(screen.getByLabelText('דרישות תזונה'), 'ללא גלוטן');
+
+    await user.click(screen.getByRole('radio', { name: 'לא נוכל להגיע' }));
+    await user.click(screen.getByRole('radio', { name: 'נגיע בשמחה' }));
+
+    expect(screen.getByLabelText('מבוגרים')).toHaveValue(2);
+    expect(screen.getByText('סה״כ 2 אורחים')).toBeInTheDocument();
+    expect(screen.getByLabelText('צד משפחה')).toHaveValue('side_b');
+    expect(screen.getByLabelText('דרישות תזונה')).toHaveValue('ללא גלוטן');
+  });
+
+  /** Dietary needs can reveal a medical condition: a decline must not carry them along. */
+  it('sends neither counts nor dietary details with a decline', async () => {
+    const user = userEvent.setup();
+    const { container } = renderForm();
+    await user.type(screen.getByLabelText('דרישות תזונה'), 'ללא גלוטן');
+
+    await user.click(screen.getByRole('radio', { name: 'לא נוכל להגיע' }));
+
+    const sent = new FormData(container.querySelector('form')!);
+    expect(sent.get('attendanceStatus')).toBe('not_attending');
+    for (const name of ['adultsCount', 'childrenCount', 'familySide', 'dietaryRequirements']) {
+      expect(sent.has(name)).toBe(false);
+    }
+  });
+
+  it('says so when the head count is not a whole number', async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.clear(screen.getByLabelText('מבוגרים'));
+    await user.type(screen.getByLabelText('מבוגרים'), '1.5');
+
+    expect(screen.getByText('מספר האורחים צריך להיות מספר שלם')).toBeInTheDocument();
+  });
+
+  it('asks whether they are coming before asking who they are', () => {
+    renderForm();
+
+    const answer = screen.getByRole('radio', { name: 'נגיע בשמחה' });
+    const name = screen.getByLabelText(/שם מלא/);
+    expect(answer.compareDocumentPosition(name)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  /** The buttons write to an uncontrolled input, which `onChange` never hears about. */
+  it('adds up the head count as the steppers move', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    expect(screen.getByText('סה״כ אורח אחד')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'עוד מבוגרים' }));
+    await user.click(screen.getByRole('button', { name: 'עוד ילדים' }));
+
+    expect(screen.getByText('סה״כ 3 אורחים')).toBeInTheDocument();
+  });
+
+  it('does not ask a guest who is not coming what they eat or whose side they are on', async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.click(screen.getByRole('radio', { name: 'לא נוכל להגיע' }));
+
+    expect(screen.getByLabelText('דרישות תזונה')).not.toBeVisible();
+    expect(screen.getByLabelText('צד משפחה')).not.toBeVisible();
+    expect(screen.getByLabelText('הערות')).toBeInTheDocument();
   });
 
   describe('after a rejected submission', () => {
+    it('takes the guest to the first field that needs fixing', async () => {
+      const user = userEvent.setup();
+      actionResult.current = {
+        status: 'error',
+        message: '',
+        fieldErrors: { phone: 'מספר הטלפון אינו תקין', consent: 'יש לאשר' },
+      };
+      renderForm();
+
+      await user.click(submit());
+
+      await waitFor(() => {
+        expect(screen.getByLabelText(/טלפון/)).toHaveFocus();
+      });
+    });
+
+    /** A folded section must never be where a guest's own words, or an error, disappear. */
+    it.each([
+      ['an error inside', { notes: 'ההערה ארוכה מדי' }, ''],
+      ['something already typed', { phone: 'מספר הטלפון אינו תקין' }, 'ללא גלוטן'],
+    ])('unfolds the optional questions when there is %s', async (_case, fieldErrors, dietary) => {
+      const user = userEvent.setup();
+      actionResult.current = {
+        status: 'error',
+        message: '',
+        fieldErrors,
+        values: {
+          fullName: 'רות לוי',
+          phone: '0501234567',
+          attendanceStatus: 'attending',
+          adultsCount: '2',
+          childrenCount: '0',
+          babiesCount: '0',
+          familySide: '',
+          dietaryRequirements: dietary,
+          notes: '',
+        },
+      };
+      renderForm();
+      const extras = screen.getByLabelText('הערות').closest('details');
+      expect(extras).not.toHaveAttribute('open');
+
+      await user.click(submit());
+
+      await waitFor(() => expect(extras).toHaveAttribute('open'));
+      expect(screen.getByText('סה״כ 2 אורחים')).toBeInTheDocument();
+    });
+
     it('redraws every field with what the guest typed', async () => {
       const user = userEvent.setup();
       actionResult.current = {
@@ -146,7 +267,36 @@ describe('RsvpForm', () => {
       await waitFor(() => {
         expect(screen.getByRole('radio', { name: 'לא נוכל להגיע' })).toBeChecked();
       });
-      expect(screen.queryByLabelText('מבוגרים')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('מבוגרים')).not.toBeVisible();
+    });
+
+    it('offers the usual starting numbers after a rejected decline, not empty boxes', async () => {
+      const user = userEvent.setup();
+      actionResult.current = {
+        status: 'error',
+        message: '',
+        fieldErrors: { fullName: 'נא למלא שם מלא' },
+        // What the action really echoes: disabled fields are not submitted at all.
+        values: {
+          fullName: '',
+          phone: '0501234567',
+          attendanceStatus: 'not_attending',
+          adultsCount: '',
+          childrenCount: '',
+          babiesCount: '',
+          familySide: '',
+          dietaryRequirements: '',
+          notes: '',
+        },
+      };
+      renderForm();
+      await user.click(submit());
+      await waitFor(() => expect(screen.getByLabelText('מבוגרים')).not.toBeVisible());
+
+      await user.click(screen.getByRole('radio', { name: 'נגיע בשמחה' }));
+
+      expect(screen.getByLabelText('מבוגרים')).toHaveValue(1);
+      expect(screen.getByText('סה״כ אורח אחד')).toBeInTheDocument();
     });
 
     it('reopens the counts when the rejected answer was an acceptance', async () => {
@@ -170,7 +320,7 @@ describe('RsvpForm', () => {
       renderForm();
 
       await user.click(screen.getByRole('radio', { name: 'לא נוכל להגיע' }));
-      expect(screen.queryByLabelText('מבוגרים')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('מבוגרים')).not.toBeVisible();
 
       await user.click(submit());
 
@@ -280,6 +430,22 @@ describe('the confirmation', () => {
       expect(screen.getByText('תודה!')).toBeInTheDocument();
     });
     expect(screen.getByText(/יומן/)).toBeInTheDocument();
+  });
+
+  it('does not offer a calendar entry to a guest who is not coming', async () => {
+    const user = userEvent.setup();
+    actionResult.current = { status: 'success', message: 'תודה שעדכנתם', fieldErrors: {} };
+    render(
+      <RsvpForm eventId="event-1" sideALabel="צד החתן" sideBLabel="צד הכלה" calendar={calendar} />,
+    );
+
+    await user.click(screen.getByRole('radio', { name: 'לא נוכל להגיע' }));
+    await user.click(submit());
+
+    await waitFor(() => {
+      expect(screen.getByText('תודה שעדכנתם')).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/יומן/)).not.toBeInTheDocument();
   });
 
   it('does not offer it before the guest has answered', () => {

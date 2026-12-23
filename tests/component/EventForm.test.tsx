@@ -161,6 +161,20 @@ describe('EventForm', () => {
      * A rejection with no summary message would otherwise render a form that simply
      * did not submit, with the reason only visible to whoever scrolls back up.
      */
+    it('takes the host to a link that cannot be used, and says why', async () => {
+      const user = userEvent.setup();
+      renderForm({
+        status: 'error',
+        message: '',
+        fieldErrors: { wazeUrl: 'הקישור צריך להתחיל ב-https://' },
+      });
+
+      await user.click(submit());
+
+      await waitFor(() => expect(screen.getByLabelText(/קישור Waze/)).toHaveFocus());
+      expect(screen.getByLabelText(/קישור Waze/)).toHaveAccessibleDescription(/https/);
+    });
+
     it('says something at form level even when only fields were rejected', async () => {
       const user = userEvent.setup();
       renderForm({

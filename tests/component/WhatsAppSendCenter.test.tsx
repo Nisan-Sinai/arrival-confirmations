@@ -21,7 +21,7 @@ function guest(overrides: Partial<SendCenterGuest> = {}): SendCenterGuest {
 }
 
 function sendLink() {
-  return screen.getByRole('link', { name: /שליחת לינק אישי|שליחה מחדש/ });
+  return screen.getByRole('link', { name: /^שליחה/ });
 }
 
 beforeEach(() => {
@@ -136,6 +136,51 @@ describe('WhatsAppSendCenter', () => {
     expect(within(row).getByText('קישור נוצר — טרם נפתח')).toBeInTheDocument();
   });
 
+  it('draws a long list a page at a time, while the send queue still holds everyone', async () => {
+    const many = Array.from({ length: 45 }, (_, index) =>
+      guest({ id: `g${index}`, fullName: `מוזמן ${index}` }),
+    );
+    render(<WhatsAppSendCenter eventId="e1" eventTitle="הברית" guests={many} premium />);
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(20);
+    expect(screen.getByRole('button', { name: 'התחלת שליחה לכולם (45)' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'הצגת עוד מוזמנים (25 נוספים)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'הצגת עוד מוזמנים (5 נוספים)' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(45);
+    expect(screen.queryByRole('button', { name: /הצגת עוד/ })).toBeNull();
+  });
+
+  it('shows how far each invitation has come, in one line', () => {
+    render(
+      <WhatsAppSendCenter
+        eventId="e1"
+        eventTitle="הברית"
+        guests={[
+          guest({ id: 'a', fullName: 'אחת', inviteOpenCount: 1 }),
+          guest({
+            id: 'b',
+            fullName: 'שתיים',
+            inviteOpenCount: 3,
+            inviteLastResponseStatus: 'not_attending',
+            inviteLastResponseAt: 'not a date',
+          }),
+          guest({ id: 'c', fullName: 'שלוש' }),
+        ]}
+        premium={false}
+      />,
+    );
+
+    const [opened, answered, untouched] = screen.getAllByRole('listitem');
+    expect(opened).toHaveTextContent('ההזמנה נפתחה, עוד אין תשובה');
+    expect(opened).toHaveTextContent('נפתחה פעם אחת');
+    expect(answered).toHaveTextContent('לא מגיע/ה');
+    // A date the server could not make sense of is left out, never printed as broken.
+    expect(answered).toHaveTextContent('נפתחה 3 פעמים');
+    expect(answered).not.toHaveTextContent('Invalid');
+    expect(untouched).toHaveTextContent('טרם נוצר קישור');
+  });
+
   it('refuses an unreachable number rather than building a broken send', () => {
     render(
       <WhatsAppSendCenter
@@ -146,7 +191,7 @@ describe('WhatsAppSendCenter', () => {
       />,
     );
 
-    expect(screen.queryByRole('link', { name: /שליחת לינק אישי|שליחה מחדש/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^שליחה/ })).toBeNull();
     expect(screen.getByText('מספר הטלפון אינו תקין')).toBeInTheDocument();
   });
 });

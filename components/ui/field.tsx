@@ -122,9 +122,9 @@ export function Field({
 const controlClass = cn(
   'w-full rounded-xl border bg-card px-3.5 py-2.5 text-base text-foreground',
   'placeholder:text-muted-foreground/70',
-  'transition-[border-color,box-shadow] duration-[--duration-fast] ease-[--ease-out]',
+  'transition-[border-color,box-shadow] duration-(--duration-fast) ease-(--ease-out)',
   'hover:border-border-strong',
-  'focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[--color-ring]',
+  'focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--color-ring)',
   'disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground',
   'aria-[invalid=true]:border-destructive aria-[invalid=true]:bg-destructive-soft/40',
 );
@@ -220,7 +220,7 @@ export function CheckboxField({
 
   return (
     <div>
-      <label className="group border-border bg-card/60 hover:border-border-strong flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors duration-[--duration-fast]">
+      <label className="group border-border bg-card/60 hover:border-border-strong flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors duration-(--duration-fast)">
         <input
           type="checkbox"
           name={name}
@@ -275,10 +275,10 @@ export function RadioCard({
     <label
       className={cn(
         'group border-input bg-card flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3',
-        'transition-[background-color,border-color,box-shadow] duration-[--duration-fast] ease-[--ease-out]',
+        'transition-[background-color,border-color,box-shadow] duration-(--duration-fast) ease-(--ease-out)',
         'hover:border-border-strong',
         'has-checked:border-primary has-checked:bg-secondary/55 has-checked:shadow-paper',
-        'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[--color-ring]',
+        'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--color-ring)',
       )}
     >
       <input
@@ -304,7 +304,7 @@ export function RadioCard({
       {icon !== undefined && (
         <span
           aria-hidden="true"
-          className="text-muted-foreground/70 group-has-checked:text-accent-strong flex size-9 shrink-0 items-center justify-center rounded-full transition-colors duration-[--duration-fast] [&_svg]:size-5"
+          className="text-muted-foreground/70 group-has-checked:text-accent-strong flex size-9 shrink-0 items-center justify-center rounded-full transition-colors duration-(--duration-fast) [&_svg]:size-5"
         >
           {icon}
         </span>

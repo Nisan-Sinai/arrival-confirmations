@@ -26,6 +26,7 @@ export function NumberStepper({
   className,
   decrementLabel = 'הפחתה',
   incrementLabel = 'הוספה',
+  disabled,
   ...props
 }: ComponentProps<'input'> & { decrementLabel?: string; incrementLabel?: string }) {
   const ref = useRef<HTMLInputElement>(null);
@@ -47,16 +48,17 @@ export function NumberStepper({
   return (
     <div
       className={cn(
-        'border-input bg-card hover:border-border-strong focus-within:border-primary flex items-stretch overflow-hidden rounded-xl border transition-colors duration-[--duration-fast]',
+        'border-input bg-card hover:border-border-strong focus-within:border-primary flex items-stretch overflow-hidden rounded-xl border transition-colors duration-(--duration-fast)',
         className,
       )}
     >
       <button
         type="button"
         onClick={() => step(-1)}
+        disabled={disabled}
         aria-label={decrementLabel}
         tabIndex={-1}
-        className="text-primary hover:bg-secondary/70 active:bg-secondary flex w-11 shrink-0 items-center justify-center transition-colors duration-[--duration-fast]"
+        className="text-primary hover:bg-secondary/70 active:bg-secondary flex w-11 shrink-0 items-center justify-center transition-colors duration-(--duration-fast) disabled:opacity-50"
       >
         <Icon name="minus" strokeWidth={2} className="size-4" />
       </button>
@@ -66,15 +68,17 @@ export function NumberStepper({
         min={min}
         max={max}
         inputMode="numeric"
+        disabled={disabled}
         className="min-w-[3ch] flex-1 [appearance:textfield] rounded-none border-0 border-x px-1 text-center font-semibold tabular-nums hover:border-inherit focus-visible:outline-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         {...props}
       />
       <button
         type="button"
         onClick={() => step(1)}
+        disabled={disabled}
         aria-label={incrementLabel}
         tabIndex={-1}
-        className="text-primary hover:bg-secondary/70 active:bg-secondary flex w-11 shrink-0 items-center justify-center transition-colors duration-[--duration-fast]"
+        className="text-primary hover:bg-secondary/70 active:bg-secondary flex w-11 shrink-0 items-center justify-center transition-colors duration-(--duration-fast) disabled:opacity-50"
       >
         <Icon name="plus" strokeWidth={2} className="size-4" />
       </button>

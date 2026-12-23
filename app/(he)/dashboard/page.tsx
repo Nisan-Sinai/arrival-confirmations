@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { getEventLicenses, trialEventLicense } from '@/app/_lib/eventLicenses';
-import { getPlanLabel, isMonetizedEvent } from '@/app/_lib/plans';
+import { getPlanLabel, isMonetizedEvent, type PlanCode } from '@/app/_lib/plans';
 import { buttonClass } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge, EmptyState } from '@/components/ui/feedback';
@@ -38,6 +38,12 @@ function licenseTone(status: string): 'success' | 'warning' | 'danger' | 'gold' 
   if (status === 'pending_payment') return 'warning';
   if (status === 'cancelled' || status === 'refunded') return 'danger';
   return 'neutral';
+}
+
+/** An event from before the paid plans has nothing to say about a plan but that it is free. */
+function licenseLabel(plan: PlanCode, status: string): string {
+  if (plan === 'legacy') return 'ללא חיוב';
+  return `${getPlanLabel(plan)} · ${licenseStatusLabel(status)}`;
 }
 
 function licenseStatusLabel(status: string): string {
@@ -76,11 +82,13 @@ export default async function DashboardPage() {
   );
 
   const published = rows.filter((event) => event.is_active).length;
-  const upcoming = rows.filter((event) => {
-    const days = daysUntilEvent(event.event_date);
-    return days !== null && days >= 0;
-  });
-  const next = upcoming[0];
+  // The query is oldest first, so an account with a past event opened on it. What a host
+  // comes back for is the event ahead of them; the ones behind follow in a quieter list,
+  // the most recent first. An event with no date yet is still ahead.
+  const isPast = (event: (typeof rows)[number]) => (daysUntilEvent(event.event_date) ?? 0) < 0;
+  const upcoming = rows.filter((event) => !isPast(event));
+  const past = rows.filter(isPast).reverse();
+  const next = upcoming.find((event) => daysUntilEvent(event.event_date) !== null);
 
   return (
     <main id="main" className="flex-1 py-8 sm:py-12">
@@ -88,10 +96,14 @@ export default async function DashboardPage() {
         <PageHeader
           eyebrow="לוח הבקרה"
           title="האירועים שלי"
-          lede="מכל כרטיס נכנסים לניהול מלא, עורכים את ההזמנה, צופים בה, מעתיקים את הקישור או פותחים הודעת WhatsApp מוכנה לשליחה."
+          lede="בוחרים אירוע כדי לראות מי ענה, לערוך את ההזמנה או לשלוח אותה."
           actions={
             rows.length > 0 ? (
-              <Link href="/dashboard/events/new" className={buttonClass()}>
+              // The bar above carries the same button on a phone, pinned and in reach.
+              <Link
+                href="/dashboard/events/new"
+                className={buttonClass({ className: 'max-sm:hidden' })}
+              >
                 <Icon name="plus" strokeWidth={2.2} />
                 אירוע חדש
               </Link>
@@ -99,8 +111,9 @@ export default async function DashboardPage() {
           }
         />
 
-        {rows.length > 0 && (
-          <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {/* With a single event the card below already says all three of these. */}
+        {rows.length > 1 && (
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:grid-cols-3">
             <StatCard label="אירועים" value={rows.length} icon={<Icon name="calendar" />} />
             <StatCard
               label="מפורסמים"
@@ -113,7 +126,7 @@ export default async function DashboardPage() {
               icon={<Icon name="eye" />}
             />
             <StatCard
-              className="col-span-2 sm:col-span-1"
+              className="col-span-2 max-sm:order-first sm:col-span-1"
               label="האירוע הקרוב"
               value={next === undefined ? '—' : describeTimeUntilEvent(next.event_date)}
               hint={next === undefined ? 'אין אירועים עתידיים' : next.title}
@@ -136,14 +149,12 @@ export default async function DashboardPage() {
             }
           />
         ) : (
-          <ul className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {rows.map((event) => {
+          <ul className="mt-6 grid grid-cols-1 gap-4 sm:mt-8 lg:grid-cols-2">
+            {upcoming.map((event) => {
               const license = licenses.get(event.id);
               const plan = license?.plan ?? 'legacy';
               const status = license?.status ?? 'legacy';
               const needsActivation = status === 'trial' || status === 'pending_payment';
-              const days = daysUntilEvent(event.event_date);
-              const past = days !== null && days < 0;
 
               return (
                 <li key={event.id} className="min-w-0">
@@ -155,9 +166,7 @@ export default async function DashboardPage() {
                           <Badge tone={event.is_active ? 'success' : 'warning'} dot>
                             {event.is_active ? 'מפורסם' : 'טיוטה'}
                           </Badge>
-                          <Badge tone={licenseTone(status)}>
-                            {getPlanLabel(plan)} · {licenseStatusLabel(status)}
-                          </Badge>
+                          <Badge tone={licenseTone(status)}>{licenseLabel(plan, status)}</Badge>
                         </div>
                         <h2 className="text-primary mt-2 text-xl leading-snug font-bold">
                           <Link
@@ -190,7 +199,7 @@ export default async function DashboardPage() {
                       <div className="flex items-center gap-1.5">
                         <dt className="sr-only">מתי ביחס להיום</dt>
                         <Icon name="clock" className="text-accent-strong size-4" />
-                        <dd className={past ? undefined : 'text-primary font-semibold'}>
+                        <dd className="text-primary font-semibold">
                           {describeTimeUntilEvent(event.event_date)}
                         </dd>
                       </div>
@@ -240,6 +249,46 @@ export default async function DashboardPage() {
               );
             })}
           </ul>
+        )}
+
+        {past.length > 0 && (
+          <section aria-labelledby="past-events" className="mt-10">
+            <h2 id="past-events" className="text-primary text-xl font-bold">
+              אירועים שעברו
+            </h2>
+            <ul className="mt-4 grid grid-cols-1 gap-2 lg:grid-cols-2">
+              {past.map((event) => (
+                <li
+                  key={event.id}
+                  className="border-border bg-card/70 flex items-center justify-between gap-3 rounded-2xl border p-3 sm:px-5"
+                >
+                  <div className="min-w-0">
+                    <h3 className="text-primary leading-snug font-bold">
+                      <Link
+                        href={`/dashboard/events/${event.id}`}
+                        className="rounded-sm underline-offset-4 hover:underline"
+                      >
+                        {event.title}
+                      </Link>
+                    </h3>
+                    <p className="text-muted-foreground mt-0.5 text-sm">
+                      {formatEventDate(event.event_date)} · {event.venue_name}
+                    </p>
+                  </div>
+                  <Link
+                    href={`/dashboard/events/${event.id}`}
+                    className={buttonClass({
+                      variant: 'outline',
+                      size: 'sm',
+                      className: 'shrink-0',
+                    })}
+                  >
+                    פתיחה <span className="sr-only">של {event.title}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </Container>
     </main>

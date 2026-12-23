@@ -47,7 +47,9 @@ for (const locale of ['he', 'en'] as const) {
       expect(screen.getByRole('table')).toHaveAccessibleName(
         locale === 'he' ? 'איזה מסלול מתאים לאירוע שלכם?' : 'Which plan fits your event?',
       );
-      expect(screen.getAllByRole('row')).toHaveLength(5);
+      // One per plan. Not counted by row: on a phone each plan has a second line.
+      expect(screen.getAllByRole('rowheader')).toHaveLength(4);
+      expect(screen.getAllByRole('columnheader')).toHaveLength(4);
       expect(screen.getByRole('table')).toHaveTextContent('2,500');
       expect(
         screen.getByRole('link', {

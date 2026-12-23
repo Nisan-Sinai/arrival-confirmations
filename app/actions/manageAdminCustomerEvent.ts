@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { readEventLinks } from '@/app/_lib/eventLinks';
 import { assertPlatformOwner } from '@/app/_lib/platformAdmin';
 import type { EventFormState } from '@/app/actions/manageEvent';
 import { isEventType } from '@/config/eventTypes';
@@ -32,11 +33,6 @@ function positivePartySize(value: FormDataEntryValue | null): number | null {
   if (text === null) return 1;
   const parsed = Number(text);
   return Number.isInteger(parsed) && parsed > 0 && parsed <= 100 ? parsed : null;
-}
-
-function safeUrl(value: FormDataEntryValue | null): string | null {
-  const text = optional(value);
-  return text !== null && /^https:\/\//.test(text) ? text : null;
 }
 
 function eventIdFrom(formData: FormData): string | null {
@@ -122,9 +118,7 @@ function parseEventForm(formData: FormData): {
       description: optional(formData.get('description')),
       side_a_label: optional(formData.get('sideALabel')),
       side_b_label: optional(formData.get('sideBLabel')),
-      waze_url: safeUrl(formData.get('wazeUrl')),
-      google_maps_url: safeUrl(formData.get('googleMapsUrl')),
-      gift_url: safeUrl(formData.get('giftUrl')),
+      ...readEventLinks(formData, errors),
       expected_guests: optionalCount(formData.get('expectedGuests')),
       is_active: formData.get('isActive') === 'on',
     },
@@ -252,9 +246,12 @@ export async function adminSaveGuestAction(formData: FormData): Promise<void> {
   const phone = optional(formData.get('phone'));
   const partySize = positivePartySize(formData.get('partySize'));
 
-  if (eventId === null || fullName === null || phone === null || partySize === null) {
-    if (eventId === null) throw new Error('Invalid admin guest request');
-    redirect(adminEventPath(eventId, { error: 'guest-fields' }));
+  if (eventId === null) throw new Error('Invalid admin guest request');
+  // See `saveGuestAction`: a refused edit comes back with its own row open.
+  const refused = (error: string) =>
+    adminEventPath(eventId, guestId === null ? { error } : { error, guest: guestId });
+  if (fullName === null || phone === null || partySize === null) {
+    redirect(refused('guest-fields'));
   }
 
   await requireExistingEvent(eventId);
@@ -264,7 +261,7 @@ export async function adminSaveGuestAction(formData: FormData): Promise<void> {
     normalized = normalizeIsraeliPhone(phone);
   } catch (error) {
     if (error instanceof PhoneNormalizationError) {
-      redirect(adminEventPath(eventId, { error: 'guest-phone' }));
+      redirect(refused('guest-phone'));
     }
     throw error;
   }
@@ -278,7 +275,7 @@ export async function adminSaveGuestAction(formData: FormData): Promise<void> {
   if (guestId !== null) duplicateQuery = duplicateQuery.neq('id', guestId);
   const { data: duplicate } = await duplicateQuery.maybeSingle();
   if (guestId !== null && duplicate !== null) {
-    redirect(adminEventPath(eventId, { error: 'guest-duplicate' }));
+    redirect(refused('guest-duplicate'));
   }
   const effectiveGuestId = guestId ?? duplicate?.id ?? null;
 
@@ -314,7 +311,7 @@ export async function adminSaveGuestAction(formData: FormData): Promise<void> {
       })
       .select('id')
       .single();
-    if (error || data === null) redirect(adminEventPath(eventId, { error: 'guest-save' }));
+    if (error || data === null) redirect(refused('guest-save'));
     savedGuestId = data.id;
   } else {
     const { data, error } = await privileged
@@ -324,7 +321,7 @@ export async function adminSaveGuestAction(formData: FormData): Promise<void> {
       .eq('id', effectiveGuestId)
       .select('id');
     if (error || data === null || data.length === 0) {
-      redirect(adminEventPath(eventId, { error: 'guest-save' }));
+      redirect(refused('guest-save'));
     }
   }
 

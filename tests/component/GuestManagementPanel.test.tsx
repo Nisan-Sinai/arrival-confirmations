@@ -2,6 +2,10 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/app/actions/adminGuestFileImport', () => ({
+  adminImportGuestFileAction: vi.fn(),
+}));
+
 vi.mock('@/app/actions/adminGuestImports', () => ({
   adminImportPhoneContactsAction: vi.fn(),
 }));
@@ -79,6 +83,25 @@ describe('GuestManagementPanel', () => {
     expect(screen.getByText('שרה כהן')).toBeInTheDocument();
   });
 
+  it('folds the optional fields of a new guest on a phone, and only of a new one', async () => {
+    const user = userEvent.setup();
+    render(<GuestManagementPanel mode="owner" eventId="e1" guests={guests} />);
+    const table = screen.getByLabelText('שולחן').closest('.max-sm\\:hidden');
+    expect(table).not.toBeNull();
+
+    const toggle = screen.getByRole('button', { name: 'אימייל, שולחן, מושב והערות' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(table).not.toHaveClass('max-sm:hidden');
+
+    // A saved table number must never look as though it had been lost.
+    await user.click(screen.getByText('ישראל ישראלי'));
+    const saved = screen.getByDisplayValue('משפחה');
+    expect(saved.closest('.max-sm\\:hidden')).toBeNull();
+  });
+
   it('mounts a row edit form only once the row is opened', async () => {
     const user = userEvent.setup();
     render(<GuestManagementPanel mode="owner" eventId="e1" guests={guests} />);
@@ -93,12 +116,83 @@ describe('GuestManagementPanel', () => {
     expect(screen.getByRole('button', { name: 'שמירת שינויים' })).toBeInTheDocument();
   });
 
-  it('explains the fallback before the user tries an unsupported contact picker', async () => {
-    render(<GuestManagementPanel mode="owner" eventId="e1" guests={guests} />);
+  it('offers the address book only where the browser can open one', () => {
+    const { unmount } = render(<GuestManagementPanel mode="owner" eventId="e1" guests={guests} />);
 
-    expect(await screen.findByText(/הבחירה הישירה אינה זמינה בדפדפן הזה/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'בחירת אנשי קשר מהטלפון' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'בחירה מאנשי הקשר בטלפון' })).toBeNull();
+    expect(screen.getByText(/בטלפון אנדרואיד, בדפדפן Chrome/)).toBeInTheDocument();
     expect(screen.getByLabelText('הדבקת רשימה')).toBeInTheDocument();
+    unmount();
+
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { contacts: {} }));
+    render(<GuestManagementPanel mode="owner" eventId="e1" guests={guests} />);
+    expect(screen.getByRole('button', { name: 'בחירה מאנשי הקשר בטלפון' })).toBeEnabled();
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps both forms closed above a list, and open while there is none', () => {
+    const forms = () =>
+      [...document.querySelectorAll<HTMLDetailsElement>('[data-section-disclosure]')].map(
+        (details) => details.open,
+      );
+
+    const { unmount } = render(<GuestManagementPanel mode="owner" eventId="e1" guests={guests} />);
+    expect(forms()).toEqual([false, false]);
+    unmount();
+
+    render(<GuestManagementPanel mode="owner" eventId="e1" guests={[]} />);
+    expect(forms()).toEqual([true, true]);
+  });
+
+  it('comes back to the guest whose edit was refused, not to the form for a new one', () => {
+    render(
+      <GuestManagementPanel
+        mode="owner"
+        eventId="e1"
+        guests={guests}
+        error="guest-duplicate"
+        refusedGuestId="g2"
+      />,
+    );
+
+    expect(screen.getByDisplayValue('שרה כהן')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('ישראל ישראלי')).toBeNull();
+    expect(
+      document.querySelector<HTMLDetailsElement>('#manual-add [data-section-disclosure]')?.open,
+    ).toBe(false);
+  });
+
+  it('refuses a wrong number before it is sent, so nothing typed is lost', async () => {
+    const user = userEvent.setup();
+    render(<GuestManagementPanel mode="owner" eventId="e1" guests={[]} />);
+    const phone = screen.getByLabelText<HTMLInputElement>(/^טלפון/);
+
+    await user.type(phone, '123');
+    expect(phone.validationMessage).toBe('מספר הטלפון אינו תקין.');
+
+    await user.clear(phone);
+    await user.type(phone, '052-7654321');
+    expect(phone).toBeValid();
+  });
+
+  it('comes back to the form that was just used', () => {
+    const open = (id: string) =>
+      document.querySelector<HTMLDetailsElement>(`#${id} [data-section-disclosure]`)?.open;
+
+    const { unmount } = render(
+      <GuestManagementPanel mode="owner" eventId="e1" guests={guests} saved="guest-added" />,
+    );
+    expect([open('manual-add'), open('phone-import')]).toEqual([true, false]);
+    unmount();
+
+    const refused = render(
+      <GuestManagementPanel mode="owner" eventId="e1" guests={guests} error="guest-save" />,
+    );
+    expect([open('manual-add'), open('phone-import')]).toEqual([true, false]);
+    refused.unmount();
+
+    render(<GuestManagementPanel mode="owner" eventId="e1" guests={guests} error="file-format" />);
+    expect([open('manual-add'), open('phone-import')]).toEqual([false, true]);
   });
 
   it('offers a guarded reset-all action only when guests exist', async () => {
@@ -136,7 +230,7 @@ describe('GuestManagementPanel', () => {
       'href',
       '#manual-add',
     );
-    expect(screen.getByRole('link', { name: 'ייבוא מהטלפון' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'ייבוא רשימה' })).toHaveAttribute(
       'href',
       '#phone-import',
     );

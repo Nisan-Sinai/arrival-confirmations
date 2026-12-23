@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
+import { readEventLinks } from '@/app/_lib/eventLinks';
 import { isEventType } from '@/config/eventTypes';
 import { createUserClient } from '@/lib/server/supabase';
 import { generateRawToken } from '@/lib/server/tokens';
@@ -54,14 +55,6 @@ function optionalCount(value: FormDataEntryValue | null): number | null {
   return Number.isInteger(parsed) && parsed > 0 && parsed <= 5000 ? parsed : null;
 }
 
-/** A URL we are willing to put behind a button a guest will tap. */
-function safeUrl(value: FormDataEntryValue | null): string | null {
-  const text = optional(value);
-  // Only https. A javascript: or data: URL here would be an XSS delivered by the
-  // host's own invitation, and the database CHECK enforces the same rule.
-  return text !== null && /^https:\/\//.test(text) ? text : null;
-}
-
 interface ParsedEvent {
   // The generated row type rather than a loose record, so a column renamed in a
   // migration fails here at compile time instead of at runtime.
@@ -105,9 +98,7 @@ function parseEventForm(formData: FormData): ParsedEvent {
       description: optional(formData.get('description')),
       side_a_label: optional(formData.get('sideALabel')),
       side_b_label: optional(formData.get('sideBLabel')),
-      waze_url: safeUrl(formData.get('wazeUrl')),
-      google_maps_url: safeUrl(formData.get('googleMapsUrl')),
-      gift_url: safeUrl(formData.get('giftUrl')),
+      ...readEventLinks(formData, errors),
       expected_guests: optionalCount(formData.get('expectedGuests')),
       is_active: formData.get('isActive') === 'on',
     },
