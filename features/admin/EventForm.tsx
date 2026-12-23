@@ -144,7 +144,14 @@ export function EventForm({ action, submitLabel, defaults = {} }: EventFormProps
     submitted?.is_active ?? (defaults.is_active === undefined ? true : defaults.is_active);
 
   return (
-    <form ref={form} action={formAction} className="space-y-8" noValidate>
+    <form
+      ref={form}
+      action={formAction}
+      // The margin keeps a field reached with Tab clear of the submit bar, which is stuck to
+      // the bottom of the screen and would otherwise cover it.
+      className="space-y-8 [&_:is(input,select,textarea)]:scroll-mb-36"
+      noValidate
+    >
       {defaults.id !== undefined && <input type="hidden" name="eventId" value={defaults.id} />}
 
       <Group title="האירוע" icon="sparkles" hint="סוג האירוע קובע את הנוסח שהאורחים יראו">
@@ -319,9 +326,9 @@ export function EventForm({ action, submitLabel, defaults = {} }: EventFormProps
       )}
 
       <div className="border-border bg-card/95 sticky bottom-0 -mx-6 -mb-6 border-t px-6 py-4 backdrop-blur sm:-mx-9 sm:-mb-9 sm:px-9">
-        {/* On a phone the bar is stuck to the bottom of the screen, where the accessibility
-            and assistant buttons already are. The button stays between the two. */}
-        <div className="max-sm:px-9">
+        {/* The bar is stuck to the bottom of the screen, where the accessibility and assistant
+            buttons already are. The button stays between the two at every width. */}
+        <div className="mx-auto max-w-sm max-sm:px-9">
           <Button type="submit" size="lg" block loading={isPending}>
             {isPending ? 'שומר…' : submitLabel}
           </Button>

@@ -15,7 +15,11 @@ export function useFocusInvalid(state: { readonly status: string }) {
 
   useEffect(() => {
     if (state.status !== 'error') return;
-    form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    const field = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    // Centred by hand: the browser scrolls a focused field only just into view, which on a
+    // form with a bar stuck to the bottom of the screen means behind that bar.
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView?.({ block: 'center' });
   }, [state]);
 
   return form;
