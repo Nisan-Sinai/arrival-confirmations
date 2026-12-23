@@ -15,9 +15,15 @@ import { ResponseRateTile } from '@/features/admin/ResponseRateTile';
 import { RsvpList } from '@/features/admin/RsvpList';
 import { ShareInvitation } from '@/features/admin/ShareInvitation';
 import { describeTimeUntilEvent, formatEventDate, formatEventWeekday } from '@/lib/eventDate';
+import { fetchAllRows } from '@/lib/server/allRows';
 import { resolveRequestOrigin } from '@/lib/server/origin';
 import { createUserClient } from '@/lib/server/supabase';
-import { computeReplyTrend, computeResponseRate, computeRsvpStats } from '@/services/rsvpStats';
+import {
+  computeReplyTrend,
+  computeResponseRate,
+  computeRsvpStats,
+  linkRepliesToGuests,
+} from '@/services/rsvpStats';
 
 /**
  * One event's RSVP list (§8).
@@ -85,20 +91,34 @@ export default async function EventRsvpsPage({ params }: { params: Promise<{ id:
     .maybeSingle();
   if (event === null) notFound();
 
-  const [{ data: rsvps }, { data: guests }] = await Promise.all([
-    supabase
-      .from('rsvps')
-      .select('*')
-      .eq('event_id', id)
-      .order('submitted_at', { ascending: false }),
-    supabase.from('guests').select('id, is_active, token_revoked_at').eq('event_id', id),
+  const [rows, guests] = await Promise.all([
+    fetchAllRows('replies', (from, to) =>
+      supabase
+        .from('rsvps')
+        .select('*')
+        .eq('event_id', id)
+        .order('submitted_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    ),
+    fetchAllRows('guests', (from, to) =>
+      supabase
+        .from('guests')
+        .select('id, phone_normalized, is_active, token_revoked_at')
+        .eq('event_id', id)
+        .order('id')
+        .range(from, to),
+    ),
   ]);
 
-  const rows = rsvps ?? [];
   const stats = computeRsvpStats(rows);
   // The host's own figure is the denominator when there are no per-guest rows, which
   // in this product is always — the tile read "not available" on every event until now.
-  const rate = computeResponseRate(guests ?? [], rows, event.expected_guests);
+  const rate = computeResponseRate(
+    guests,
+    linkRepliesToGuests(rows, guests),
+    event.expected_guests,
+  );
   const preset = getEventTypePreset(event.event_type);
   const trend = computeReplyTrend(rows);
 
