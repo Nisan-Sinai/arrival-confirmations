@@ -620,7 +620,7 @@ export function GuestManagementPanel({
                         // and seating details can wrap, so an estimated height moves the
                         // WhatsApp target while a long anchor jump is still scrolling.
                         className={cn(
-                          'group/guest border-border relative rounded-2xl border transition-colors duration-(--duration-fast)',
+                          'border-border relative rounded-2xl border transition-colors duration-(--duration-fast)',
                           arrived ? 'border-success/30 bg-success-soft/30' : 'bg-card',
                         )}
                       >
@@ -639,7 +639,13 @@ export function GuestManagementPanel({
                         {mode === 'owner' && (
                           <form
                             action={toggleGuestCheckInAction}
-                            className="absolute end-12 top-1/2 z-10 shrink-0 -translate-y-1/2 group-has-[[open]]/guest:top-9 sm:end-24"
+                            // Follows the open row through state and not a `:has([open])`
+                            // on every row, which the browser re-checks down a list of
+                            // eight hundred whenever anything on the page opens.
+                            className={cn(
+                              'absolute end-12 z-10 shrink-0 -translate-y-1/2 sm:end-24',
+                              openGuestIds.has(guest.id) ? 'top-9' : 'top-1/2',
+                            )}
                           >
                             <input type="hidden" name="eventId" value={eventId} />
                             <input type="hidden" name="guestId" value={guest.id} />
@@ -653,13 +659,16 @@ export function GuestManagementPanel({
                               variant={arrived ? 'primary' : 'outline'}
                               size="sm"
                               aria-pressed={arrived}
+                              aria-label={arrived ? 'הגיע' : 'סימון הגעה'}
                               title={arrived ? 'הגיע' : 'סימון הגעה'}
                               className="gap-1.5 max-sm:w-10 max-sm:px-0"
                             >
                               <Icon name="check" strokeWidth={2.2} />
-                              {/* Read out on every screen, printed where there is room for
-                                  it: beside the words a phone cut the name to five letters. */}
-                              <span className="max-sm:sr-only">
+                              {/* Named on every screen, printed where there is room for it:
+                                  beside the words a phone cut the name to five letters. The
+                                  name is an attribute because hidden text is a painted layer
+                                  of its own, once for each guest. */}
+                              <span className="max-sm:hidden">
                                 {arrived ? 'הגיע' : 'סימון הגעה'}
                               </span>
                             </Button>
