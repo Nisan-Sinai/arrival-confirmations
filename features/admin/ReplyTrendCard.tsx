@@ -168,7 +168,7 @@ export function ReplyTrendCard({ trend }: { trend: ReplyTrend }) {
                     >
                       <span
                         className={cn(
-                          'relative w-full max-w-6 rounded-t-[4px] transition-colors duration-[--duration-fast] [print-color-adjust:exact]',
+                          'relative w-full max-w-6 rounded-t-[4px] transition-colors duration-(--duration-fast) [print-color-adjust:exact]',
                           index === active ? 'bg-primary' : 'bg-primary/70 group-hover:bg-primary',
                         )}
                         style={{

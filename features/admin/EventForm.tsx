@@ -78,7 +78,9 @@ function Group({
   children: React.ReactNode;
 }) {
   return (
-    <fieldset className="border-border border-t pt-7 first:border-t-0 first:pt-0">
+    // `first-of-type`, not `first`: React puts the action's hidden inputs at the top of the
+    // form, so no fieldset is ever its first child and the card opened with a stray line.
+    <fieldset className="border-border border-t pt-7 first-of-type:border-t-0 first-of-type:pt-0">
       <legend className="sr-only">{title}</legend>
       <div aria-hidden="true" className="mb-5 flex items-center gap-3">
         <span className="bg-accent-soft/70 text-accent-strong flex size-9 shrink-0 items-center justify-center rounded-full">
@@ -310,7 +312,9 @@ export function EventForm({ action, submitLabel, defaults = {} }: EventFormProps
       )}
 
       <div className="border-border bg-card/95 sticky bottom-0 -mx-6 -mb-6 border-t px-6 py-4 backdrop-blur sm:-mx-9 sm:-mb-9 sm:px-9">
-        <Button type="submit" size="lg" block loading={isPending}>
+        {/* On a phone the bar is stuck to the bottom of the screen, where the accessibility
+            and assistant buttons already are. The button stays between the two. */}
+        <Button type="submit" size="lg" loading={isPending} className="flex max-sm:mx-9 sm:w-full">
           {isPending ? 'שומר…' : submitLabel}
         </Button>
       </div>

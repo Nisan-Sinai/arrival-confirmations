@@ -40,7 +40,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
   const { footer, site } = dictionary;
 
   const linkClass =
-    'text-muted-foreground hover:text-primary inline-flex min-h-8 items-center rounded-sm text-sm transition-colors duration-[--duration-fast]';
+    'text-muted-foreground hover:text-primary inline-flex min-h-8 items-center rounded-sm text-sm transition-colors duration-(--duration-fast)';
 
   return (
     <>

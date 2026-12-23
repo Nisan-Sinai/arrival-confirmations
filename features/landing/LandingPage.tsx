@@ -379,13 +379,13 @@ export function LandingPage({ locale }: { locale: Locale }) {
                   {faq.items.map((item) => (
                     <details
                       key={item.question}
-                      className="faq-item reveal border-border bg-card shadow-paper open:border-accent-strong/40 open:shadow-raised rounded-2xl border px-5 transition-[border-color,box-shadow] duration-[--duration-fast] sm:px-6"
+                      className="faq-item reveal border-border bg-card shadow-paper open:border-accent-strong/40 open:shadow-raised rounded-2xl border px-5 transition-[border-color,box-shadow] duration-(--duration-fast) sm:px-6"
                     >
                       <summary className="text-primary flex cursor-pointer items-center justify-between gap-4 rounded-lg py-4 text-base font-semibold sm:py-5 sm:text-lg">
                         {item.question}
                         <span
                           aria-hidden="true"
-                          className="faq-chevron border-border text-accent-strong flex size-8 shrink-0 items-center justify-center rounded-full border transition-transform duration-[--duration-base] ease-[--ease-out]"
+                          className="faq-chevron border-border text-accent-strong flex size-8 shrink-0 items-center justify-center rounded-full border transition-transform duration-(--duration-base) ease-(--ease-out)"
                         >
                           <Icon name="chevron-down" strokeWidth={2} className="size-4" />
                         </span>

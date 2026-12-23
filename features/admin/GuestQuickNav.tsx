@@ -46,8 +46,8 @@ export function GuestQuickNav({
       onClick={jumpToDistantSection}
       className={cn(
         'text-primary hover:bg-card inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold whitespace-nowrap sm:h-9 sm:px-3.5 sm:text-sm',
-        'transition-[background-color,color] duration-[--duration-fast]',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-ring]',
+        'transition-[background-color,color] duration-(--duration-fast)',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-ring)',
       )}
     >
       <Icon name={icon} className="size-4" />

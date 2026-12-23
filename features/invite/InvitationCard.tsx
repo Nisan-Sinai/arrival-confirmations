@@ -76,12 +76,17 @@ function Flourish({ className = '' }: { className?: string }) {
   );
 }
 
-/** One of the three medallions: an icon in a gold ring above its facts. */
+/**
+ * One of the three medallions: an icon in a gold ring above its facts.
+ *
+ * On a phone the ring sits beside the facts instead. Stacked and centred, the three of
+ * them took more than half a screen to say a date, an hour and a place.
+ */
 function Medallion({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="flex flex-1 flex-col items-center gap-2 px-2 text-center">
+    <div className="flex flex-1 items-center gap-4 px-2 text-start max-sm:py-4 sm:flex-col sm:gap-2 sm:text-center">
       <span
-        className="border-accent/60 text-primary flex size-11 items-center justify-center rounded-full border"
+        className="border-accent/60 text-primary flex size-11 shrink-0 items-center justify-center rounded-full border"
         aria-hidden="true"
       >
         {icon}
@@ -204,7 +209,7 @@ export function InvitationCard({
 
             {/* The three practical facts, side by side as on the print. On a narrow
               phone they stack rather than shrink past legibility (§9, 200% zoom). */}
-            <div className="flex flex-col items-stretch gap-8 sm:flex-row sm:gap-4">
+            <div className="max-sm:divide-accent/30 mx-auto flex w-full flex-col items-stretch max-sm:max-w-72 max-sm:divide-y sm:flex-row sm:gap-4">
               <Medallion
                 icon={
                   <svg {...iconProps}>
@@ -337,7 +342,7 @@ export function InvitationCard({
                 that is filled rather than outlined. */}
             {showRsvpAction && (
               <div className="mt-9 flex justify-center">
-                <a href="#rsvp" className={buttonClass({ size: 'lg' })}>
+                <a href="#rsvp" data-rsvp-cta className={buttonClass({ size: 'lg' })}>
                   {UI_MESSAGES.rsvp.submit}
                   <svg
                     aria-hidden="true"

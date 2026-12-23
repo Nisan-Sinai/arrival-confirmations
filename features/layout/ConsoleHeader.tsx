@@ -59,8 +59,8 @@ function Tab({
       aria-current={active ? 'page' : undefined}
       className={cn(
         'inline-flex h-9 min-w-0 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap sm:px-3.5 sm:text-sm',
-        'transition-[background-color,color,box-shadow] duration-[--duration-fast] ease-[--ease-out]',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-ring]',
+        'transition-[background-color,color,box-shadow] duration-(--duration-fast) ease-(--ease-out)',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-ring)',
         active
           ? 'bg-card text-primary shadow-paper'
           : 'text-muted-foreground hover:text-primary hover:bg-card/60',

@@ -73,7 +73,7 @@ export function ResponseRateTile({
             aria-describedby={state.status === 'error' ? `${fieldId}-error` : undefined}
             // 16px minimum: iOS zooms the viewport on a smaller focused input and
             // never zooms back out.
-            className="border-input bg-card focus-visible:border-primary w-full rounded-lg border px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[--color-ring]"
+            className="border-input bg-card focus-visible:border-primary w-full rounded-lg border px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--color-ring)"
           />
           {state.status === 'error' && (
             <p id={`${fieldId}-error`} role="alert" className="text-destructive text-xs">
@@ -108,7 +108,7 @@ export function ResponseRateTile({
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="text-accent-strong -my-2 inline-flex items-center gap-1 rounded-sm py-2 text-xs underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-ring]"
+            className="text-accent-strong -my-2 inline-flex items-center gap-1 rounded-sm py-2 text-xs underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-ring)"
           >
             <Icon name="edit" className="size-3" />
             {percentage === null ? 'הזינו כמה הזמנות שלחתם' : `מתוך ${invited} הזמנות · שינוי`}

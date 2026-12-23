@@ -210,7 +210,7 @@ export function GuidePage({ locale, path = '/guide' }: { locale: Locale; path?: 
                     <li key={section.title}>
                       <a
                         href={`#${sectionId(index)}`}
-                        className="text-muted-foreground hover:text-primary hover:bg-secondary/50 flex min-h-11 items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm leading-snug transition-colors duration-[--duration-fast]"
+                        className="text-muted-foreground hover:text-primary hover:bg-secondary/50 flex min-h-11 items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm leading-snug transition-colors duration-(--duration-fast)"
                       >
                         <span
                           aria-hidden="true"
@@ -264,7 +264,7 @@ export function GuidePage({ locale, path = '/guide' }: { locale: Locale; path?: 
                     <li key={item.path}>
                       <Link
                         href={localePath(locale, item.path)}
-                        className="border-border bg-card/60 text-primary hover:border-accent-strong/40 hover:bg-card flex h-full min-h-14 items-center gap-3 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors duration-[--duration-fast]"
+                        className="border-border bg-card/60 text-primary hover:border-accent-strong/40 hover:bg-card flex h-full min-h-14 items-center gap-3 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors duration-(--duration-fast)"
                       >
                         <Icon name={item.icon} className="text-accent-strong size-5" />
                         {item.label}
@@ -274,7 +274,7 @@ export function GuidePage({ locale, path = '/guide' }: { locale: Locale; path?: 
                   <li>
                     <a
                       href={PUBLISHER_URL}
-                      className="border-border bg-card/60 text-primary hover:border-accent-strong/40 hover:bg-card flex h-full min-h-14 items-center gap-3 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors duration-[--duration-fast]"
+                      className="border-border bg-card/60 text-primary hover:border-accent-strong/40 hover:bg-card flex h-full min-h-14 items-center gap-3 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors duration-(--duration-fast)"
                     >
                       <Icon name="globe" className="text-accent-strong size-5" />
                       {footer.builderName}
@@ -328,7 +328,7 @@ export function GuideLinks({ locale, currentPath }: { locale: Locale; currentPat
           <li key={path}>
             <Link
               href={localePath(locale, path)}
-              className="group border-border bg-card shadow-paper text-primary hover:border-accent-strong/40 hover:shadow-raised flex h-full min-h-16 items-center gap-3 rounded-2xl border px-4 py-3 font-semibold transition-[border-color,box-shadow] duration-[--duration-fast]"
+              className="group border-border bg-card shadow-paper text-primary hover:border-accent-strong/40 hover:shadow-raised flex h-full min-h-16 items-center gap-3 rounded-2xl border px-4 py-3 font-semibold transition-[border-color,box-shadow] duration-(--duration-fast)"
             >
               <span
                 aria-hidden="true"
@@ -341,7 +341,7 @@ export function GuideLinks({ locale, currentPath }: { locale: Locale; currentPat
               </span>
               <Icon
                 name="arrow-forward"
-                className="text-accent-strong size-4 opacity-60 transition-opacity duration-[--duration-fast] group-hover:opacity-100"
+                className="text-accent-strong size-4 opacity-60 transition-opacity duration-(--duration-fast) group-hover:opacity-100"
               />
             </Link>
           </li>

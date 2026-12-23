@@ -206,7 +206,7 @@ function Tile({
        */
       className={cn(
         'reveal border-border bg-card shadow-paper flex flex-col overflow-clip rounded-3xl border',
-        'transition-[box-shadow,translate] duration-[--duration-base] ease-[--ease-out]',
+        'transition-[box-shadow,translate] duration-(--duration-base) ease-(--ease-out)',
         'hover:shadow-raised hover:-translate-y-1',
         className,
       )}
@@ -496,6 +496,15 @@ function HebrewArt({ art }: { art: BentoCopy['art'] }) {
   );
 }
 
+/**
+ * The drawings a phone leaves out.
+ *
+ * In one column seven drawings are seven near-identical banners, and the section alone was
+ * four screens of scrolling. The first two (the invitation, and what the host sees) are the
+ * ones that explain the product; the rest keep their heading, their text and their plan.
+ */
+const WIDE_ONLY = 'max-sm:hidden';
+
 export function FeatureBento({ locale }: { locale: Locale }) {
   const { benefits } = getDictionary(locale).landing;
   const copy = COPY[locale];
@@ -533,17 +542,22 @@ export function FeatureBento({ locale }: { locale: Locale }) {
             <DashboardArt art={copy.art} />
           </Tile>
 
-          <Tile icon="users" {...copy.personal} className="lg:col-span-2">
+          <Tile icon="users" {...copy.personal} className="lg:col-span-2" artClassName={WIDE_ONLY}>
             <PersonalLinksArt art={copy.art} />
           </Tile>
-          <Tile icon="qr" {...copy.qr} className="lg:col-span-2">
+          <Tile icon="qr" {...copy.qr} className="lg:col-span-2" artClassName={WIDE_ONLY}>
             <QrArt locale={locale} caption={copy.art.scan} />
           </Tile>
-          <Tile icon="table" {...copy.seating} className="lg:col-span-2">
+          <Tile icon="table" {...copy.seating} className="lg:col-span-2" artClassName={WIDE_ONLY}>
             <SeatingArt label={copy.art.table} />
           </Tile>
 
-          <Tile icon="file-spreadsheet" {...copy.lists} className="lg:col-span-3">
+          <Tile
+            icon="file-spreadsheet"
+            {...copy.lists}
+            className="lg:col-span-3"
+            artClassName={WIDE_ONLY}
+          >
             <ListsArt art={copy.art} />
           </Tile>
           <Tile
@@ -552,6 +566,7 @@ export function FeatureBento({ locale }: { locale: Locale }) {
             body={hebrew.body}
             plan={copy.everyPlan}
             className="lg:col-span-3"
+            artClassName={WIDE_ONLY}
           >
             <HebrewArt art={copy.art} />
           </Tile>

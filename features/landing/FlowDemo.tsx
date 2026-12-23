@@ -35,7 +35,7 @@ export function FlowDemo({
           aria-haspopup="dialog"
           className="focus-visible:outline-accent group absolute inset-0 flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2"
         >
-          <span className="border-accent/60 bg-primary/80 flex size-14 items-center justify-center rounded-full border backdrop-blur-sm transition-transform duration-[--duration-fast] ease-[--ease-out] group-hover:scale-105">
+          <span className="border-accent/60 bg-primary/80 flex size-14 items-center justify-center rounded-full border backdrop-blur-sm transition-transform duration-(--duration-fast) ease-(--ease-out) group-hover:scale-105">
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"

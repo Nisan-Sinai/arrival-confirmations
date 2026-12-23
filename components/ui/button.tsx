@@ -23,8 +23,8 @@ import { cn } from '@/lib/utils';
 const buttonVariants = cva(
   cn(
     'inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap',
-    'transition-[background-color,border-color,color,box-shadow,translate] duration-[--duration-fast] ease-[--ease-out]',
-    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-ring]',
+    'transition-[background-color,border-color,color,box-shadow,translate] duration-(--duration-fast) ease-(--ease-out)',
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-ring)',
     'disabled:pointer-events-none disabled:opacity-55',
     'active:translate-y-px',
     '[&_svg]:pointer-events-none [&_svg]:size-[1.125em] [&_svg]:shrink-0',

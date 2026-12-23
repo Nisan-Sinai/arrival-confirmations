@@ -9,6 +9,7 @@ import { Alert, Badge } from '@/components/ui/feedback';
 import { IconButton } from '@/components/ui/icon-button';
 import { Icon } from '@/components/ui/icons';
 import { formatIsraeliPhoneForDisplay } from '@/lib/phone';
+import { cn } from '@/lib/utils';
 
 /**
  * One reply, and the controls to correct it (§8).
@@ -50,7 +51,13 @@ export interface RsvpRowData {
   readonly notes: string | null;
 }
 
-/** A datum plus its label, so the mobile stack is readable without a header row. */
+/**
+ * A datum plus its label, for whoever hears the row rather than sees it.
+ *
+ * The label used to be printed above every value on a phone, which made one reply 340px
+ * tall and a three-hundred-guest wedding a hundred screens long. A name, a phone number
+ * and a coloured status say what they are without a caption.
+ */
 function Cell({
   label,
   children,
@@ -62,10 +69,8 @@ function Cell({
 }) {
   return (
     <div className={className}>
-      {/* Visible while the row is stacked, hidden once the columns line up under the
-          header at lg — where repeating it in every row would be noise. */}
-      <span className="text-muted-foreground block text-xs lg:sr-only print:sr-only">{label}</span>
-      <span className="mt-0.5 block lg:mt-0 print:mt-0">{children}</span>
+      <span className="sr-only">{label}: </span>
+      {children}
     </div>
   );
 }
@@ -77,23 +82,27 @@ export function RsvpRow({ rsvp, eventId }: { rsvp: RsvpRowData; eventId: string 
   const editorId = useId();
 
   const total = rsvp.adults_count + rsvp.children_count + rsvp.babies_count;
+  const hasDetails = rsvp.dietary_requirements !== null || rsvp.notes !== null;
 
   return (
-    <li className="lg:hover:bg-secondary/25 p-4 transition-colors lg:px-4 lg:py-3 print:break-inside-avoid print:px-2 print:py-2">
+    <li className="lg:hover:bg-secondary/25 px-4 py-3 transition-colors lg:px-4 lg:py-3 print:break-inside-avoid print:px-2 print:py-2">
       {/*
         On paper the row is always the aligned form, whatever the screen was showing: a
         printed page is narrower than the `lg` breakpoint, so without the `print:` columns
         a three-hundred-reply list came out as three hundred stacked cards.
+
+        On a phone it is two lines: who and what they answered, then how to reach them and
+        how many. Notes take a third line only when there are any.
       */}
-      <div className="grid gap-3 lg:grid-cols-[1.4fr_1.1fr_0.8fr_0.9fr_1.5fr_auto] lg:items-center lg:gap-4 print:grid-cols-[1.4fr_1.1fr_0.8fr_0.7fr_1.6fr] print:items-center print:gap-3">
-        <Cell label="שם">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1 lg:grid-cols-[1.4fr_1.1fr_0.8fr_0.9fr_1.5fr_auto] lg:gap-4 print:grid-cols-[1.4fr_1.1fr_0.8fr_0.7fr_1.6fr] print:gap-3">
+        <Cell label="שם" className="min-w-0 break-words">
           <span className="text-foreground font-semibold">{rsvp.full_name}</span>
         </Cell>
 
-        <Cell label="טלפון">
+        <Cell label="טלפון" className="max-lg:not-print:row-start-2">
           <a
             href={`tel:${rsvp.phone_normalized.replace(/[^\d+]/g, '')}`}
-            className="text-primary inline-flex items-center gap-1.5 rounded-sm underline-offset-4 hover:underline"
+            className="text-primary inline-flex min-h-8 items-center gap-1.5 rounded-sm underline-offset-4 hover:underline"
             dir="ltr"
           >
             <Icon name="phone" className="text-muted-foreground size-3.5" />
@@ -101,17 +110,21 @@ export function RsvpRow({ rsvp, eventId }: { rsvp: RsvpRowData; eventId: string 
           </a>
         </Cell>
 
-        <Cell label="סטטוס">
+        <Cell label="סטטוס" className="max-lg:not-print:col-start-2 max-lg:not-print:row-start-1">
           <Badge tone={STATUS_TONES[rsvp.attendance_status]} dot>
             {STATUS_LABELS[rsvp.attendance_status]}
           </Badge>
         </Cell>
 
-        <Cell label="כמות">
+        <Cell label="כמות" className="max-lg:not-print:col-start-2 max-lg:not-print:row-start-2">
           {rsvp.attendance_status === 'not_attending' ? (
-            <span className="text-muted-foreground">—</span>
+            <span className="text-muted-foreground max-lg:not-print:hidden">—</span>
           ) : (
             <span className="tabular-nums">
+              <Icon
+                name="users"
+                className="text-muted-foreground me-1 inline size-3.5 lg:hidden print:hidden"
+              />
               <span className="font-semibold">{total}</span>
               <span className="text-muted-foreground text-xs">
                 {' '}
@@ -121,19 +134,31 @@ export function RsvpRow({ rsvp, eventId }: { rsvp: RsvpRowData; eventId: string 
           )}
         </Cell>
 
-        <Cell label="תזונה והערות" className="min-w-0">
+        <Cell
+          label="תזונה והערות"
+          className={cn(
+            'min-w-0 max-lg:not-print:col-span-full max-lg:not-print:row-start-3',
+            !hasDetails && 'max-lg:not-print:hidden',
+          )}
+        >
           <span className="text-muted-foreground block text-sm break-words">
-            {rsvp.dietary_requirements ?? '—'}
-            {rsvp.notes !== null && (
-              <>
-                <br />
-                {rsvp.notes}
-              </>
-            )}
+            {hasDetails ? null : '—'}
+            {rsvp.dietary_requirements}
+            {rsvp.dietary_requirements !== null && rsvp.notes !== null && <br />}
+            {rsvp.notes}
           </span>
         </Cell>
 
-        <div className="flex items-center justify-end gap-1 print:hidden">
+        {/* Beside both lines on a phone. Asking "delete?" needs more room than two icons,
+            so the question moves to a line of its own rather than squeezing the name. */}
+        <div
+          className={cn(
+            'flex items-center justify-end gap-1 print:hidden',
+            confirmingDelete
+              ? 'max-lg:col-span-full max-lg:row-start-4'
+              : 'max-lg:col-start-3 max-lg:row-span-2 max-lg:row-start-1',
+          )}
+        >
           <IconButton
             compact
             label={`עריכת התשובה של ${rsvp.full_name}`}

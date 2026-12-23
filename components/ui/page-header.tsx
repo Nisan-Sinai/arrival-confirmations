@@ -78,12 +78,12 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
   return (
     <Link
       href={href}
-      className="text-muted-foreground hover:text-primary group inline-flex min-h-9 items-center gap-1 rounded-md text-sm font-medium transition-colors duration-[--duration-fast]"
+      className="text-muted-foreground hover:text-primary group inline-flex min-h-9 items-center gap-1 rounded-md text-sm font-medium transition-colors duration-(--duration-fast)"
     >
       <Icon
         name="chevron-back"
         strokeWidth={2}
-        className="size-4 transition-transform duration-[--duration-fast] group-hover:translate-x-0.5"
+        className="size-4 transition-transform duration-(--duration-fast) group-hover:translate-x-0.5"
       />
       {children}
     </Link>

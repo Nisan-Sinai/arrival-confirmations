@@ -47,7 +47,7 @@ export function NumberStepper({
   return (
     <div
       className={cn(
-        'border-input bg-card hover:border-border-strong focus-within:border-primary flex items-stretch overflow-hidden rounded-xl border transition-colors duration-[--duration-fast]',
+        'border-input bg-card hover:border-border-strong focus-within:border-primary flex items-stretch overflow-hidden rounded-xl border transition-colors duration-(--duration-fast)',
         className,
       )}
     >
@@ -56,7 +56,7 @@ export function NumberStepper({
         onClick={() => step(-1)}
         aria-label={decrementLabel}
         tabIndex={-1}
-        className="text-primary hover:bg-secondary/70 active:bg-secondary flex w-11 shrink-0 items-center justify-center transition-colors duration-[--duration-fast]"
+        className="text-primary hover:bg-secondary/70 active:bg-secondary flex w-11 shrink-0 items-center justify-center transition-colors duration-(--duration-fast)"
       >
         <Icon name="minus" strokeWidth={2} className="size-4" />
       </button>
@@ -74,7 +74,7 @@ export function NumberStepper({
         onClick={() => step(1)}
         aria-label={incrementLabel}
         tabIndex={-1}
-        className="text-primary hover:bg-secondary/70 active:bg-secondary flex w-11 shrink-0 items-center justify-center transition-colors duration-[--duration-fast]"
+        className="text-primary hover:bg-secondary/70 active:bg-secondary flex w-11 shrink-0 items-center justify-center transition-colors duration-(--duration-fast)"
       >
         <Icon name="plus" strokeWidth={2} className="size-4" />
       </button>

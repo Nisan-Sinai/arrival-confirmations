@@ -102,6 +102,23 @@ export default async function EventRsvpsPage({ params }: { params: Promise<{ id:
   const preset = getEventTypePreset(event.event_type);
   const trend = computeReplyTrend(rows);
 
+  /*
+   * Where the share card goes depends on what the host came for. Before the first reply the
+   * only job is to send the link, so it leads. After that the page is opened to read the
+   * numbers, and on a phone they used to start a full screen below a QR code.
+   */
+  const share = (
+    <div className="mt-8 print:hidden">
+      <ShareInvitation
+        publicId={event.public_id}
+        origin={await resolveRequestOrigin()}
+        blessingLine={preset.blessingLine}
+        invitationLine={preset.invitationLine}
+        honoree={event.honoree_display_name}
+      />
+    </div>
+  );
+
   return (
     <main id="main" className="flex-1 py-8 sm:py-12">
       <Container width="wide">
@@ -153,15 +170,7 @@ export default async function EventRsvpsPage({ params }: { params: Promise<{ id:
           }
         />
 
-        <div className="mt-8 print:hidden">
-          <ShareInvitation
-            publicId={event.public_id}
-            origin={await resolveRequestOrigin()}
-            blessingLine={preset.blessingLine}
-            invitationLine={preset.invitationLine}
-            honoree={event.honoree_display_name}
-          />
-        </div>
+        {rows.length === 0 && share}
 
         {/* The two numbers a host opens this page for, then the breakdown. */}
         <section aria-label="סיכום התשובות" className="mt-8">
@@ -211,6 +220,8 @@ export default async function EventRsvpsPage({ params }: { params: Promise<{ id:
           {/* The pace of the replies — pointless, and so absent, before the first one. */}
           {rows.length > 0 && <ReplyTrendCard trend={trend} />}
         </section>
+
+        {rows.length > 0 && share}
 
         <section aria-labelledby="replies" className="mt-12">
           <div className="flex flex-wrap items-baseline justify-between gap-3">

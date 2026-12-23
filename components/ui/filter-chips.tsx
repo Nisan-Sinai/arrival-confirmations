@@ -50,8 +50,8 @@ export function FilterChips<T extends string>({
             onClick={() => onChange(option.value)}
             className={cn(
               'inline-flex h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold whitespace-nowrap',
-              'transition-[background-color,border-color,color] duration-[--duration-fast] ease-[--ease-out]',
-              'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-ring]',
+              'transition-[background-color,border-color,color] duration-(--duration-fast) ease-(--ease-out)',
+              'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-ring)',
               active
                 ? 'border-primary bg-primary text-primary-foreground shadow-paper'
                 : 'border-border-strong bg-card text-primary hover:bg-secondary/60',

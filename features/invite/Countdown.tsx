@@ -14,6 +14,15 @@ import { useEffect, useState } from 'react';
  * painted frame would be stale by however long the HTML spent in transit.
  */
 
+/**
+ * How long after the ceremony the card still says "today".
+ *
+ * A wedding called for 19:45 is still being danced at midnight, and a brit at eight in the
+ * morning is over by the evening. Without an end the card went on saying "we are
+ * celebrating today" for as long as the link lived.
+ */
+const CELEBRATION_MS = 12 * 3_600_000;
+
 interface CountdownProps {
   /** Event start, as epoch milliseconds, already resolved in the event's zone. */
   readonly targetMs: number;
@@ -74,10 +83,13 @@ export function Countdown({ targetMs }: CountdownProps) {
    */
   const [remaining, setRemaining] = useState<Remaining | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [isOver, setIsOver] = useState(false);
 
   useEffect(() => {
     const tick = () => {
-      setRemaining(remainingFrom(targetMs, Date.now()));
+      const now = Date.now();
+      setRemaining(remainingFrom(targetMs, now));
+      setIsOver(now - targetMs > CELEBRATION_MS);
       setMounted(true);
     };
     // Run once on the next frame, then every second.
@@ -124,7 +136,9 @@ export function Countdown({ targetMs }: CountdownProps) {
 
   if (remaining === null) {
     return (
-      <p className="text-primary text-center text-lg font-semibold">היום חוגגים! מחכים לכם 💙</p>
+      <p className="text-primary text-center text-lg font-semibold">
+        {isOver ? 'האירוע כבר התקיים. תודה שחגגתם איתנו!' : 'היום חוגגים! מחכים לכם 💙'}
+      </p>
     );
   }
 

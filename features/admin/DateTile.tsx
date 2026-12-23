@@ -37,22 +37,22 @@ export function DateTile({
       aria-hidden="true"
       className={cn(
         'border-accent-strong/30 bg-card text-primary shadow-paper flex shrink-0 flex-col items-center justify-center overflow-hidden rounded-xl border text-center',
-        size === 'lg' ? 'size-20' : 'size-16',
+        size === 'lg' ? 'w-20' : 'w-16',
         className,
       )}
     >
-      <span className="bg-accent-soft/70 text-accent-foreground w-full py-0.5 text-[10px] font-semibold tracking-wide">
+      <span className="bg-accent-soft/70 text-accent-foreground w-full py-1 text-[11px] leading-none font-semibold">
         {weekday}
       </span>
       <span
         className={cn(
           'font-[family-name:var(--font-display)] leading-none font-bold tabular-nums',
-          size === 'lg' ? 'mt-1 text-3xl' : 'mt-0.5 text-2xl',
+          size === 'lg' ? 'mt-2 text-3xl' : 'mt-1.5 text-2xl',
         )}
       >
         {day}
       </span>
-      <span className="text-muted-foreground mt-0.5 mb-1 text-[11px] leading-none">{month}</span>
+      <span className="text-muted-foreground mt-1 mb-1.5 text-[11px] leading-none">{month}</span>
     </div>
   );
 }

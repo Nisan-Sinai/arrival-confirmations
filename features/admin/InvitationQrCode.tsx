@@ -1,10 +1,11 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icons';
 import { encodeQr, QR_QUIET_ZONE, qrSvgPath, qrViewBoxSize, type QrCode } from '@/lib/qr';
+import { cn } from '@/lib/utils';
 
 /**
  * The invitation link as a QR code, for a host who prints.
@@ -95,12 +96,20 @@ export function InvitationQrCode({ url }: { url: string }) {
     }
   }, [url]);
 
+  // Phones only; from `sm` up the code is always shown, whatever this says.
+  const [open, setOpen] = useState(false);
+
   if (qr === null) return null;
   const size = qrViewBoxSize(qr);
 
   return (
     <div className="border-border bg-card/70 mt-4 flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center">
-      <div className="border-border shrink-0 self-center rounded-xl border bg-white p-1.5 sm:self-auto">
+      <div
+        className={cn(
+          'border-border shrink-0 self-center rounded-xl border bg-white p-1.5 max-sm:order-1 sm:self-auto',
+          !open && 'max-sm:hidden',
+        )}
+      >
         <svg
           role="img"
           aria-label="קוד QR של קישור ההזמנה"
@@ -112,14 +121,30 @@ export function InvitationQrCode({ url }: { url: string }) {
         </svg>
       </div>
       <div className="min-w-0 flex-1">
-        <h3 className="text-primary flex items-center gap-2 font-semibold">
-          <Icon name="qr" className="text-accent-strong size-5" />
-          קוד QR להזמנה מודפסת
-        </h3>
-        <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-primary flex items-center gap-2 font-semibold">
+            <Icon name="qr" className="text-accent-strong size-5" />
+            קוד QR להזמנה מודפסת
+          </h3>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-expanded={open}
+            className="shrink-0 sm:hidden"
+            onClick={() => setOpen((current) => !current)}
+          >
+            {open ? 'הסתרה' : 'הצגה'}
+          </Button>
+        </div>
+        <p
+          className={cn(
+            'text-muted-foreground mt-1 text-sm leading-relaxed',
+            !open && 'max-sm:hidden',
+          )}
+        >
           מדפיסים את הקוד על ההזמנה או על שלט בכניסה, והאורחים סורקים ומגיעים ישר לאישור ההגעה.
         </p>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className={cn('mt-3 flex flex-wrap gap-2', !open && 'max-sm:hidden')}>
           <Button
             variant="outline"
             size="sm"

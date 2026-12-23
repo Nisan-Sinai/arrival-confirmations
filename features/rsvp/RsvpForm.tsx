@@ -51,6 +51,27 @@ const STATUS_OPTIONS: readonly {
   { value: 'not_attending', label: 'לא נוכל להגיע', description: 'תודה שהודעתם', icon: 'x' },
 ];
 
+/** The head count currently in the steppers, read from the DOM because they are uncontrolled. */
+function countGuests(fieldset: HTMLFieldSetElement): number {
+  return [...fieldset.querySelectorAll<HTMLInputElement>('input[type="number"]')].reduce(
+    (sum, input) => sum + (Number.parseInt(input.value, 10) || 0),
+    0,
+  );
+}
+
+/** What the steppers will hold when they are next drawn: the echoed answer, or the defaults. */
+function initialTotal(values: RsvpFormValues | undefined): number {
+  return COUNT_FIELDS.reduce(
+    (sum, field) => sum + (Number.parseInt(values?.[field.name] ?? field.fallback, 10) || 0),
+    0,
+  );
+}
+
+function totalLabel(total: number): string {
+  if (total === 0) return 'עדיין לא נבחרו אורחים';
+  return total === 1 ? 'סה״כ אורח אחד' : `סה״כ ${total} אורחים`;
+}
+
 interface RsvpFormProps {
   readonly eventId: string;
   readonly sideALabel: string;
@@ -87,6 +108,19 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
   }, [state.status]);
 
   /**
+   * After a rejection, go to the first field that needs fixing.
+   *
+   * The submit button is at the foot of the form and the name is near the top, so on a
+   * phone the red message used to appear a full screen above the guest: they pressed the
+   * button, nothing visible happened, and they pressed it again.
+   */
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.status !== 'error') return;
+    form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [state]);
+
+  /**
    * Which answer is selected, mirrored into state only because the count fields are
    * shown or hidden by it.
    *
@@ -99,6 +133,7 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
    */
   const submittedStatus = state.values?.attendanceStatus;
   const [status, setStatus] = useState('attending');
+  const [total, setTotal] = useState(() => initialTotal(undefined));
   /**
    * Bumped once per echoed submission, and used as a `key` on the one control that
    * cannot redraw without being remounted — see the family-side field below.
@@ -108,12 +143,15 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
   if (state.values !== seenSubmission) {
     setSeenSubmission(state.values);
     setSubmissionKey((n) => n + 1);
+    if (state.values !== undefined) setTotal(initialTotal(state.values));
     if (submittedStatus !== undefined && submittedStatus !== '') setStatus(submittedStatus);
   }
 
   if (state.status === 'success') {
     return (
       <Card padding="lg" className="border-success/30 text-center">
+        {/* Read by `RsvpJumpLink`, which stops asking for an answer once there is one. */}
+        <span data-rsvp-answered hidden />
         {/*
           The ring settles, then the tick draws itself.
 
@@ -159,8 +197,11 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
           made weeks before the day, against a date the guest has written down nowhere.
           An entry in their calendar is the difference between a confirmed guest and one
           who meant to come.
+
+          Not for someone who has just said they cannot: being offered a reminder for a
+          party they are sorry to miss reads as though nobody listened to the answer.
         */}
-        {calendar !== undefined && (
+        {calendar !== undefined && status !== 'not_attending' && (
           <div className="mt-7 flex justify-center">
             <AddToCalendar
               uid={calendar.uid}
@@ -174,6 +215,10 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
         )}
 
         <Rule draw="load" className="mt-8" />
+
+        <p className="text-muted-foreground mt-5 text-sm leading-relaxed">
+          התוכניות השתנו? פותחים שוב את הקישור ושולחים את הטופס עם אותו מספר טלפון, והתשובה מתעדכנת.
+        </p>
       </Card>
     );
   }
@@ -184,6 +229,18 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
   // Counts are meaningless once a guest has declined, so they are hidden rather than
   // left to be filled in and then rejected by a constraint they cannot see.
   const showCounts = status !== 'not_attending';
+
+  /** Steppers come back at their defaults after a decline, so the total has to as well. */
+  const chooseStatus = (next: string) => {
+    if (status === 'not_attending') setTotal(initialTotal(previous));
+    setStatus(next);
+  };
+
+  const extrasOpen =
+    error('dietaryRequirements') !== undefined ||
+    error('notes') !== undefined ||
+    (previous?.dietaryRequirements ?? '') !== '' ||
+    (previous?.notes ?? '') !== '';
 
   return (
     <Card padding="lg" className="relative">
@@ -196,7 +253,7 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
 
       <Rule draw="load" className="my-7" />
 
-      <form action={formAction} className="space-y-6" noValidate>
+      <form ref={form} action={formAction} className="space-y-6" noValidate>
         <input type="hidden" name="eventId" value={eventId} />
         {/*
           §6.1 honeypot. Hidden without display:none, which many bots skip — they only
@@ -214,31 +271,6 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
           <label htmlFor="rsvp-company">אל תמלאו שדה זה</label>
           <input id="rsvp-company" name="company" type="text" tabIndex={-1} autoComplete="off" />
         </div>
-
-        <Field label="שם מלא" required error={error('fullName')}>
-          <Input
-            name="fullName"
-            type="text"
-            autoComplete="name"
-            placeholder="ישראל ישראלי"
-            defaultValue={previous?.fullName ?? ''}
-          />
-        </Field>
-
-        <Field label="טלפון" required error={error('phone')} hint="לעדכונים על האירוע בלבד">
-          <Input
-            name="phone"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            dir="ltr"
-            placeholder="050-1234567"
-            // Typed left-to-right but aligned to the start of an RTL line, so the
-            // field reads in the same column as every other label on the form.
-            className="text-start"
-            defaultValue={previous?.phone ?? ''}
-          />
-        </Field>
 
         {/* A radiogroup rather than a select: three options are faster to tap than a
             dropdown, and the choice stays visible while the rest is filled in. */}
@@ -260,7 +292,7 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
                 description={option.description}
                 icon={<Icon name={option.icon} />}
                 defaultChecked={option.value === status}
-                onChange={setStatus}
+                onChange={chooseStatus}
               />
             ))}
           </div>
@@ -272,16 +304,24 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
         </fieldset>
 
         {showCounts && (
-          <fieldset>
+          // `onInput` rather than `onChange`: the stepper buttons write the value and
+          // dispatch a native `input` event, which React's `onChange` drops as a repeat.
+          <fieldset onInput={(event) => setTotal(countGuests(event.currentTarget))}>
             <legend className="text-primary text-sm font-semibold">כמה תגיעו?</legend>
             {/* Steppers rather than bare number inputs: two 44px buttons need neither a
                 keyboard nor the tiny native spinner, which matters on a phone held by a
                 guest who may be seventy. The input inside is unchanged. */}
-            {/* One per row on phones: three side by side left the number itself ~10px wide
-                at 360px, so a guest could not see the count they were submitting. */}
-            <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {/* On a phone each count is one line, label beside its stepper, inside a single
+                frame. Three side by side left the number itself ~10px wide at 360px, and
+                three stacked under their labels filled half a screen. */}
+            <div className="border-input max-sm:divide-border mt-2 grid grid-cols-1 max-sm:divide-y max-sm:rounded-xl max-sm:border sm:grid-cols-3 sm:gap-3">
               {COUNT_FIELDS.map((field) => (
-                <Field key={field.name} label={field.label} error={error(field.name)}>
+                <Field
+                  key={field.name}
+                  label={field.label}
+                  error={error(field.name)}
+                  className="max-sm:flex-row max-sm:flex-wrap max-sm:items-center max-sm:justify-between max-sm:px-3.5 max-sm:py-2 max-sm:[&>div]:mt-0 max-sm:[&>p]:w-full"
+                >
                   <NumberStepper
                     name={field.name}
                     min={0}
@@ -289,52 +329,123 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
                     defaultValue={previous?.[field.name] ?? field.fallback}
                     decrementLabel={`פחות ${field.label}`}
                     incrementLabel={`עוד ${field.label}`}
+                    className="max-sm:w-40"
                   />
                 </Field>
               ))}
             </div>
+            <p aria-live="polite" className="text-muted-foreground mt-2 text-sm">
+              {totalLabel(total)}
+            </p>
           </fieldset>
         )}
 
-        <Field label="צד משפחה">
-          {/*
-            The `key` is what makes this field survive a rejection, and it is the only
-            control on the form that needs one. React applies `defaultValue` to a
-            `<select>` at mount and never again, and it resets the form once the action
-            resolves — so a changed default reaches the text inputs but leaves this one
-            sitting on "לא רלוונטי". Making it controlled does not help either: the
-            reset lands after the re-render and puts it back. Remounting per submission
-            re-applies the default as a `selected` attribute, which is what the reset
-            itself then restores, so the two stop fighting.
-
-            The guest-visible bug: someone picks "צד הכלה", mistypes their phone, and
-            gets the form back with the side silently cleared. They resubmit without
-            noticing and the host seats them with the wrong family.
-          */}
-          <Select key={submissionKey} name="familySide" defaultValue={previous?.familySide ?? ''}>
-            <option value="">לא רלוונטי</option>
-            <option value="side_a">{sideALabel}</option>
-            <option value="side_b">{sideBLabel}</option>
-            <option value="other">אחר</option>
-          </Select>
-        </Field>
-
-        <Field
-          label="דרישות תזונה"
-          error={error('dietaryRequirements')}
-          hint="צמחוני, ללא גלוטן, אלרגיות — כל מה שחשוב שנדע"
-        >
+        <Field label="שם מלא" required error={error('fullName')}>
           <Input
-            name="dietaryRequirements"
+            name="fullName"
             type="text"
-            maxLength={500}
-            defaultValue={previous?.dietaryRequirements ?? ''}
+            autoComplete="name"
+            enterKeyHint="next"
+            placeholder="ישראל ישראלי"
+            defaultValue={previous?.fullName ?? ''}
           />
         </Field>
 
-        <Field label="הערות" error={error('notes')}>
-          <Textarea name="notes" rows={3} maxLength={1000} defaultValue={previous?.notes ?? ''} />
+        <Field label="טלפון" required error={error('phone')} hint="לעדכונים על האירוע בלבד">
+          <Input
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            enterKeyHint="done"
+            dir="ltr"
+            placeholder="050-1234567"
+            // Typed left-to-right but aligned to the start of an RTL line, so the
+            // field reads in the same column as every other label on the form.
+            className="text-start"
+            defaultValue={previous?.phone ?? ''}
+          />
         </Field>
+
+        {showCounts && (
+          <Field label="צד משפחה">
+            {/*
+              The `key` is what makes this field survive a rejection, and it is the only
+              control on the form that needs one. React applies `defaultValue` to a
+              `<select>` at mount and never again, and it resets the form once the action
+              resolves — so a changed default reaches the text inputs but leaves this one
+              sitting on "לא רלוונטי". Making it controlled does not help either: the
+              reset lands after the re-render and puts it back. Remounting per submission
+              re-applies the default as a `selected` attribute, which is what the reset
+              itself then restores, so the two stop fighting.
+
+              The guest-visible bug: someone picks "צד הכלה", mistypes their phone, and
+              gets the form back with the side silently cleared. They resubmit without
+              noticing and the host seats them with the wrong family.
+            */}
+            <Select key={submissionKey} name="familySide" defaultValue={previous?.familySide ?? ''}>
+              <option value="">לא רלוונטי</option>
+              <option value="side_a">{sideALabel}</option>
+              <option value="side_b">{sideBLabel}</option>
+              <option value="other">אחר</option>
+            </Select>
+          </Field>
+        )}
+
+        {/*
+          The optional questions, folded.
+
+          Most guests have nothing to say here, and two empty boxes between them and the
+          button read as two more things to do. A native `<details>`, so it opens without
+          JavaScript and its fields are submitted whether it is open or not. It opens by
+          itself when there is something inside to see: text the guest already typed, or an
+          error on one of its fields.
+
+          Someone who is not coming is never asked what they eat. Dietary needs can reveal
+          a medical condition, so they are only collected where they have a use.
+        */}
+        <details
+          open={extrasOpen}
+          className="group border-border bg-card/60 open:bg-card rounded-xl border"
+        >
+          <summary className="text-primary flex min-h-12 cursor-pointer list-none items-center gap-2.5 rounded-xl px-3.5 py-2.5 [&::-webkit-details-marker]:hidden">
+            <Icon
+              name="chevron-down"
+              strokeWidth={2}
+              className="text-accent-strong size-4 shrink-0 transition-transform duration-(--duration-base) group-open:rotate-180"
+            />
+            <span>
+              <span className="block text-sm font-semibold">
+                {showCounts ? 'דרישות תזונה והערות' : 'הוספת ברכה או הערה'}
+              </span>
+              <span className="text-muted-foreground block text-xs">לא חובה</span>
+            </span>
+          </summary>
+          <div className="space-y-5 px-3.5 pt-2 pb-4">
+            {showCounts && (
+              <Field
+                label="דרישות תזונה"
+                error={error('dietaryRequirements')}
+                hint="צמחוני, ללא גלוטן, אלרגיות — כל מה שחשוב שנדע"
+              >
+                <Input
+                  name="dietaryRequirements"
+                  type="text"
+                  maxLength={500}
+                  defaultValue={previous?.dietaryRequirements ?? ''}
+                />
+              </Field>
+            )}
+            <Field label="הערות" error={error('notes')}>
+              <Textarea
+                name="notes"
+                rows={3}
+                maxLength={1000}
+                defaultValue={previous?.notes ?? ''}
+              />
+            </Field>
+          </div>
+        </details>
 
         <CheckboxField name="consent" required error={error('consent')}>
           אני מאשר/ת שהפרטים שמסרתי — כולל דרישות תזונה, שעשויות להעיד על מצב רפואי או על אורח חיים

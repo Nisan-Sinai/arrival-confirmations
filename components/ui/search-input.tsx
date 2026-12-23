@@ -55,8 +55,8 @@ export function SearchInput({
           onChange={controlled ? (event) => onValueChange?.(event.target.value) : undefined}
           className={cn(
             'bg-card text-foreground border-input placeholder:text-muted-foreground/70 min-h-11 w-full rounded-full border ps-11 pe-11 text-base',
-            'transition-[border-color,box-shadow] duration-[--duration-fast] ease-[--ease-out]',
-            'hover:border-border-strong focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[--color-ring]',
+            'transition-[border-color,box-shadow] duration-(--duration-fast) ease-(--ease-out)',
+            'hover:border-border-strong focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--color-ring)',
             '[&::-webkit-search-cancel-button]:hidden',
             inputClassName,
           )}
@@ -67,7 +67,7 @@ export function SearchInput({
             type="button"
             onClick={() => onValueChange?.('')}
             aria-label="ניקוי החיפוש"
-            className="text-muted-foreground hover:bg-secondary hover:text-primary absolute inset-y-0 end-2 my-auto flex size-8 items-center justify-center rounded-full transition-colors duration-[--duration-fast]"
+            className="text-muted-foreground hover:bg-secondary hover:text-primary absolute inset-y-0 end-2 my-auto flex size-8 items-center justify-center rounded-full transition-colors duration-(--duration-fast)"
           >
             <Icon name="x" className="size-4" />
           </button>

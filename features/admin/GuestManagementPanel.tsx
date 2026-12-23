@@ -601,7 +601,7 @@ export function GuestManagementPanel({
                         // and seating details can wrap, so an estimated height moves the
                         // WhatsApp target while a long anchor jump is still scrolling.
                         className={cn(
-                          'border-border relative rounded-2xl border transition-colors duration-[--duration-fast]',
+                          'border-border relative rounded-2xl border transition-colors duration-(--duration-fast)',
                           arrived ? 'border-success/30 bg-success-soft/30' : 'bg-card',
                         )}
                       >
@@ -634,10 +634,15 @@ export function GuestManagementPanel({
                               variant={arrived ? 'primary' : 'outline'}
                               size="sm"
                               aria-pressed={arrived}
-                              className="gap-1.5"
+                              title={arrived ? 'הגיע' : 'סימון הגעה'}
+                              className="gap-1.5 max-sm:w-10 max-sm:px-0"
                             >
                               <Icon name="check" strokeWidth={2.2} />
-                              {arrived ? 'הגיע' : 'סימון הגעה'}
+                              {/* Read out on every screen, printed where there is room for
+                                  it: beside the words a phone cut the name to five letters. */}
+                              <span className="max-sm:sr-only">
+                                {arrived ? 'הגיע' : 'סימון הגעה'}
+                              </span>
                             </Button>
                           </form>
                         )}
@@ -648,7 +653,7 @@ export function GuestManagementPanel({
                           <summary
                             className={cn(
                               'flex cursor-pointer list-none items-center gap-3 rounded-2xl p-4 [&::-webkit-details-marker]:hidden',
-                              mode === 'owner' && 'pe-40 sm:pe-56',
+                              mode === 'owner' && 'pe-24 sm:pe-56',
                             )}
                           >
                             <span
@@ -689,7 +694,7 @@ export function GuestManagementPanel({
                               <Icon
                                 name="chevron-down"
                                 strokeWidth={2}
-                                className="size-4 transition-transform duration-[--duration-base] group-open:rotate-180"
+                                className="size-4 transition-transform duration-(--duration-base) group-open:rotate-180"
                               />
                             </span>
                           </summary>

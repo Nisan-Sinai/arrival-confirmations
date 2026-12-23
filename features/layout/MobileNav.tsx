@@ -110,7 +110,7 @@ export function MobileNav({
                   className={
                     item.primary
                       ? buttonClass({ size: 'md', block: true, className: 'mt-2' })
-                      : 'text-primary hover:bg-secondary/60 flex min-h-12 items-center rounded-xl px-3 text-base font-semibold transition-colors duration-[--duration-fast]'
+                      : 'text-primary hover:bg-secondary/60 flex min-h-12 items-center rounded-xl px-3 text-base font-semibold transition-colors duration-(--duration-fast)'
                   }
                 >
                   {item.label}

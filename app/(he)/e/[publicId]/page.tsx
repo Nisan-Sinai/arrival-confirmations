@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { getEventTypePreset } from '@/config/eventTypes';
 import { GiftLink } from '@/features/invite/GiftLink';
 import { InvitationCard } from '@/features/invite/InvitationCard';
+import { RsvpJumpLink } from '@/features/invite/RsvpJumpLink';
 import { RsvpForm } from '@/features/rsvp/RsvpForm';
 import { brandingCssVariables } from '@/lib/premiumEventTools';
 import { getEventBrandingByPublicId, getEventByPublicId } from '@/repositories/eventRepository';
@@ -167,6 +168,8 @@ export default async function EventPage({ params }: EventPageProps) {
             money. Whoever scrolls this far has already replied. */}
         <GiftLink url={event.gift_url} />
       </div>
+
+      <RsvpJumpLink />
     </main>
   );
 }

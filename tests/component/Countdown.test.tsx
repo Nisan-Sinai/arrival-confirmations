@@ -124,4 +124,12 @@ describe('Countdown', () => {
 
     expect(screen.getByText(/היום חוגגים/)).toBeInTheDocument();
   });
+
+  it('stops saying "today" once the celebration is over', async () => {
+    render(<Countdown targetMs={NOW - 5 * 86_400_000} />);
+    await settle();
+
+    expect(screen.queryByText(/היום חוגגים/)).not.toBeInTheDocument();
+    expect(screen.getByText(/האירוע כבר התקיים/)).toBeInTheDocument();
+  });
 });

@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
  * to register as a response to the pointer, not enough to look like it detached.
  */
 const cardVariants = cva(
-  'rounded-2xl transition-all duration-[--duration-base] ease-[--ease-out]',
+  'rounded-2xl transition-all duration-(--duration-base) ease-(--ease-out)',
   {
     variants: {
       variant: {
