@@ -386,16 +386,15 @@
    * A countdown figure changing.
    *
    * The clock on the invitation replaced its digits with no transition at all, which is
-   * the register of a microwave. The card around it is a printed invitation with a gold
-   * rule and a serif face; the one moving thing on it should not be the cheapest-looking.
+   * the register of a microwave. Around it is a papercut; the one moving thing on it should
+   * not be the cheapest-looking.
    *
    * Applied per unit rather than to the row, so each one moves on its own schedule —
    * seconds every second, minutes every minute, days once a day. That is the difference
    * between a clock with a pulse and a row that twitches in unison.
    *
-   * Opacity and `translateY` only. A scale would resample the glyph mid-transition and
-   * undo what `tabular-nums` is there for, and the figure is 2rem of serif numeral where
-   * that shows.
+   * Opacity and `translateY` only. A scale would resample the glyph mid-transition,
+   * and at this size that shows.
    */
   .tick {
     animation: tick var(--duration-base) var(--ease-out);
@@ -1008,7 +1007,8 @@
   }
   .paper-flag:nth-child(4n + 3) {
     --flag: var(--paper-4);
-    --flag-ink: var(--paper-1);
+    /* A shade darker than the wine: on the coral the wine itself is a hair under 4.5:1. */
+    --flag-ink: var(--foreground);
   }
   .paper-flag:nth-child(4n) {
     --flag: var(--paper-5);
@@ -1420,7 +1420,8 @@ body:has([data-invitation-style]) .footer-columns {
  */
 @keyframes tick {
   from {
-    opacity: 0.25;
+    /* Never faint: a figure caught mid-change is still a figure someone is reading. */
+    opacity: 0.8;
     transform: translate3d(0, 4px, 0);
   }
   to {
@@ -1429,13 +1430,6 @@ body:has([data-invitation-style]) .footer-columns {
   }
 }
 
-/**
- * A mote crossing the hero, bottom to top.
- *
- * The horizontal wander is 18px against a vertical travel of 120% of the section — a
- * ratio that reads as air moving rather than as a dot on a path. It fades in and out at
- * the ends so nothing ever pops into or out of existence at an edge.
- */
 /**
  * A word uncovered from its own leading edge.
  *
@@ -1494,8 +1488,6 @@ body:has([data-invitation-style]) .footer-columns {
   }
 }
 
-/** 40px of lag across the section — enough to separate the layers, little enough that
-    the card never leaves the space the layout gave it. */
 /** The hairline running out from under the ornament. */
 @keyframes rule-extend {
   from {
@@ -1519,7 +1511,6 @@ body:has([data-invitation-style]) .footer-columns {
   }
 }
 
-/** A few per cent of travel on a very large soft wash — perceptible only as depth. */
 /** 14px, which is enough to read as arrival and short enough never to be waited on. */
 @keyframes enter {
   from {
@@ -1790,9 +1781,6 @@ body:has([data-invitation-style]) .footer-columns {
   }
 
   body,
-  .console-grid {
-    background: #fff !important;
-  }
 
   /* A scroll-driven reveal has no scroll position on paper and would print at whatever
      opacity it happened to hold; a typed heading would print half written. */

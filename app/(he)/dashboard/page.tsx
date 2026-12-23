@@ -166,15 +166,24 @@ export default async function DashboardPage() {
                     padding="none"
                     className="flex h-full min-w-0 flex-col overflow-clip"
                   >
+                    {/* A band across the card where there is room, and a tile beside the title
+                        on a phone, where a band would push the actions off the screen. */}
                     <EventArch
                       wide
+                      className="max-sm:hidden"
                       eventType={event.event_type}
                       primaryColor={event.brand_primary_color}
                       accentColor={event.brand_accent_color}
                     />
                     <div className="flex flex-1 flex-col p-5 sm:p-6">
                       <div className="flex items-start gap-4">
-                        <DateTile isoDate={event.event_date} />
+                        <EventArch
+                          className="sm:hidden"
+                          eventType={event.event_type}
+                          primaryColor={event.brand_primary_color}
+                          accentColor={event.brand_accent_color}
+                        />
+                        <DateTile isoDate={event.event_date} className="max-sm:hidden" />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <Badge tone={event.is_active ? 'success' : 'warning'} dot>
