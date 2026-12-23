@@ -203,10 +203,7 @@ export function VisualSeatingFloor({
       <div className="bg-primary text-primary-foreground px-5 py-6 sm:px-8">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div>
-            <p className="text-primary-foreground/70 text-xs font-bold tracking-[0.22em]">
-              LIVE FLOOR
-            </p>
-            <h2 className="mt-2 text-3xl font-black sm:text-4xl">מפת האולם החיה</h2>
+            <h2 className="text-3xl font-black sm:text-4xl">מפת האולם החיה</h2>
             <p className="text-primary-foreground/80 mt-3 max-w-3xl text-sm leading-relaxed sm:text-base">
               גוררים מוזמנים לשולחנות, או לוחצים על מוזמן ואז על שולחן. המערכת מונעת חריגת קיבולת
               ושומרת מקומות נעולים.
@@ -240,10 +237,7 @@ export function VisualSeatingFloor({
             <div>
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-accent-strong text-xs font-bold tracking-[0.18em]">
-                    WAITING LIST
-                  </p>
-                  <h3 className="text-primary mt-1 text-xl font-black">טרם שובצו</h3>
+                  <h3 className="text-primary text-xl font-black">טרם שובצו</h3>
                 </div>
                 <span className="bg-card border-border rounded-full border px-3 py-1 text-sm font-bold tabular-nums">
                   {unassignedGuests.length}
