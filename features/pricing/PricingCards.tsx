@@ -6,6 +6,7 @@ import { Card, CardTitle } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icons';
 import { getDictionary } from '@/config/dictionary';
 import { TiltCard } from '@/features/landing/TiltCard';
+import { PlanFeatures } from '@/features/pricing/PlanFeatures';
 import { defaultLocale, localePath, type Locale } from '@/lib/i18n';
 import { supportWhatsAppUrl } from '@/lib/supportContact';
 import { cn } from '@/lib/utils';
@@ -95,24 +96,13 @@ export function PricingCards({
               </p>
             </div>
 
-            <ul className="text-muted-foreground mt-6 flex-1 space-y-3 text-sm">
-              {plan.features.map((feature) => (
-                <li key={feature} className="flex gap-2.5">
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full',
-                      plan.highlighted
-                        ? 'bg-accent-strong text-primary-foreground'
-                        : 'bg-accent-soft text-accent-strong',
-                    )}
-                  >
-                    <Icon name="check" strokeWidth={2.4} className="size-3" />
-                  </span>
-                  <span>{feature}</span>
-                </li>
-              ))}
-            </ul>
+            <PlanFeatures
+              planName={plan.name}
+              features={plan.features}
+              highlighted={plan.highlighted}
+              showMoreLabel={copy.showMoreFeatures}
+              showFewerLabel={copy.showFewerFeatures}
+            />
 
             <div className="mt-7">
               {plan.code === 'trial' ? (

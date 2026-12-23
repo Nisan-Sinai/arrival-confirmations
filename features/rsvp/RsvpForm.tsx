@@ -14,6 +14,7 @@ import { Alert } from '@/components/ui/feedback';
 import { Icon, type IconName } from '@/components/ui/icons';
 import { Rule } from '@/components/ui/layout';
 import { NumberStepper } from '@/components/ui/stepper';
+import { useFocusInvalid } from '@/components/ui/use-focus-invalid';
 import { UI_MESSAGES } from '@/config/messages';
 import { WrittenHeading } from '@/features/landing/WrittenHeading';
 import { AddToCalendar } from '@/features/invite/AddToCalendar';
@@ -54,20 +55,27 @@ const STATUS_OPTIONS: readonly {
 /** The head count currently in the steppers, read from the DOM because they are uncontrolled. */
 function countGuests(fieldset: HTMLFieldSetElement): number {
   return [...fieldset.querySelectorAll<HTMLInputElement>('input[type="number"]')].reduce(
-    (sum, input) => sum + (Number.parseInt(input.value, 10) || 0),
+    (sum, input) => sum + Number(input.value),
     0,
   );
 }
 
-/** What the steppers will hold when they are next drawn: the echoed answer, or the defaults. */
+/**
+ * What a stepper holds when it is next drawn. `||` and not `??`: a decline is submitted
+ * without its counts and echoed back with them empty, and a guest who then changes their
+ * mind should meet the usual starting numbers rather than three blank boxes.
+ */
+function startingCount(values: RsvpFormValues | undefined, field: (typeof COUNT_FIELDS)[number]) {
+  return values?.[field.name] || field.fallback;
+}
+
 function initialTotal(values: RsvpFormValues | undefined): number {
-  return COUNT_FIELDS.reduce(
-    (sum, field) => sum + (Number.parseInt(values?.[field.name] ?? field.fallback, 10) || 0),
-    0,
-  );
+  return COUNT_FIELDS.reduce((sum, field) => sum + Number(startingCount(values, field)), 0);
 }
 
 function totalLabel(total: number): string {
+  // The server refuses half a guest, so the line under the boxes must not round it away.
+  if (!Number.isInteger(total)) return 'מספר האורחים צריך להיות מספר שלם';
   if (total === 0) return 'עדיין לא נבחרו אורחים';
   return total === 1 ? 'סה״כ אורח אחד' : `סה״כ ${total} אורחים`;
 }
@@ -107,18 +115,7 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
     heading?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
   }, [state.status]);
 
-  /**
-   * After a rejection, go to the first field that needs fixing.
-   *
-   * The submit button is at the foot of the form and the name is near the top, so on a
-   * phone the red message used to appear a full screen above the guest: they pressed the
-   * button, nothing visible happened, and they pressed it again.
-   */
-  const form = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state.status !== 'error') return;
-    form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-  }, [state]);
+  const form = useFocusInvalid(state);
 
   /**
    * Which answer is selected, mirrored into state only because the count fields are
@@ -226,15 +223,16 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
   const error = (field: string) => state.fieldErrors[field];
   const previous = state.values;
 
-  // Counts are meaningless once a guest has declined, so they are hidden rather than
-  // left to be filled in and then rejected by a constraint they cannot see.
-  const showCounts = status !== 'not_attending';
-
-  /** Steppers come back at their defaults after a decline, so the total has to as well. */
-  const chooseStatus = (next: string) => {
-    if (status === 'not_attending') setTotal(initialTotal(previous));
-    setStatus(next);
-  };
+  /**
+   * Counts are meaningless once a guest has declined, so they are hidden rather than left
+   * to be filled in and then rejected by a constraint they cannot see.
+   *
+   * Hidden and disabled, not removed. These inputs are uncontrolled, so taking them out of
+   * the page threw away what was in them: a guest who tapped "cannot come" by mistake and
+   * went back got "one adult" where they had entered a family of five. Disabled fields are
+   * never submitted, so a decline still sends no counts and no dietary details.
+   */
+  const declined = status === 'not_attending';
 
   const extrasOpen =
     error('dietaryRequirements') !== undefined ||
@@ -292,7 +290,7 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
                 description={option.description}
                 icon={<Icon name={option.icon} />}
                 defaultChecked={option.value === status}
-                onChange={chooseStatus}
+                onChange={setStatus}
               />
             ))}
           </div>
@@ -303,42 +301,44 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
           )}
         </fieldset>
 
-        {showCounts && (
-          // `onInput` rather than `onChange`: the stepper buttons write the value and
-          // dispatch a native `input` event, which React's `onChange` drops as a repeat.
-          <fieldset onInput={(event) => setTotal(countGuests(event.currentTarget))}>
-            <legend className="text-primary text-sm font-semibold">כמה תגיעו?</legend>
-            {/* Steppers rather than bare number inputs: two 44px buttons need neither a
+        {/* `onInput` rather than `onChange`: the stepper buttons write the value and
+            dispatch a native `input` event, which React's `onChange` drops as a repeat. */}
+        <fieldset
+          hidden={declined}
+          disabled={declined}
+          onInput={(event) => setTotal(countGuests(event.currentTarget))}
+        >
+          <legend className="text-primary text-sm font-semibold">כמה תגיעו?</legend>
+          {/* Steppers rather than bare number inputs: two 44px buttons need neither a
                 keyboard nor the tiny native spinner, which matters on a phone held by a
                 guest who may be seventy. The input inside is unchanged. */}
-            {/* On a phone each count is one line, label beside its stepper, inside a single
+          {/* On a phone each count is one line, label beside its stepper, inside a single
                 frame. Three side by side left the number itself ~10px wide at 360px, and
                 three stacked under their labels filled half a screen. */}
-            <div className="border-input max-sm:divide-border mt-2 grid grid-cols-1 max-sm:divide-y max-sm:rounded-xl max-sm:border sm:grid-cols-3 sm:gap-3">
-              {COUNT_FIELDS.map((field) => (
-                <Field
-                  key={field.name}
-                  label={field.label}
-                  error={error(field.name)}
-                  className="max-sm:flex-row max-sm:flex-wrap max-sm:items-center max-sm:justify-between max-sm:px-3.5 max-sm:py-2 max-sm:[&>div]:mt-0 max-sm:[&>p]:w-full"
-                >
-                  <NumberStepper
-                    name={field.name}
-                    min={0}
-                    max={30}
-                    defaultValue={previous?.[field.name] ?? field.fallback}
-                    decrementLabel={`פחות ${field.label}`}
-                    incrementLabel={`עוד ${field.label}`}
-                    className="max-sm:w-40"
-                  />
-                </Field>
-              ))}
-            </div>
-            <p aria-live="polite" className="text-muted-foreground mt-2 text-sm">
-              {totalLabel(total)}
-            </p>
-          </fieldset>
-        )}
+          <div className="border-input max-sm:divide-border mt-2 grid grid-cols-1 max-sm:divide-y max-sm:rounded-xl max-sm:border sm:grid-cols-3 sm:gap-3">
+            {COUNT_FIELDS.map((field) => (
+              <Field
+                key={field.name}
+                label={field.label}
+                error={error(field.name)}
+                className="max-sm:flex-row max-sm:flex-wrap max-sm:items-center max-sm:justify-between max-sm:px-3.5 max-sm:py-2 max-sm:[&>div]:mt-0 max-sm:[&>p]:w-full"
+              >
+                <NumberStepper
+                  name={field.name}
+                  min={0}
+                  max={30}
+                  defaultValue={startingCount(previous, field)}
+                  decrementLabel={`פחות ${field.label}`}
+                  incrementLabel={`עוד ${field.label}`}
+                  className="max-sm:w-40"
+                />
+              </Field>
+            ))}
+          </div>
+          <p aria-live="polite" className="text-muted-foreground mt-2 text-sm">
+            {totalLabel(total)}
+          </p>
+        </fieldset>
 
         <Field label="שם מלא" required error={error('fullName')}>
           <Input
@@ -367,7 +367,7 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
           />
         </Field>
 
-        {showCounts && (
+        <div hidden={declined}>
           <Field label="צד משפחה">
             {/*
               The `key` is what makes this field survive a rejection, and it is the only
@@ -383,14 +383,19 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
               gets the form back with the side silently cleared. They resubmit without
               noticing and the host seats them with the wrong family.
             */}
-            <Select key={submissionKey} name="familySide" defaultValue={previous?.familySide ?? ''}>
+            <Select
+              key={submissionKey}
+              name="familySide"
+              disabled={declined}
+              defaultValue={previous?.familySide ?? ''}
+            >
               <option value="">לא רלוונטי</option>
               <option value="side_a">{sideALabel}</option>
               <option value="side_b">{sideBLabel}</option>
               <option value="other">אחר</option>
             </Select>
           </Field>
-        )}
+        </div>
 
         {/*
           The optional questions, folded.
@@ -416,13 +421,13 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
             />
             <span>
               <span className="block text-sm font-semibold">
-                {showCounts ? 'דרישות תזונה והערות' : 'הוספת ברכה או הערה'}
+                {declined ? 'הוספת ברכה או הערה' : 'דרישות תזונה והערות'}
               </span>
               <span className="text-muted-foreground block text-xs">לא חובה</span>
             </span>
           </summary>
           <div className="space-y-5 px-3.5 pt-2 pb-4">
-            {showCounts && (
+            <div hidden={declined}>
               <Field
                 label="דרישות תזונה"
                 error={error('dietaryRequirements')}
@@ -431,11 +436,12 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
                 <Input
                   name="dietaryRequirements"
                   type="text"
+                  disabled={declined}
                   maxLength={500}
                   defaultValue={previous?.dietaryRequirements ?? ''}
                 />
               </Field>
-            )}
+            </div>
             <Field label="הערות" error={error('notes')}>
               <Textarea
                 name="notes"

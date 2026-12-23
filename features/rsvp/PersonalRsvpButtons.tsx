@@ -1,12 +1,14 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useId } from 'react';
 
 import { submitPersonalRsvpAction, type PersonalRsvpState } from '@/app/actions/submitPersonalRsvp';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Alert } from '@/components/ui/feedback';
-import { Field, Select } from '@/components/ui/field';
+import { Field } from '@/components/ui/field';
+import { Icon } from '@/components/ui/icons';
+import { NumberStepper } from '@/components/ui/stepper';
 
 const INITIAL_STATE: PersonalRsvpState = { status: 'idle', message: '' };
 
@@ -34,12 +36,15 @@ export function PersonalRsvpButtons({
   currentAttendeeCount: number | null;
 }) {
   const [state, formAction, isPending] = useActionState(submitPersonalRsvpAction, INITIAL_STATE);
+  const answerLabel = useId();
   const selected = state.selected ?? currentStatus;
   const selectedAttendeeCount = state.attendeeCount ?? currentAttendeeCount;
   const defaultAttendeeCount = Math.min(30, Math.max(1, selectedAttendeeCount ?? partySize));
 
   return (
     <Card padding="lg" className="border-accent/30">
+      {/* Read by `RsvpJumpLink`, which stops asking for an answer once there is one. */}
+      {(currentStatus !== null || state.status === 'success') && <span data-rsvp-answered hidden />}
       <div className="text-center">
         <p className="text-eyebrow text-accent-strong font-semibold">קישור אישי</p>
         <h2 className="text-h2 text-primary mt-2 font-bold">שלום {guestName}</h2>
@@ -61,25 +66,22 @@ export function PersonalRsvpButtons({
       )}
 
       <form action={formAction} className="mt-6 space-y-5">
-        <Field
-          label="כמה אנשים מגיעים?"
-          hint="בחרו את מספר האנשים שיגיעו בפועל. הבחירה נשמרת רק כשמסמנים מגיע/ה."
-        >
-          <Select
+        <Field label="שלב 1: כמה אנשים מגיעים?" hint="המספר נשמר רק עם התשובה מגיע/ה.">
+          <NumberStepper
             name="attendeeCount"
-            defaultValue={String(defaultAttendeeCount)}
+            min={1}
+            max={30}
+            defaultValue={defaultAttendeeCount}
             disabled={isPending}
-            aria-label="כמות האנשים שמגיעים"
-          >
-            {Array.from({ length: 30 }, (_, index) => index + 1).map((count) => (
-              <option key={count} value={count}>
-                {count === 1 ? '1 אדם' : `${count} אנשים`}
-              </option>
-            ))}
-          </Select>
+            decrementLabel="פחות אנשים"
+            incrementLabel="עוד אנשים"
+          />
         </Field>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div role="group" aria-labelledby={answerLabel} className="grid gap-3 sm:grid-cols-3">
+          <p id={answerLabel} className="text-primary text-sm font-semibold sm:col-span-full">
+            שלב 2: מה התשובה שלכם?
+          </p>
           {OPTIONS.map((option) => (
             <Button
               key={option.value}
@@ -92,8 +94,11 @@ export function PersonalRsvpButtons({
               aria-pressed={selected === option.value}
               className="h-auto min-h-16 flex-col gap-1 py-3"
             >
+              {selected === option.value && (
+                <Icon name="check-circle" strokeWidth={2} className="size-5" />
+              )}
               <span>{option.label}</span>
-              <span className="text-xs font-normal opacity-80">{option.description}</span>
+              <span className="text-xs font-normal">{option.description}</span>
             </Button>
           ))}
         </div>

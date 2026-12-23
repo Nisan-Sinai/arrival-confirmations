@@ -179,6 +179,15 @@ function SubmitButton({
 const OPTIONAL = 'לא חובה';
 
 function GuestFields({ guest }: { readonly guest?: ManagedGuest }) {
+  /*
+   * Adding a guest on a phone takes a name, a number and a head count, and the four
+   * optional fields put the button a full screen below them. They wait behind a control
+   * there. An existing guest is opened with everything showing: a table number that is
+   * already filled in must not look as though it was lost.
+   */
+  const [showOptional, setShowOptional] = useState(guest !== undefined);
+  const optional = showOptional ? undefined : 'max-sm:hidden';
+
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <Field label="שם מלא" required>
@@ -205,7 +214,19 @@ function GuestFields({ guest }: { readonly guest?: ManagedGuest }) {
           defaultValue={guest?.partySize ?? 1}
         />
       </Field>
-      <Field label="אימייל" hint={OPTIONAL}>
+      {guest === undefined && (
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-expanded={showOptional}
+          className="justify-self-start sm:hidden"
+          onClick={() => setShowOptional((current) => !current)}
+        >
+          <Icon name={showOptional ? 'minus' : 'plus'} strokeWidth={2} />
+          אימייל, שולחן, מושב והערות
+        </Button>
+      )}
+      <Field label="אימייל" hint={OPTIONAL} className={optional}>
         <Input
           name="email"
           type="email"
@@ -216,13 +237,13 @@ function GuestFields({ guest }: { readonly guest?: ManagedGuest }) {
           defaultValue={guest?.email ?? ''}
         />
       </Field>
-      <Field label="שולחן" hint={OPTIONAL}>
+      <Field label="שולחן" hint={OPTIONAL} className={optional}>
         <Input name="tableName" defaultValue={guest?.tableName ?? ''} />
       </Field>
-      <Field label="מושב" hint={OPTIONAL}>
+      <Field label="מושב" hint={OPTIONAL} className={optional}>
         <Input name="seatNumber" defaultValue={guest?.seatNumber ?? ''} />
       </Field>
-      <Field label="הערות" hint={OPTIONAL} className="sm:col-span-2 lg:col-span-3">
+      <Field label="הערות" hint={OPTIONAL} className={cn('sm:col-span-2 lg:col-span-3', optional)}>
         <Textarea name="notes" rows={2} defaultValue={guest?.notes ?? ''} />
       </Field>
     </div>
@@ -577,6 +598,15 @@ export function GuestManagementPanel({
                 className="mt-6"
               />
 
+              {/* The button in each row is a bare tick on a phone, so its meaning is given
+                  once here instead of in every row. */}
+              {mode === 'owner' && filteredGuests.length > 0 && (
+                <p className="text-muted-foreground mt-3 flex items-center gap-1.5 text-xs sm:hidden">
+                  <Icon name="check" strokeWidth={2.2} className="size-3.5" />
+                  לחיצה על הסימן מעדכנת שהאורח הגיע לאירוע.
+                </p>
+              )}
+
               {filteredGuests.length === 0 ? (
                 <div className="border-border mt-5 rounded-2xl border border-dashed p-6 text-center">
                   <p className="text-primary font-semibold">לא נמצאו מוזמנים מתאימים</p>
@@ -683,8 +713,12 @@ export function GuestManagementPanel({
                                 </span>
                                 {guest.tableName !== null && guest.tableName.trim() !== '' && (
                                   <>
-                                    <span aria-hidden="true">·</span>
-                                    <span>שולחן {guest.tableName}</span>
+                                    <span aria-hidden="true" className="max-sm:hidden">
+                                      ·
+                                    </span>
+                                    <span className="max-sm:basis-full">
+                                      שולחן {guest.tableName}
+                                    </span>
                                   </>
                                 )}
                               </p>

@@ -77,7 +77,49 @@ describe('RsvpForm', () => {
 
     await user.click(screen.getByRole('radio', { name: 'לא נוכל להגיע' }));
 
-    expect(screen.queryByLabelText('מבוגרים')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('מבוגרים')).not.toBeVisible();
+  });
+
+  /** One mistaken tap used to turn a family of five back into one adult. */
+  it('gives back what was filled in when a guest changes their mind', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.click(screen.getByRole('button', { name: 'עוד מבוגרים' }));
+    await user.selectOptions(screen.getByLabelText('צד משפחה'), 'side_b');
+    await user.type(screen.getByLabelText('דרישות תזונה'), 'ללא גלוטן');
+
+    await user.click(screen.getByRole('radio', { name: 'לא נוכל להגיע' }));
+    await user.click(screen.getByRole('radio', { name: 'נגיע בשמחה' }));
+
+    expect(screen.getByLabelText('מבוגרים')).toHaveValue(2);
+    expect(screen.getByText('סה״כ 2 אורחים')).toBeInTheDocument();
+    expect(screen.getByLabelText('צד משפחה')).toHaveValue('side_b');
+    expect(screen.getByLabelText('דרישות תזונה')).toHaveValue('ללא גלוטן');
+  });
+
+  /** Dietary needs can reveal a medical condition: a decline must not carry them along. */
+  it('sends neither counts nor dietary details with a decline', async () => {
+    const user = userEvent.setup();
+    const { container } = renderForm();
+    await user.type(screen.getByLabelText('דרישות תזונה'), 'ללא גלוטן');
+
+    await user.click(screen.getByRole('radio', { name: 'לא נוכל להגיע' }));
+
+    const sent = new FormData(container.querySelector('form')!);
+    expect(sent.get('attendanceStatus')).toBe('not_attending');
+    for (const name of ['adultsCount', 'childrenCount', 'familySide', 'dietaryRequirements']) {
+      expect(sent.has(name)).toBe(false);
+    }
+  });
+
+  it('says so when the head count is not a whole number', async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.clear(screen.getByLabelText('מבוגרים'));
+    await user.type(screen.getByLabelText('מבוגרים'), '1.5');
+
+    expect(screen.getByText('מספר האורחים צריך להיות מספר שלם')).toBeInTheDocument();
   });
 
   it('asks whether they are coming before asking who they are', () => {
@@ -106,8 +148,8 @@ describe('RsvpForm', () => {
 
     await user.click(screen.getByRole('radio', { name: 'לא נוכל להגיע' }));
 
-    expect(screen.queryByLabelText('דרישות תזונה')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('צד משפחה')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('דרישות תזונה')).not.toBeVisible();
+    expect(screen.getByLabelText('צד משפחה')).not.toBeVisible();
     expect(screen.getByLabelText('הערות')).toBeInTheDocument();
   });
 
@@ -225,7 +267,36 @@ describe('RsvpForm', () => {
       await waitFor(() => {
         expect(screen.getByRole('radio', { name: 'לא נוכל להגיע' })).toBeChecked();
       });
-      expect(screen.queryByLabelText('מבוגרים')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('מבוגרים')).not.toBeVisible();
+    });
+
+    it('offers the usual starting numbers after a rejected decline, not empty boxes', async () => {
+      const user = userEvent.setup();
+      actionResult.current = {
+        status: 'error',
+        message: '',
+        fieldErrors: { fullName: 'נא למלא שם מלא' },
+        // What the action really echoes: disabled fields are not submitted at all.
+        values: {
+          fullName: '',
+          phone: '0501234567',
+          attendanceStatus: 'not_attending',
+          adultsCount: '',
+          childrenCount: '',
+          babiesCount: '',
+          familySide: '',
+          dietaryRequirements: '',
+          notes: '',
+        },
+      };
+      renderForm();
+      await user.click(submit());
+      await waitFor(() => expect(screen.getByLabelText('מבוגרים')).not.toBeVisible());
+
+      await user.click(screen.getByRole('radio', { name: 'נגיע בשמחה' }));
+
+      expect(screen.getByLabelText('מבוגרים')).toHaveValue(1);
+      expect(screen.getByText('סה״כ אורח אחד')).toBeInTheDocument();
     });
 
     it('reopens the counts when the rejected answer was an acceptance', async () => {
@@ -249,7 +320,7 @@ describe('RsvpForm', () => {
       renderForm();
 
       await user.click(screen.getByRole('radio', { name: 'לא נוכל להגיע' }));
-      expect(screen.queryByLabelText('מבוגרים')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('מבוגרים')).not.toBeVisible();
 
       await user.click(submit());
 

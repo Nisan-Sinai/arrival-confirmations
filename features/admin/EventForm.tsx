@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { CheckboxField, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Alert } from '@/components/ui/feedback';
 import { Icon, type IconName } from '@/components/ui/icons';
+import { useFocusInvalid } from '@/components/ui/use-focus-invalid';
 import { getEventTypePreset, listEventTypePresets } from '@/config/eventTypes';
 
 /**
@@ -98,6 +99,7 @@ function Group({
 
 export function EventForm({ action, submitLabel, defaults = {} }: EventFormProps) {
   const [state, formAction, isPending] = useActionState(action, INITIAL);
+  const form = useFocusInvalid(state);
   const presets = listEventTypePresets();
   const err = (field: string) => state.fieldErrors[field];
 
@@ -142,7 +144,7 @@ export function EventForm({ action, submitLabel, defaults = {} }: EventFormProps
     submitted?.is_active ?? (defaults.is_active === undefined ? true : defaults.is_active);
 
   return (
-    <form action={formAction} className="space-y-8" noValidate>
+    <form ref={form} action={formAction} className="space-y-8" noValidate>
       {defaults.id !== undefined && <input type="hidden" name="eventId" value={defaults.id} />}
 
       <Group title="האירוע" icon="sparkles" hint="סוג האירוע קובע את הנוסח שהאורחים יראו">
@@ -211,7 +213,7 @@ export function EventForm({ action, submitLabel, defaults = {} }: EventFormProps
         </Field>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="קישור Waze" hint="חייב להתחיל ב-https://">
+          <Field label="קישור Waze" hint="חייב להתחיל ב-https://" error={err('wazeUrl')}>
             <Input
               name="wazeUrl"
               type="url"
@@ -220,7 +222,11 @@ export function EventForm({ action, submitLabel, defaults = {} }: EventFormProps
               defaultValue={value('waze_url')}
             />
           </Field>
-          <Field label="קישור Google Maps" hint="חייב להתחיל ב-https://">
+          <Field
+            label="קישור Google Maps"
+            hint="חייב להתחיל ב-https://"
+            error={err('googleMapsUrl')}
+          >
             <Input
               name="googleMapsUrl"
               type="url"
@@ -239,6 +245,7 @@ export function EventForm({ action, submitLabel, defaults = {} }: EventFormProps
           <Field
             label="קישור למתנה (ביט / PayBox)"
             hint="לא חובה. הקישור יופיע בהזמנה לאורחים. חייב להתחיל ב-https://"
+            error={err('giftUrl')}
           >
             <Input
               name="giftUrl"
@@ -314,9 +321,11 @@ export function EventForm({ action, submitLabel, defaults = {} }: EventFormProps
       <div className="border-border bg-card/95 sticky bottom-0 -mx-6 -mb-6 border-t px-6 py-4 backdrop-blur sm:-mx-9 sm:-mb-9 sm:px-9">
         {/* On a phone the bar is stuck to the bottom of the screen, where the accessibility
             and assistant buttons already are. The button stays between the two. */}
-        <Button type="submit" size="lg" loading={isPending} className="flex max-sm:mx-9 sm:w-full">
-          {isPending ? 'שומר…' : submitLabel}
-        </Button>
+        <div className="max-sm:px-9">
+          <Button type="submit" size="lg" block loading={isPending}>
+            {isPending ? 'שומר…' : submitLabel}
+          </Button>
+        </div>
       </div>
     </form>
   );

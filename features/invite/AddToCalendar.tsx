@@ -156,7 +156,7 @@ export function AddToCalendar({ uid, title, date, time, venueName, address }: Ad
         href={googleHref}
         target="_blank"
         rel="noopener noreferrer"
-        className={buttonClass({ variant: 'ghost', size: 'sm' })}
+        className={buttonClass({ variant: 'outline', size: 'sm' })}
       >
         Google Calendar <span className="sr-only"> ({UI_MESSAGES.a11y.externalLink})</span>
       </a>

@@ -79,6 +79,25 @@ describe('GuestManagementPanel', () => {
     expect(screen.getByText('שרה כהן')).toBeInTheDocument();
   });
 
+  it('folds the optional fields of a new guest on a phone, and only of a new one', async () => {
+    const user = userEvent.setup();
+    render(<GuestManagementPanel mode="owner" eventId="e1" guests={guests} />);
+    const table = screen.getByLabelText('שולחן').closest('.max-sm\\:hidden');
+    expect(table).not.toBeNull();
+
+    const toggle = screen.getByRole('button', { name: 'אימייל, שולחן, מושב והערות' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(table).not.toHaveClass('max-sm:hidden');
+
+    // A saved table number must never look as though it had been lost.
+    await user.click(screen.getByText('ישראל ישראלי'));
+    const saved = screen.getByDisplayValue('משפחה');
+    expect(saved.closest('.max-sm\\:hidden')).toBeNull();
+  });
+
   it('mounts a row edit form only once the row is opened', async () => {
     const user = userEvent.setup();
     render(<GuestManagementPanel mode="owner" eventId="e1" guests={guests} />);

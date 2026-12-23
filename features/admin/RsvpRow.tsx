@@ -153,7 +153,7 @@ export function RsvpRow({ rsvp, eventId }: { rsvp: RsvpRowData; eventId: string 
             so the question moves to a line of its own rather than squeezing the name. */}
         <div
           className={cn(
-            'flex items-center justify-end gap-1 print:hidden',
+            'flex items-center justify-end gap-1 max-lg:gap-2 print:hidden',
             confirmingDelete
               ? 'max-lg:col-span-full max-lg:row-start-4'
               : 'max-lg:col-start-3 max-lg:row-span-2 max-lg:row-start-1',

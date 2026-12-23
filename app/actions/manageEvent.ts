@@ -55,11 +55,10 @@ function optionalCount(value: FormDataEntryValue | null): number | null {
 }
 
 /** A URL we are willing to put behind a button a guest will tap. */
-function safeUrl(value: FormDataEntryValue | null): string | null {
-  const text = optional(value);
+function isSafeUrl(text: string): boolean {
   // Only https. A javascript: or data: URL here would be an XSS delivered by the
   // host's own invitation, and the database CHECK enforces the same rule.
-  return text !== null && /^https:\/\//.test(text) ? text : null;
+  return /^https:\/\//.test(text);
 }
 
 interface ParsedEvent {
@@ -90,6 +89,17 @@ function parseEventForm(formData: FormData): ParsedEvent {
   }
   if (!isEventType(eventType)) errors['eventType'] = 'יש לבחור סוג אירוע';
 
+  // Refused out loud. Dropping an unusable link and saving the rest told the host that
+  // everything was saved, and the missing Waze button was then found by a guest. The text
+  // goes back into the field as typed; with an error present nothing reaches the database.
+  const link = (field: 'wazeUrl' | 'googleMapsUrl' | 'giftUrl'): string | null => {
+    const text = optional(formData.get(field));
+    if (text !== null && !isSafeUrl(text)) {
+      errors[field] = 'הקישור צריך להתחיל ב-https://. כדאי להעתיק אותו שוב במלואו.';
+    }
+    return text;
+  };
+
   return {
     values: {
       title: title ?? '',
@@ -105,9 +115,9 @@ function parseEventForm(formData: FormData): ParsedEvent {
       description: optional(formData.get('description')),
       side_a_label: optional(formData.get('sideALabel')),
       side_b_label: optional(formData.get('sideBLabel')),
-      waze_url: safeUrl(formData.get('wazeUrl')),
-      google_maps_url: safeUrl(formData.get('googleMapsUrl')),
-      gift_url: safeUrl(formData.get('giftUrl')),
+      waze_url: link('wazeUrl'),
+      google_maps_url: link('googleMapsUrl'),
+      gift_url: link('giftUrl'),
       expected_guests: optionalCount(formData.get('expectedGuests')),
       is_active: formData.get('isActive') === 'on',
     },

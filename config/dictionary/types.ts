@@ -124,6 +124,10 @@ export type Dictionary = {
     choosePlan: string;
     /** The WhatsApp message a paid card opens. `{plan}` is the plan name. */
     whatsappIntro: string;
+    /** Mobile-only button that reveals the rest of a long feature list. `{count}` is the hidden count. */
+    showMoreFeatures: string;
+    /** Mobile-only button label once the full feature list is expanded. */
+    showFewerFeatures: string;
   };
   /**
    * The notice that surfaces a Supabase auth failure reported in the URL fragment.

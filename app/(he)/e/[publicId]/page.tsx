@@ -139,7 +139,7 @@ export default async function EventPage({ params }: EventPageProps) {
         complete and the form never appears — is a guest who cannot reply at all. The
         rest of the site can fade in; this cannot.
       */}
-      <div id="rsvp" className="w-full max-w-xl scroll-mt-8">
+      <div id="rsvp" className="flex w-full max-w-xl scroll-mt-8 flex-col gap-6">
         {/*
           The same calendar entry the card above offers, repeated on the success state.
 
