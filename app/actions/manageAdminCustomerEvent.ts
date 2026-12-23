@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { readEventLinks } from '@/app/_lib/eventLinks';
 import { assertPlatformOwner } from '@/app/_lib/platformAdmin';
 import type { EventFormState } from '@/app/actions/manageEvent';
 import { isEventType } from '@/config/eventTypes';
@@ -32,11 +33,6 @@ function positivePartySize(value: FormDataEntryValue | null): number | null {
   if (text === null) return 1;
   const parsed = Number(text);
   return Number.isInteger(parsed) && parsed > 0 && parsed <= 100 ? parsed : null;
-}
-
-function safeUrl(value: FormDataEntryValue | null): string | null {
-  const text = optional(value);
-  return text !== null && /^https:\/\//.test(text) ? text : null;
 }
 
 function eventIdFrom(formData: FormData): string | null {
@@ -122,9 +118,7 @@ function parseEventForm(formData: FormData): {
       description: optional(formData.get('description')),
       side_a_label: optional(formData.get('sideALabel')),
       side_b_label: optional(formData.get('sideBLabel')),
-      waze_url: safeUrl(formData.get('wazeUrl')),
-      google_maps_url: safeUrl(formData.get('googleMapsUrl')),
-      gift_url: safeUrl(formData.get('giftUrl')),
+      ...readEventLinks(formData, errors),
       expected_guests: optionalCount(formData.get('expectedGuests')),
       is_active: formData.get('isActive') === 'on',
     },

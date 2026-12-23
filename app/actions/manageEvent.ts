@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
+import { readEventLinks } from '@/app/_lib/eventLinks';
 import { isEventType } from '@/config/eventTypes';
 import { createUserClient } from '@/lib/server/supabase';
 import { generateRawToken } from '@/lib/server/tokens';
@@ -54,13 +55,6 @@ function optionalCount(value: FormDataEntryValue | null): number | null {
   return Number.isInteger(parsed) && parsed > 0 && parsed <= 5000 ? parsed : null;
 }
 
-/** A URL we are willing to put behind a button a guest will tap. */
-function isSafeUrl(text: string): boolean {
-  // Only https. A javascript: or data: URL here would be an XSS delivered by the
-  // host's own invitation, and the database CHECK enforces the same rule.
-  return /^https:\/\//.test(text);
-}
-
 interface ParsedEvent {
   // The generated row type rather than a loose record, so a column renamed in a
   // migration fails here at compile time instead of at runtime.
@@ -89,17 +83,6 @@ function parseEventForm(formData: FormData): ParsedEvent {
   }
   if (!isEventType(eventType)) errors['eventType'] = 'יש לבחור סוג אירוע';
 
-  // Refused out loud. Dropping an unusable link and saving the rest told the host that
-  // everything was saved, and the missing Waze button was then found by a guest. The text
-  // goes back into the field as typed; with an error present nothing reaches the database.
-  const link = (field: 'wazeUrl' | 'googleMapsUrl' | 'giftUrl'): string | null => {
-    const text = optional(formData.get(field));
-    if (text !== null && !isSafeUrl(text)) {
-      errors[field] = 'הקישור צריך להתחיל ב-https://. כדאי להעתיק אותו שוב במלואו.';
-    }
-    return text;
-  };
-
   return {
     values: {
       title: title ?? '',
@@ -115,9 +98,7 @@ function parseEventForm(formData: FormData): ParsedEvent {
       description: optional(formData.get('description')),
       side_a_label: optional(formData.get('sideALabel')),
       side_b_label: optional(formData.get('sideBLabel')),
-      waze_url: link('wazeUrl'),
-      google_maps_url: link('googleMapsUrl'),
-      gift_url: link('giftUrl'),
+      ...readEventLinks(formData, errors),
       expected_guests: optionalCount(formData.get('expectedGuests')),
       is_active: formData.get('isActive') === 'on',
     },
