@@ -54,6 +54,7 @@ export type Dictionary = {
     attendanceRequired: string;
     countNegative: string;
     countTooLarge: string;
+    attendeesRequired: string;
     consentRequired: string;
     notesTooLong: string;
     dietaryTooLong: string;

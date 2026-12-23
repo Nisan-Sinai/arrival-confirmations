@@ -1,15 +1,17 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 
 import { canAcceptRsvp, getEventLicense } from '@/app/_lib/eventLicenses';
+import { forgetDeletedReply } from '@/app/_lib/guestReply';
 import { isMonetizedEvent } from '@/app/_lib/plans';
 import { appConfig } from '@/config/event.config';
 import { UI_MESSAGES } from '@/config/messages';
 import { resolveClientIpHash } from '@/lib/server/ip';
+import { isWellFormedRawToken } from '@/lib/server/inviteSession';
 import { createPrivilegedClient } from '@/lib/server/supabase';
-import { hashIdentity, issueToken, TOKEN_PURPOSES } from '@/lib/server/tokens';
+import { hashIdentity, hashToken, issueToken, TOKEN_PURPOSES } from '@/lib/server/tokens';
 import { parseRsvpSubmission, toFieldErrors } from '@/schemas/rsvp';
 
 /** What the guest typed, echoed back verbatim so a rejection does not empty the form. */
@@ -52,6 +54,14 @@ function submittedValues(formData: FormData): RsvpFormValues {
     dietaryRequirements: raw(formData, 'dietaryRequirements'),
     notes: raw(formData, 'notes'),
   };
+}
+
+/**
+ * One cookie for each event and number, since a phone answers for more than one relative.
+ * Neither can be read out of the name.
+ */
+function replyCookieName(eventId: string, phone: string): string {
+  return `ac_rsvp_${hashIdentity(`${eventId}:${phone}`, TOKEN_PURPOSES.update).slice(0, 24)}`;
 }
 
 function successMessage(status: string): string {
@@ -111,7 +121,7 @@ export async function submitRsvpAction(
     supabase.from('rsvps').select('id', { count: 'exact', head: true }).eq('event_id', event.id),
     supabase
       .from('rsvps')
-      .select('id')
+      .select('id, updated_at')
       .eq('event_id', event.id)
       .eq('phone_normalized', submission.phone)
       .maybeSingle(),
@@ -150,10 +160,17 @@ export async function submitRsvpAction(
   const fingerprint = hashIdentity(
     JSON.stringify([
       submission.phone,
+      submission.fullName,
+      submission.familySide,
       submission.attendanceStatus,
       submission.adultsCount,
       submission.childrenCount,
       submission.babiesCount,
+      submission.dietaryRequirements,
+      submission.notes,
+      // What is being replaced, so that going back to an earlier answer is a new request
+      // rather than a repeat of the one that first gave it.
+      existingResult.data?.updated_at ?? null,
     ]),
     TOKEN_PURPOSES.idempotency,
   );
@@ -161,7 +178,20 @@ export async function submitRsvpAction(
     `${event.id}:${submission.phone}:${fingerprint}`,
     TOKEN_PURPOSES.idempotency,
   );
-  const updateToken = issueToken(TOKEN_PURPOSES.update);
+
+  if (existingResult.data === null) {
+    await forgetDeletedReply(supabase, event.id, idempotencyKeyHash);
+  }
+
+  // Lets the device that sent a reply change it. The reply stays closed to everyone else
+  // who knows the number, and the answer they get is the same, so nothing tells them that
+  // there was a reply to change.
+  const cookieStore = await cookies();
+  const cookieName = replyCookieName(event.id, submission.phone);
+  const held = cookieStore.get(cookieName)?.value;
+  const updateToken = isWellFormedRawToken(held)
+    ? { raw: held, hash: hashToken(held, TOKEN_PURPOSES.update) }
+    : issueToken(TOKEN_PURPOSES.update);
 
   const { data: result, error } = await supabase.rpc('submit_rsvp', {
     p_event_id: event.id,
@@ -180,7 +210,7 @@ export async function submitRsvpAction(
     p_source: 'public_form',
     p_idempotency_key_hash: idempotencyKeyHash,
     p_request_fingerprint: fingerprint,
-    p_update_token_hash: null,
+    p_update_token_hash: updateToken.hash,
     p_new_update_token_hash: updateToken.hash,
     p_update_token_ttl_days: appConfig.updateTokenTtlDays,
     p_idempotency_ttl_hours: appConfig.idempotencyTtlHours,
@@ -196,6 +226,13 @@ export async function submitRsvpAction(
     return { status: 'error', message: UI_MESSAGES.rsvp.unknownError, fieldErrors: {}, values };
   }
 
+  cookieStore.set(cookieName, updateToken.raw, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/e',
+    maxAge: appConfig.updateTokenTtlDays * 24 * 60 * 60,
+  });
   revalidatePath('/e', 'layout');
 
   return {
