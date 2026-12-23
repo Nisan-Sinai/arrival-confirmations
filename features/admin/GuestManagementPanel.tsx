@@ -616,11 +616,15 @@ export function GuestManagementPanel({
                     return (
                       <li
                         key={guest.id}
+                        // Nothing in a row is animated or moved by a transform. Each one is
+                        // repeated for every guest, and with eight hundred of them WebKit
+                        // could not keep up with a tap on this page.
+                        //
                         // Keep the real height of collapsed rows in layout. Their phone
                         // and seating details can wrap, so an estimated height moves the
                         // WhatsApp target while a long anchor jump is still scrolling.
                         className={cn(
-                          'border-border relative rounded-2xl border transition-colors duration-(--duration-fast)',
+                          'border-border relative rounded-2xl border',
                           arrived ? 'border-success/30 bg-success-soft/30' : 'bg-card',
                         )}
                       >
@@ -643,8 +647,8 @@ export function GuestManagementPanel({
                             // on every row, which the browser re-checks down a list of
                             // eight hundred whenever anything on the page opens.
                             className={cn(
-                              'absolute end-12 z-10 shrink-0 -translate-y-1/2 sm:end-24',
-                              openGuestIds.has(guest.id) ? 'top-9' : 'top-1/2',
+                              'absolute end-12 z-10 shrink-0 sm:end-24',
+                              openGuestIds.has(guest.id) ? 'top-4' : 'inset-y-0 my-auto h-fit',
                             )}
                           >
                             <input type="hidden" name="eventId" value={eventId} />
@@ -661,7 +665,7 @@ export function GuestManagementPanel({
                               aria-pressed={arrived}
                               aria-label={arrived ? 'הגיע' : 'סימון הגעה'}
                               title={arrived ? 'הגיע' : 'סימון הגעה'}
-                              className="gap-1.5 max-sm:w-10 max-sm:px-0"
+                              className="gap-1.5 transition-none duration-0 max-sm:w-10 max-sm:px-0"
                             >
                               <Icon name="check" strokeWidth={2.2} />
                               {/* Named on every screen, printed where there is room for it:
@@ -722,12 +726,12 @@ export function GuestManagementPanel({
                                 )}
                               </p>
                             </div>
-                            <span className="text-muted-foreground absolute end-4 top-1/2 inline-flex shrink-0 -translate-y-1/2 items-center gap-1 text-sm group-open:top-9">
+                            <span className="text-muted-foreground absolute inset-y-0 end-4 inline-flex shrink-0 items-center gap-1 text-sm group-open:bottom-auto group-open:h-18">
                               <span className="hidden sm:inline">עריכה</span>
                               <Icon
                                 name="chevron-down"
                                 strokeWidth={2}
-                                className="size-4 transition-transform duration-(--duration-base) group-open:rotate-180"
+                                className="size-4 group-open:rotate-180"
                               />
                             </span>
                           </summary>
