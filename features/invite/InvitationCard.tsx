@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { buttonClass } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icons';
 import { EVENT_TIMEZONE } from '@/config/event.config';
-import { getEventTypePreset, invitationHeading } from '@/config/eventTypes';
+import { calendarTitle, getEventTypePreset, invitationHeading } from '@/config/eventTypes';
 import { UI_MESSAGES } from '@/config/messages';
 import { AddToCalendar } from '@/features/invite/AddToCalendar';
 import { Countdown } from '@/features/invite/Countdown';
@@ -58,7 +58,13 @@ export function InvitationCard({
   showRsvpAction?: boolean;
 }) {
   const preset = getEventTypePreset(event.event_type);
-  const heading = invitationHeading(preset);
+  // An unlisted occasion has no name of its own to stand between "you are invited to the
+  // event of" and the person. There the sentence runs straight into the name, and the
+  // heading goes above it.
+  const headingFirst = preset.value === 'other';
+  const heading = (
+    <h1 className="text-primary mt-3 text-2xl sm:mt-4 sm:text-3xl">{invitationHeading(preset)}</h1>
+  );
   const { weekday, date } = formatGregorian(event.event_date!);
   const ceremonyTime = formatTime(event.ceremony_time);
   const receptionTime = formatTime(event.reception_time);
@@ -73,6 +79,7 @@ export function InvitationCard({
         <Emblem theme={ornamentThemeFor(event.event_type)} />
       </div>
 
+      {headingFirst && heading}
       <p className="text-foreground mt-4 text-base leading-relaxed sm:mt-5 sm:text-lg">
         {preset.blessingLine}
         <br />
@@ -84,7 +91,7 @@ export function InvitationCard({
         occasion stays the `h1`: it is what the page is, and it is the same on every
         invitation of its kind.
       */}
-      <h1 className="text-primary mt-3 text-2xl sm:mt-4 sm:text-3xl">{heading}</h1>
+      {!headingFirst && heading}
       <p className="mt-1 font-[family-name:var(--font-display)] text-[clamp(2.75rem,1.6rem+5.6vw,5.5rem)] leading-[1.1] text-balance text-(--paper-2)">
         {event.honoree_display_name}
       </p>
@@ -183,7 +190,7 @@ export function InvitationCard({
             own memory. */}
         <AddToCalendar
           uid={event.public_id!}
-          title={`${heading} — ${event.honoree_display_name}`}
+          title={calendarTitle(preset, event)}
           date={event.event_date!}
           time={event.ceremony_time}
           venueName={event.venue_name!}

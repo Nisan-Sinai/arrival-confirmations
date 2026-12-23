@@ -195,6 +195,21 @@ export function invitationHeading(preset: EventTypePreset): string {
   return preset.value === 'other' ? 'הזמנה' : preset.label;
 }
 
+/**
+ * What the guest's calendar calls the event.
+ *
+ * Months later it is read between a dentist and a meeting, where "invitation" says nothing.
+ * An event of no listed kind has only the host's own title to say what it is.
+ */
+export function calendarTitle(
+  preset: EventTypePreset,
+  event: { readonly title: string | null; readonly honoree_display_name: string | null },
+): string {
+  const ownTitle = event.title?.trim() ?? '';
+  if (preset.value === 'other' && ownTitle !== '') return ownTitle;
+  return `${invitationHeading(preset)} — ${event.honoree_display_name}`;
+}
+
 export function listEventTypePresets(): readonly EventTypePreset[] {
   return EVENT_TYPES.map((type) => EVENT_TYPE_PRESETS[type]);
 }

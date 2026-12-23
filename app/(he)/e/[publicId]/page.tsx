@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import { getEventTypePreset, invitationHeading } from '@/config/eventTypes';
+import { calendarTitle, getEventTypePreset, invitationHeading } from '@/config/eventTypes';
 import { GiftLink } from '@/features/invite/GiftLink';
 import { InvitationPalette } from '@/features/invite/InvitationPalette';
 import { InvitationStage, RsvpBand } from '@/features/invite/InvitationStage';
@@ -122,7 +122,7 @@ export default async function EventPage({ params }: EventPageProps) {
           sideBLabel={event.side_b_label ?? preset.defaultSideBLabel}
           calendar={{
             uid: event.public_id!,
-            title: `${invitationHeading(preset)} — ${event.honoree_display_name}`,
+            title: calendarTitle(preset, event),
             date: event.event_date!,
             time: event.ceremony_time,
             venueName: event.venue_name!,

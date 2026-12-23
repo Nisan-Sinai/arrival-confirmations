@@ -113,4 +113,10 @@ describe('InvitationCard content', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'הזמנה' })).toBeInTheDocument();
     expect(screen.queryByText('אירוע אחר')).not.toBeInTheDocument();
   });
+
+  it('runs the sentence of an unlisted occasion straight into the name', () => {
+    render(<InvitationCard event={event({ event_type: 'other' })} />);
+    const sentence = screen.getByText(/שמחים להזמינכם לאירוע של/);
+    expect(sentence.nextElementSibling).toHaveTextContent('נועה ואיתי');
+  });
 });

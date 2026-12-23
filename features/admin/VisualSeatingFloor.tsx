@@ -223,15 +223,15 @@ export function VisualSeatingFloor({
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="bg-primary-foreground/10 rounded-2xl px-3 py-2">
               <p className="text-2xl font-black tabular-nums">{analytics.assignedPeople}</p>
-              <p className="text-primary-foreground/70 text-[11px]">משובצים</p>
+              <p className="text-xs">משובצים</p>
             </div>
             <div className="bg-primary-foreground/10 rounded-2xl px-3 py-2">
               <p className="text-2xl font-black tabular-nums">{analytics.unassignedPeople}</p>
-              <p className="text-primary-foreground/70 text-[11px]">ממתינים</p>
+              <p className="text-xs">ממתינים</p>
             </div>
             <div className="bg-primary-foreground/10 rounded-2xl px-3 py-2">
               <p className="text-2xl font-black tabular-nums">{analytics.emptySeats}</p>
-              <p className="text-primary-foreground/70 text-[11px]">פנויים</p>
+              <p className="text-xs">פנויים</p>
             </div>
           </div>
         </div>
