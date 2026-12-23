@@ -25,6 +25,9 @@ const INITIAL: PremiumToolState = { status: 'idle', message: '' };
 /** The shared text padding left a colour input as a hairline; a swatch needs its own box. */
 const COLOUR_WELL = 'h-12 cursor-pointer p-1.5';
 
+/** The preview behind glass is cut off after a screenful, so more rows are never seen. */
+const PREVIEW_GUESTS = 12;
+
 export interface PremiumGuestRow extends ProSeatingGuest {
   readonly phone: string;
   readonly attendanceStatus: PremiumAttendanceStatus;
@@ -81,6 +84,7 @@ export function PremiumToolsPanel({
   );
   const [seatingState, seatingAction, savingSeating] = useActionState(saveSeatingAction, INITIAL);
   const tables = seatingSummary(guests);
+  const seatingRows = locked ? guests.slice(0, PREVIEW_GUESTS) : guests;
   const visualSeatingVersion = guests
     .map((guest) => `${guest.id}:${guest.tableId ?? ''}:${guest.seatLocked ? '1' : '0'}`)
     .join('|');
@@ -200,6 +204,7 @@ export function PremiumToolsPanel({
           title="שולחנות ומושבים"
           hint="שיוך כל מוזמן לשולחן ולמושב"
           defaultOpen={locked}
+          buildOnOpen
         >
           <p className="text-muted-foreground text-sm leading-relaxed">
             מסלול Pro מוסיף קיבולת, אזורים, קבוצות, נגישות, הושבה אוטומטית, נעילות, דוחות ונקודות
@@ -236,7 +241,7 @@ export function PremiumToolsPanel({
                     </tr>
                   </thead>
                   <tbody>
-                    {guests.map((guest) => (
+                    {seatingRows.map((guest) => (
                       <tr key={guest.id} className={PHONE_ROW}>
                         <td className="px-4 py-3 font-medium max-sm:px-0">
                           {guest.fullName}

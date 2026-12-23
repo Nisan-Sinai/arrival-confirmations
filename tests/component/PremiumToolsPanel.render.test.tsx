@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/app/actions/managePremiumTools', () => ({
@@ -97,5 +97,42 @@ describe('PremiumToolsPanel renders on the guest page', () => {
     expect(open()).toEqual([true, true, true]);
     // The preview stays out of reach: nothing in it may take focus or a click.
     expect(document.querySelector('[data-section-disclosure]')?.closest('[inert]')).not.toBeNull();
+  });
+
+  /** One line of inputs for each guest, on a page that already lists every guest. */
+  describe('the seating table', () => {
+    const guests = Array.from({ length: 30 }, (_, i) => ({ ...guest, id: `g${i}` }));
+    const props = {
+      eventId: 'e1',
+      guests,
+      branding,
+      isPro: false,
+      attendeeLimit: 1000,
+      seatingTables: [],
+      snapshotCount: 0,
+    };
+    const rows = () => document.querySelectorAll('#tool-seating input[name="tableName"]').length;
+
+    it('is built when its row is first opened, and kept after it closes', () => {
+      render(<PremiumToolsPanel {...props} />);
+      const row = document.querySelector<HTMLDetailsElement>('#tool-seating details')!;
+      expect(rows()).toBe(0);
+
+      row.open = true;
+      fireEvent(row, new Event('toggle'));
+      expect(rows()).toBe(30);
+      fireEvent.change(screen.getAllByLabelText('שולחן עבור דוד כהן')[0]!, {
+        target: { value: '7' },
+      });
+
+      row.open = false;
+      fireEvent(row, new Event('toggle'));
+      expect(screen.getAllByLabelText('שולחן עבור דוד כהן')[0]).toHaveValue('7');
+    });
+
+    it('shows only the first lines behind the glass', () => {
+      render(<PremiumToolsPanel {...props} locked />);
+      expect(rows()).toBe(12);
+    });
   });
 });
