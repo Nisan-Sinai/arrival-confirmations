@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 
+import { cn } from '@/lib/utils';
+
 /**
  * Countdown to the event (§5).
  *
@@ -70,9 +72,15 @@ function unitLabel(value: number, unit: (typeof UNITS)[number]): string {
   return unit.many;
 }
 
-/** One unit of the clock, on a sheet of the invitation's own paper. */
-const TILE =
-  'text-primary-foreground flex w-15 flex-col items-center rounded-2xl bg-(--paper-2) py-3 sm:w-22 sm:py-4';
+/** One unit of the clock: a figure and its name, with a hairline between it and the next. */
+const TILE = 'text-primary flex w-18 flex-col items-center py-1 sm:w-30';
+
+const ROW = 'divide-border-strong flex items-stretch justify-center divide-x';
+
+const FIGURE =
+  'font-[family-name:var(--font-display)] text-[1.75rem] leading-none font-light sm:text-[2.75rem]';
+
+const UNIT_NAME = 'text-muted-foreground mt-2 text-xs sm:text-sm';
 
 export function Countdown({ targetMs }: CountdownProps) {
   /**
@@ -118,17 +126,11 @@ export function Countdown({ targetMs }: CountdownProps) {
    */
   if (!mounted) {
     return (
-      <div
-        className="flex items-stretch justify-center gap-2 sm:gap-3"
-        dir="ltr"
-        aria-hidden="true"
-      >
+      <div className={ROW} dir="ltr" aria-hidden="true">
         {UNITS.map((unit) => (
           <div key={unit.key} className={TILE}>
-            <span className="font-[family-name:var(--font-display)] text-2xl leading-none opacity-40 sm:text-4xl">
-              ––
-            </span>
-            <span className="mt-1.5 text-xs sm:text-sm">{unit.many}</span>
+            <span className={cn(FIGURE, 'opacity-40')}>––</span>
+            <span className={UNIT_NAME}>{unit.many}</span>
           </div>
         ))}
       </div>
@@ -137,7 +139,7 @@ export function Countdown({ targetMs }: CountdownProps) {
 
   if (remaining === null) {
     return (
-      <p className="text-primary text-center text-lg font-semibold">
+      <p className="text-primary text-center font-[family-name:var(--font-display)] text-xl">
         {isOver ? 'האירוע כבר התקיים. תודה שחגגתם איתנו!' : 'היום חוגגים! מחכים לכם'}
       </p>
     );
@@ -145,7 +147,7 @@ export function Countdown({ targetMs }: CountdownProps) {
 
   return (
     <div
-      className="flex items-stretch justify-center gap-2 sm:gap-3"
+      className={ROW}
       /*
        * Forced left-to-right. The surrounding page is RTL, which lays flex children
        * right-to-left and put the seconds first — the figures read as 22, 59, 17, 2
@@ -170,13 +172,10 @@ export function Countdown({ targetMs }: CountdownProps) {
             Each unit therefore moves on its own schedule — seconds every second, days
             once a day — rather than the whole row twitching together.
           */}
-          <span
-            key={remaining[unit.key]}
-            className="tick font-[family-name:var(--font-display)] text-2xl leading-none sm:text-4xl"
-          >
+          <span key={remaining[unit.key]} className={cn('tick', FIGURE)}>
             {remaining[unit.key]}
           </span>
-          <span className="mt-1.5 text-xs sm:text-sm">{unitLabel(remaining[unit.key], unit)}</span>
+          <span className={UNIT_NAME}>{unitLabel(remaining[unit.key], unit)}</span>
         </div>
       ))}
     </div>

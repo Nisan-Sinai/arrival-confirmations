@@ -23,7 +23,7 @@ export function PersonalInviteSendList({ guests }: { guests: readonly InviteSend
       className="scroll-mt-32 p-4 sm:p-7"
     >
       <p className="text-eyebrow text-accent-strong font-semibold">קישורים אישיים · אחד-אחד</p>
-      <h2 className="text-primary mt-1 text-xl font-bold sm:text-2xl">שליחה אישית ב־WhatsApp</h2>
+      <h2 className="text-primary mt-1 text-xl font-medium sm:text-2xl">שליחה אישית ב־WhatsApp</h2>
       <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
         לכל מוזמן קישור משלו, וליד כל שם רואים אם הקישור נוצר, אם נפתח ומה הייתה התשובה. יצירת קישור
         חדש מבטלת את הקודם.

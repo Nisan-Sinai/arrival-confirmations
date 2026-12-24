@@ -110,7 +110,7 @@ export default async function AdminAssistantPage() {
             </Alert>
 
             <Card padding="md" className="mt-6">
-              <h2 className="text-primary font-bold">איפה העוזר לא הבין</h2>
+              <h2 className="text-primary font-medium">איפה העוזר לא הבין</h2>
               <ul className="mt-3 divide-y divide-(--color-border)">
                 {summary.byContext.map((row) => (
                   <li key={row.context} className="flex items-center justify-between gap-3 py-2.5">
@@ -130,7 +130,7 @@ export default async function AdminAssistantPage() {
 
             {summary.topTopics.length > 0 && (
               <Card padding="md" className="mt-4">
-                <h2 className="text-primary font-bold">על מה שואלים</h2>
+                <h2 className="text-primary font-medium">על מה שואלים</h2>
                 <ul className="mt-3 space-y-2.5">
                   {summary.topTopics.map((row) => (
                     <li key={row.topic}>
@@ -158,7 +158,7 @@ export default async function AdminAssistantPage() {
             )}
 
             <Card padding="md" className="mt-4">
-              <h2 className="text-primary font-bold">לפי יום</h2>
+              <h2 className="text-primary font-medium">לפי יום</h2>
               <ul className="mt-3 divide-y divide-(--color-border)">
                 {summary.days.slice(0, 14).map((row) => (
                   <li

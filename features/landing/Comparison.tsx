@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { buttonClass } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icons';
 import { Container } from '@/components/ui/layout';
-import { WrittenHeading } from '@/features/landing/WrittenHeading';
 import { localePath, type Locale } from '@/lib/i18n';
 
 /**
@@ -88,13 +87,11 @@ export function Comparison({ locale }: { locale: Locale }) {
   const copy = COPY[locale];
 
   return (
-    <section className="bg-(--paper-glow) py-16 sm:py-24">
+    <section className="bg-surface-soft py-20 sm:py-28">
       <Container width="wide">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-h1 text-primary">
-            <WrittenHeading text={copy.title} trigger="scroll" />
-          </h2>
-          <p className="text-secondary-foreground mt-4 text-lg leading-relaxed">{copy.lead}</p>
+          <h2 className="text-h1 text-primary">{copy.title}</h2>
+          <p className="text-muted-foreground text-lead mt-4">{copy.lead}</p>
         </div>
 
         {/*
@@ -103,35 +100,29 @@ export function Comparison({ locale }: { locale: Locale }) {
           becomes the old way with the new one directly under it.
         */}
         <div className="reveal mx-auto mt-11 max-w-5xl">
-          <div className="shadow-lifted overflow-clip rounded-3xl">
+          <div className="bg-card shadow-raised overflow-clip rounded-3xl">
             <div
               className="hidden font-[family-name:var(--font-display)] text-2xl md:grid md:grid-cols-2"
               aria-hidden="true"
             >
-              <p className="bg-card text-muted-foreground px-8 pt-8 pb-3">{copy.beforeHeading}</p>
-              <p className="text-primary-foreground bg-(--paper-3) px-8 pt-8 pb-3">
-                {copy.afterHeading}
-              </p>
+              <p className="text-muted-foreground px-8 pt-8 pb-3">{copy.beforeHeading}</p>
+              <p className="bg-secondary text-primary px-8 pt-8 pb-3">{copy.afterHeading}</p>
             </div>
             <ul>
               {copy.rows.map((row) => (
                 <li key={row.before} className="group grid md:grid-cols-2">
-                  <p className="bg-card text-muted-foreground flex items-start gap-3 px-5 py-4 leading-relaxed sm:px-8 md:group-last:pb-9">
+                  <p className="text-muted-foreground flex items-start gap-3 px-5 py-4 leading-relaxed sm:px-8 md:group-last:pb-9">
                     <span className="sr-only">{copy.beforeHeading}: </span>
                     <Icon
                       name="x"
                       strokeWidth={2.2}
-                      className="mt-1.5 size-4 shrink-0 text-(--paper-4)"
+                      className="text-muted-foreground/70 mt-1.5 size-4 shrink-0"
                     />
                     {row.before}
                   </p>
-                  <p className="text-primary-foreground flex items-start gap-3 bg-(--paper-3) px-5 py-4 leading-relaxed font-semibold sm:px-8 md:group-last:pb-9">
+                  <p className="bg-secondary text-primary flex items-start gap-3 px-5 py-4 leading-relaxed font-semibold sm:px-8 md:group-last:pb-9">
                     <span className="sr-only">{copy.afterHeading}: </span>
-                    <Icon
-                      name="check"
-                      strokeWidth={2.6}
-                      className="text-accent mt-1.5 size-4 shrink-0"
-                    />
+                    <Icon name="check" strokeWidth={2.6} className="mt-1.5 size-4 shrink-0" />
                     {row.after}
                   </p>
                 </li>

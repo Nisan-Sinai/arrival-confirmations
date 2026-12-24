@@ -1,43 +1,52 @@
 import type { EventType } from '@/config/eventTypes';
+import type { Bouquet } from '@/features/flowers/Flowers';
 import { DEFAULT_EVENT_BRANDING, type EventBranding } from '@/lib/premiumEventTools';
 
 /**
- * The paper an invitation is cut from.
+ * How one invitation looks: which flowers are on it, and the ink it is written in.
  *
- * Six colours, outermost sheet first, ending in the light the text stands in. An event
- * whose host has not chosen colours gets the set that suits the occasion; one whose host
- * has gets a set built from the two they picked.
+ * The paper is always white. An event whose host has not chosen colours gets the flowers
+ * and the ink that suit the occasion; one whose host has is written in the host's colours,
+ * with the painted bunch nearest to them.
  */
-export type PaperPalette = readonly [string, string, string, string, string, string];
+export interface InvitationLook {
+  readonly bouquet: Bouquet;
+  /** Text, and the ground under the flowers at the foot of the page. */
+  readonly ink: string;
+  /** The names, and the button. */
+  readonly strong: string;
+  /** Small touches: rules, icons. Never text on its own. */
+  readonly petal: string;
+  /** A tint barely off the paper. */
+  readonly tint: string;
+}
 
-/** The site's own colours, and those of any occasion without a set to itself. */
-export const HOUSE_PALETTE: PaperPalette = [
-  '#4a0f2a',
-  '#85173b',
-  '#bf2a45',
-  '#e8604c',
-  '#fb9d6c',
-  '#ffe3c6',
-];
-const SKY: PaperPalette = ['#12305a', '#1d4f86', '#3b7db8', '#79b0d9', '#b5d8ee', '#eaf5fc'];
-const ROSE: PaperPalette = ['#5a1340', '#93245f', '#c94a80', '#e889a6', '#f6bccb', '#fdecf0'];
-const TEKHELET: PaperPalette = ['#0d2f3f', '#14556b', '#1f8390', '#5bb3ac', '#a9d9c9', '#ecf7f0'];
-const MARIGOLD: PaperPalette = ['#5b1a0e', '#9a3412', '#d2590f', '#f0922b', '#fbc565', '#fff1cf'];
-const PARTY: PaperPalette = ['#6b1a45', '#a82351', '#e4504f', '#f58a45', '#fcc765', '#fff4d6'];
-
-const BY_EVENT_TYPE: Readonly<Record<EventType, PaperPalette>> = {
-  brit_mila: SKY,
-  pidyon_haben: SKY,
-  upsherin: SKY,
-  britah: ROSE,
-  bat_mitzvah: ROSE,
-  bar_mitzvah: TEKHELET,
-  henna: MARIGOLD,
-  birthday: PARTY,
-  engagement: HOUSE_PALETTE,
-  wedding: HOUSE_PALETTE,
-  other: HOUSE_PALETTE,
+const LOOKS: Readonly<Record<EventType | 'house', InvitationLook>> = {
+  house: look('house', '#18382f', '#235a4b', '#eda9ab', '#f0f5ef'),
+  wedding: look('wedding', '#1c3a33', '#2c6052', '#e7a9a6', '#f3f5ef'),
+  engagement: look('engagement', '#4b1535', '#a02862', '#f0a3c4', '#fdf1f6'),
+  henna: look('henna', '#54200f', '#a8420f', '#f3ad4e', '#fff5e6'),
+  brit_mila: look('brit_mila', '#16335c', '#28579a', '#8fbbe6', '#eff6fd'),
+  britah: look('britah', '#561f3c', '#ad3a70', '#f3a9c6', '#fef2f7'),
+  pidyon_haben: look('pidyon_haben', '#123c46', '#1c6673', '#7dbcc0', '#edf6f6'),
+  upsherin: look('upsherin', '#2c3d1d', '#4b6a26', '#f1c75a', '#fbf8e8'),
+  bar_mitzvah: look('bar_mitzvah', '#1a2a5a', '#2f4d9c', '#8aa9e2', '#f0f4fc'),
+  bat_mitzvah: look('bat_mitzvah', '#38225f', '#67449f', '#bba0e2', '#f6f1fc'),
+  birthday: look('birthday', '#4d2114', '#b5432b', '#f6a982', '#fff4ec'),
+  other: look('other', '#4a1519', '#a82631', '#ef9a8b', '#fdf2ef'),
 };
+
+function look(
+  bouquet: Bouquet,
+  ink: string,
+  strong: string,
+  petal: string,
+  tint: string,
+): InvitationLook {
+  return { bouquet, ink, strong, petal, tint };
+}
+
+export const HOUSE_LOOK = LOOKS.house;
 
 type Oklab = readonly [number, number, number];
 
@@ -75,84 +84,84 @@ function toHex([L, a, b]: Oklab): string {
     .join('')}`;
 }
 
-/**
- * A colour part of the way between two others.
- *
- * Neighbouring hues travel round the wheel, so burgundy reaches gold through terracotta
- * and not through brown. Hues on opposite sides take the straight line, because the way
- * round between a blue and a gold passes through a green nobody chose.
- */
-function mix(from: Oklab, to: Oklab, t: number): Oklab {
-  const at = (a: number, b: number) => a + (b - a) * t;
-  const [fromChroma, toChroma] = [Math.hypot(from[1], from[2]), Math.hypot(to[1], to[2])];
-  const fromHue = Math.atan2(from[2], from[1]);
-  const turn = Math.atan2(to[2], to[1]) - fromHue;
-  const shortest = Math.atan2(Math.sin(turn), Math.cos(turn));
-  if (Math.min(fromChroma, toChroma) < 0.02 || Math.abs(shortest) > 1.75) {
-    return [at(from[0], to[0]), at(from[1], to[1]), at(from[2], to[2])];
-  }
-  const chroma = at(fromChroma, toChroma);
-  const hue = fromHue + shortest * t;
-  return [at(from[0], to[0]), chroma * Math.cos(hue), chroma * Math.sin(hue)];
-}
-
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
+/** Below this much colour a hex is a grey, and its hue is an accident of rounding. */
+const GREY = 0.035;
+
+/** Where on the colour wheel each bunch sits, by the hue its flowers end at. */
+const BY_HUE: readonly (readonly [number, Bouquet])[] = [
+  [18, 'britah'],
+  [48, 'other'],
+  [75, 'henna'],
+  [116, 'upsherin'],
+  [182, 'green'],
+  [236, 'pidyon_haben'],
+  [285, 'bar_mitzvah'],
+  [330, 'bat_mitzvah'],
+  [360, 'britah'],
+];
+
 /**
- * The host's two colours, spread into six sheets.
+ * The painted bunch nearest to the host's colours.
  *
- * Their hue is kept and their lightness is not: a host may pick a pale primary or a black
- * accent, and the invitation still has to be read by a grandparent on a phone. The dark
- * end is held dark enough for white text and the light end light enough for dark text,
- * whatever was chosen.
+ * The primary colour decides, unless it is a grey or a black and the accent is not. Two
+ * greys say "quiet", which is the white and blush of the wedding.
  */
-function fromBrand(primaryColor: string, accentColor: string): PaperPalette {
-  const primary = toOklab(primaryColor);
-  const accent = toOklab(accentColor);
-  const deep: Oklab = [clamp(primary[0], 0.3, 0.42), primary[1], primary[2]];
-  const bright: Oklab = [clamp(accent[0], 0.74, 0.86), accent[1], accent[2]];
-  const between = (t: number) => mix(deep, bright, t);
-  return [
-    toHex([deep[0] * 0.68, deep[1] * 0.75, deep[2] * 0.75]),
-    toHex(deep),
-    toHex(between(0.33)),
-    toHex(between(0.66)),
-    toHex(bright),
-    toHex([0.955, accent[1] * 0.28, accent[2] * 0.28]),
-  ];
+function nearestBouquet(primary: Oklab, accent: Oklab): Bouquet {
+  const colour = [primary, accent].find(([, a, b]) => Math.hypot(a, b) >= GREY);
+  if (colour === undefined) return 'wedding';
+  const hue = ((Math.atan2(colour[2], colour[1]) * 180) / Math.PI + 360) % 360;
+  const deepRed = colour[0] < 0.46 && (hue < 40 || hue > 335);
+  if (deepRed) return 'wine';
+  return BY_HUE.find(([end]) => hue <= end)?.[1] ?? 'wedding';
 }
 
-export function invitationPalette(
+/**
+ * The host's two colours, made safe to read.
+ *
+ * Their hue is kept and their lightness is not: a host may pick a pale primary or a black
+ * accent, and the invitation still has to be read by a grandparent on a phone. Ink and the
+ * names are held dark enough for white paper, whatever was chosen.
+ */
+function fromBrand(primaryColor: string, accentColor: string): InvitationLook {
+  const primary = toOklab(primaryColor);
+  const accent = toOklab(accentColor);
+  const strong: Oklab = [clamp(primary[0], 0.3, 0.47), primary[1], primary[2]];
+  return {
+    bouquet: nearestBouquet(primary, accent),
+    ink: toHex([clamp(strong[0] * 0.72, 0.24, 0.33), strong[1] * 0.7, strong[2] * 0.7]),
+    strong: toHex(strong),
+    petal: toHex([clamp(accent[0], 0.7, 0.86), accent[1], accent[2]]),
+    tint: toHex([0.972, primary[1] * 0.1, primary[2] * 0.1]),
+  };
+}
+
+export function invitationLook(
   eventType: string | null | undefined,
   branding: Pick<EventBranding, 'primaryColor' | 'accentColor'>,
-): PaperPalette {
+): InvitationLook {
   const untouched =
     branding.primaryColor.toUpperCase() === DEFAULT_EVENT_BRANDING.primaryColor &&
     branding.accentColor.toUpperCase() === DEFAULT_EVENT_BRANDING.accentColor;
-  if (untouched) return BY_EVENT_TYPE[eventType as EventType] ?? HOUSE_PALETTE;
+  if (untouched) return LOOKS[eventType as EventType] ?? LOOKS.other;
   return fromBrand(branding.primaryColor, branding.accentColor);
 }
 
-/** The palette as the custom properties the stylesheet's tokens are built on. */
-export function paletteVariables(palette: PaperPalette): Record<string, string> {
-  const [one, two, three, four, five, glow] = palette;
+/** The look as the custom properties the stylesheet's tokens are built on. */
+export function lookVariables({ ink, strong, petal, tint }: InvitationLook) {
   return {
-    '--paper-1': one,
-    '--paper-2': two,
-    '--paper-3': three,
-    '--paper-4': four,
-    '--paper-5': five,
-    '--paper-glow': glow,
-    '--surface-ink': one,
-    '--primary': two,
-    '--primary-hover': one,
-    '--primary-ink': one,
-    '--secondary': glow,
-    '--secondary-foreground': one,
-    '--accent': five,
-    '--accent-soft': glow,
-    '--accent-strong': two,
-    '--accent-foreground': one,
-    '--ring': two,
-  };
+    '--surface-ink': ink,
+    '--surface-soft': tint,
+    '--primary': strong,
+    '--primary-hover': ink,
+    '--primary-ink': ink,
+    '--secondary': tint,
+    '--secondary-foreground': ink,
+    '--accent': petal,
+    '--accent-soft': tint,
+    '--accent-strong': strong,
+    '--accent-foreground': ink,
+    '--ring': strong,
+  } as const;
 }

@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { buttonClass } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icons';
 import { Container } from '@/components/ui/layout';
-import { PaperArch, PaperSheet, Pomegranate } from '@/features/paper/Papercut';
+import { CornerFlowers } from '@/features/flowers/Flowers';
 import { localePath, type Locale } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -96,43 +96,41 @@ export function InteractiveRsvpDemo({ locale }: { locale: Locale }) {
     answer === 'yes' ? copy.selectedYes : answer === 'maybe' ? copy.selectedMaybe : copy.selectedNo;
 
   const stats = [
-    { key: 'yes', label: copy.attending, value: totals.yes, color: 'bg-accent' },
-    { key: 'maybe', label: copy.considering, value: totals.maybe, color: 'bg-(--paper-glow)/45' },
-    { key: 'no', label: copy.declining, value: totals.no, color: 'bg-(--paper-3)' },
+    { key: 'yes', label: copy.attending, value: totals.yes, color: 'bg-primary' },
+    { key: 'maybe', label: copy.considering, value: totals.maybe, color: 'bg-accent' },
+    { key: 'no', label: copy.declining, value: totals.no, color: 'bg-border-strong' },
   ] as const;
 
   return (
-    <section id="demo" aria-labelledby="demo-heading" className="py-16 sm:py-24">
+    <section id="demo" aria-labelledby="demo-heading" className="py-20 sm:py-28">
       <Container width="wide">
         <div className="mx-auto mb-10 max-w-3xl text-center sm:mb-14">
           <h2 id="demo-heading" className="text-h1 text-primary">
             {copy.title}
           </h2>
-          <p className="text-muted-foreground mx-auto mt-4 max-w-2xl text-lg leading-8">
-            {copy.intro}
-          </p>
+          <p className="text-muted-foreground text-lead mx-auto mt-4 max-w-2xl">{copy.intro}</p>
         </div>
 
         <div className="grid items-stretch gap-6 lg:grid-cols-2 lg:gap-8">
-          {/* The guest's side: the invitation, standing in a small arch of its own. */}
-          <div className="relative isolate flex min-w-0 flex-col justify-between overflow-clip rounded-[2rem]">
-            <PaperArch className="paper-arch-card">
-              <PaperSheet depth={4} />
-              <PaperSheet depth={3} />
-              <PaperSheet depth={2} />
-              <PaperSheet depth={1} />
-            </PaperArch>
-            <div className="px-10 pt-20 text-center sm:px-16 sm:pt-24">
-              <Pomegranate className="mx-auto w-12 text-(--paper-3)" />
-              <p className="text-secondary-foreground mt-4">{copy.welcome}</p>
-              <h3 className="mt-1 text-4xl text-(--paper-3) sm:text-6xl">{copy.names}</h3>
+          {/* The guest's side: a wedding invitation, as it arrives. */}
+          <div className="border-border bg-card relative isolate flex min-w-0 flex-col justify-between overflow-clip rounded-3xl border">
+            <CornerFlowers
+              bouquet="wedding"
+              className="-z-1 w-[58%] max-w-80"
+              sizes="(min-width: 640px) 20rem, 58vw"
+            />
+            <div className="px-6 pt-44 text-center sm:px-12 sm:pt-52">
+              <p className="text-muted-foreground">{copy.welcome}</p>
+              <h3 className="mt-2 text-5xl leading-tight font-light tracking-[-0.02em] text-(--primary) sm:text-7xl">
+                {copy.names}
+              </h3>
               <p className="text-foreground mt-3">{copy.wedding}</p>
-              <p className="text-primary mt-2 font-bold">
+              <p className="text-primary mt-1 font-semibold">
                 {copy.date} · {copy.venue}
               </p>
             </div>
-            <div className="bg-card shadow-lifted relative mx-3 mt-9 mb-3 rounded-3xl p-5 sm:mx-6 sm:mb-6 sm:p-6">
-              <h4 className="text-primary text-center text-lg font-bold">{copy.rsvpQuestion}</h4>
+            <div className="bg-surface-soft relative mx-3 mt-9 mb-3 rounded-2xl p-5 sm:mx-5 sm:mb-5 sm:p-6">
+              <h4 className="text-primary text-center text-lg font-medium">{copy.rsvpQuestion}</h4>
               <div
                 role="group"
                 className="mt-4 grid gap-2 sm:grid-cols-3"
@@ -145,7 +143,7 @@ export function InteractiveRsvpDemo({ locale }: { locale: Locale }) {
                     aria-pressed={answer === item}
                     onClick={() => setAnswer(item)}
                     className={cn(
-                      'flex min-h-12 items-center justify-center gap-2 rounded-2xl border px-3 py-2.5 text-sm font-bold transition-colors',
+                      'flex min-h-12 items-center justify-center gap-2 rounded-full border px-3 py-2.5 text-sm font-semibold transition-colors',
                       answer === item
                         ? 'border-primary bg-primary text-primary-foreground'
                         : 'border-border-strong bg-card text-primary hover:bg-secondary/60',
@@ -199,16 +197,16 @@ export function InteractiveRsvpDemo({ locale }: { locale: Locale }) {
           </div>
 
           {/* The host's side: every reply is a dot, so a tap on the left is visible here. */}
-          <div className="bg-surface-ink text-primary-foreground flex min-w-0 flex-col rounded-[2rem] p-6 sm:p-9">
-            <p className="text-accent font-semibold">{copy.dashboard}</p>
-            <h3 className="mt-1 text-2xl sm:text-3xl">{copy.dashboardTitle}</h3>
+          <div className="border-border bg-card flex min-w-0 flex-col rounded-3xl border p-6 sm:p-9">
+            <p className="text-accent-strong font-semibold">{copy.dashboard}</p>
+            <h3 className="text-primary mt-1 text-2xl sm:text-3xl">{copy.dashboardTitle}</h3>
             <div className="mt-7 grid grid-cols-3 gap-3">
               {stats.map((stat) => (
                 <div key={stat.key}>
-                  <span className="block font-[family-name:var(--font-display)] text-5xl leading-none sm:text-6xl">
+                  <span className="text-primary block font-[family-name:var(--font-display)] text-5xl leading-none font-light sm:text-7xl">
                     {stat.value}
                   </span>
-                  <span className="mt-2.5 flex items-center gap-2 text-sm text-white/85 sm:text-base">
+                  <span className="text-muted-foreground mt-2.5 flex items-center gap-2 text-sm sm:text-base">
                     <span
                       aria-hidden="true"
                       className={cn('size-2.5 shrink-0 rounded-full', stat.color)}
@@ -233,21 +231,21 @@ export function InteractiveRsvpDemo({ locale }: { locale: Locale }) {
                   <span
                     key={index}
                     className={cn(
-                      'size-5 rounded-full transition-colors duration-300 sm:size-7',
+                      'size-4.5 rounded-full transition-colors duration-300 sm:size-6',
                       group.color,
                     )}
                   />
                 );
               })}
             </div>
-            <div className="mt-8 flex items-center justify-between gap-4 border-t border-white/20 pt-5">
-              <span className="text-white/85">{copy.selected}</span>
-              <span className="text-accent text-lg font-bold" aria-live="polite">
+            <div className="border-border mt-8 flex items-center justify-between gap-4 border-t pt-5">
+              <span className="text-muted-foreground">{copy.selected}</span>
+              <span className="text-primary text-lg font-semibold" aria-live="polite">
                 {selectedLabel}
                 {answer === 'yes' ? ` · ${guests} ${copy.people}` : ''}
               </span>
             </div>
-            <p className="mt-3 text-sm text-white/75">{copy.demoStats}</p>
+            <p className="text-muted-foreground mt-3 text-sm">{copy.demoStats}</p>
           </div>
         </div>
 

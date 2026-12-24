@@ -6,10 +6,12 @@ import { buttonClass } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icons';
 import { Container, Section } from '@/components/ui/layout';
 import { getDictionary } from '@/config/dictionary';
+import { CornerFlowers } from '@/features/flowers/Flowers';
 import { guideContent } from '@/features/guide/content';
 import { topicPaths, topics, type TopicPath } from '@/features/guide/topics';
 import { SiteHeader } from '@/features/layout/SiteHeader';
 import {
+  directionOf,
   languageAlternates,
   languageTag,
   localePath,
@@ -150,8 +152,13 @@ export function GuidePage({ locale, path = '/guide' }: { locale: Locale; path?: 
           styles. The band gives the article a start: where you are, what it is about,
           and the one action it leads to.
         */}
-        <div className="bg-surface-sand/70 border-border/60 relative overflow-clip border-b">
-          <div aria-hidden="true" className="hero-glow opacity-40" />
+        <div className="border-border/60 relative isolate overflow-clip border-b">
+          <CornerFlowers
+            bouquet="house"
+            corner={directionOf(locale) === 'rtl' ? 'top-left' : 'top-right'}
+            className="-z-1 w-[clamp(20rem,30vw,28rem)] max-lg:hidden"
+            sizes="28rem"
+          />
           <Container className="relative py-12 sm:py-16">
             <div className="mx-auto max-w-3xl">
               <nav aria-label={labels.breadcrumb}>
@@ -172,7 +179,7 @@ export function GuidePage({ locale, path = '/guide' }: { locale: Locale; path?: 
                   </li>
                 </ol>
               </nav>
-              <h1 className="text-h1 text-primary mt-4 font-bold">{content.title}</h1>
+              <h1 className="text-h1 text-primary mt-4">{content.title}</h1>
               <p className="text-lead text-muted-foreground mt-5 leading-relaxed">
                 {content.intro}
               </p>
@@ -240,7 +247,7 @@ export function GuidePage({ locale, path = '/guide' }: { locale: Locale; path?: 
                         >
                           {String(index + 1).padStart(2, '0')}
                         </span>
-                        <h2 className="text-h3 text-primary pt-1 font-semibold">{section.title}</h2>
+                        <h2 className="text-h3 text-primary pt-1">{section.title}</h2>
                       </div>
                       <p className="text-foreground mt-4 leading-[1.85]">{section.body}</p>
                     </section>
@@ -248,7 +255,7 @@ export function GuidePage({ locale, path = '/guide' }: { locale: Locale; path?: 
                 </div>
 
                 <section className="mt-12" aria-labelledby="related-rsvp-guides">
-                  <h2 id="related-rsvp-guides" className="text-h3 text-primary font-semibold">
+                  <h2 id="related-rsvp-guides" className="text-h3 text-primary">
                     {labels.more}
                   </h2>
                   <GuideLinks locale={locale} currentPath={path} />
@@ -283,20 +290,18 @@ export function GuidePage({ locale, path = '/guide' }: { locale: Locale; path?: 
                 </ul>
 
                 {/* The page ends on the action it has been explaining how to take. */}
-                <div className="bg-surface-ink text-primary-foreground mt-12 flex flex-col items-start gap-5 rounded-3xl p-7 sm:flex-row sm:items-center sm:justify-between sm:p-9">
+                <div className="bg-secondary mt-12 flex flex-col items-start gap-5 rounded-3xl p-7 sm:flex-row sm:items-center sm:justify-between sm:p-9">
                   <div>
-                    <p className="font-[family-name:var(--font-display)] text-2xl font-bold">
+                    <p className="text-primary font-[family-name:var(--font-display)] text-2xl">
                       {labels.ctaTitle}
                     </p>
-                    <p className="mt-2 text-sm leading-relaxed text-white/75">{labels.ctaBody}</p>
+                    <p className="text-secondary-foreground mt-2 text-sm leading-relaxed">
+                      {labels.ctaBody}
+                    </p>
                   </div>
                   <Link
                     href={localePath(locale, '/signup')}
-                    className={buttonClass({
-                      variant: 'gold',
-                      className:
-                        'bg-accent text-surface-ink shrink-0 border-transparent hover:bg-(--paper-glow)',
-                    })}
+                    className={buttonClass({ className: 'shrink-0' })}
                   >
                     {header.signup}
                     <Icon name="arrow-forward" className="size-4" />

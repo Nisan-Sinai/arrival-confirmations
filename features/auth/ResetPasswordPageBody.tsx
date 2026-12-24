@@ -29,7 +29,7 @@ export async function ResetPasswordPageBody({ locale }: { locale: Locale }) {
     return (
       <AuthShell locale={locale}>
         <Card padding="lg" className="animate-rise mx-auto w-full max-w-md text-center">
-          <h1 className="text-h2 text-primary font-bold">{auth.resetExpired.title}</h1>
+          <h1 className="text-h2 text-primary">{auth.resetExpired.title}</h1>
           <p className="text-muted-foreground mt-3 leading-relaxed">{auth.resetExpired.body}</p>
           <Link
             href={localePath(locale, '/forgot-password')}

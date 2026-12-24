@@ -13,7 +13,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { StatCard } from '@/components/ui/stat';
 import { UI_MESSAGES } from '@/config/messages';
 import { getEventTypePreset } from '@/config/eventTypes';
-import { EventArch } from '@/features/invite/EventArch';
+import { Sprig } from '@/features/flowers/Flowers';
+import { EventSprig } from '@/features/invite/EventSprig';
 import { DateTile } from '@/features/admin/DateTile';
 import { EventManagementActions } from '@/features/admin/EventManagementActions';
 import {
@@ -141,7 +142,7 @@ export default async function DashboardPage() {
         {rows.length === 0 ? (
           <EmptyState
             className="mt-10"
-            icon={<Icon name="calendar-plus" strokeWidth={1.5} className="size-6" />}
+            picture={<Sprig bouquet="house" eager sizes="8rem" className="mb-5 w-30" />}
             title="עדיין אין לכם אירועים"
             description="צרו את האירוע הראשון, עצבו אותו ובדקו עד 10 אישורי הגעה ללא תשלום."
             action={
@@ -168,7 +169,7 @@ export default async function DashboardPage() {
                   >
                     {/* A band across the card where there is room, and a tile beside the title
                         on a phone, where a band would push the actions off the screen. */}
-                    <EventArch
+                    <EventSprig
                       wide
                       className="max-sm:hidden"
                       eventType={event.event_type}
@@ -177,7 +178,7 @@ export default async function DashboardPage() {
                     />
                     <div className="flex flex-1 flex-col p-5 sm:p-6">
                       <div className="flex items-start gap-4">
-                        <EventArch
+                        <EventSprig
                           className="sm:hidden"
                           eventType={event.event_type}
                           primaryColor={event.brand_primary_color}
@@ -191,7 +192,7 @@ export default async function DashboardPage() {
                             </Badge>
                             <Badge tone={licenseTone(status)}>{licenseLabel(plan, status)}</Badge>
                           </div>
-                          <h2 className="text-primary mt-2 text-xl leading-snug font-bold">
+                          <h2 className="text-primary mt-2 text-xl leading-snug font-medium">
                             <Link
                               href={`/dashboard/events/${event.id}`}
                               className="rounded-sm underline-offset-4 hover:underline"
@@ -277,7 +278,7 @@ export default async function DashboardPage() {
 
         {past.length > 0 && (
           <section aria-labelledby="past-events" className="mt-10">
-            <h2 id="past-events" className="text-primary text-xl font-bold">
+            <h2 id="past-events" className="text-primary text-xl font-medium">
               אירועים שעברו
             </h2>
             <ul className="mt-4 grid grid-cols-1 gap-2 lg:grid-cols-2">
@@ -287,7 +288,7 @@ export default async function DashboardPage() {
                   className="border-border bg-card/70 flex items-center justify-between gap-3 rounded-2xl border p-3 sm:px-5"
                 >
                   <div className="min-w-0">
-                    <h3 className="text-primary leading-snug font-bold">
+                    <h3 className="text-primary leading-snug font-medium">
                       <Link
                         href={`/dashboard/events/${event.id}`}
                         className="rounded-sm underline-offset-4 hover:underline"

@@ -1,8 +1,6 @@
 import { Container } from '@/components/ui/layout';
 import { getDictionary } from '@/config/dictionary';
 import { FlowDemo } from '@/features/landing/FlowDemo';
-import { WrittenHeading } from '@/features/landing/WrittenHeading';
-import { LaceEdge } from '@/features/paper/Papercut';
 import { defaultLocale, type Locale } from '@/lib/i18n';
 
 /**
@@ -21,27 +19,29 @@ export function RsvpFlowSteps({ locale = defaultLocale }: { locale?: Locale }) {
   const { flow } = getDictionary(locale);
 
   return (
-    <section className="text-primary-foreground relative overflow-clip bg-(--paper-3) pb-20 sm:pb-28">
-      <LaceEdge className="text-background" />
-      <Container width="wide" className="pt-14 sm:pt-20">
-        <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-20">
+    <section className="py-20 sm:py-28">
+      <Container width="wide">
+        <div className="grid items-center gap-14 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-24">
           <div>
-            <p className="text-lg font-semibold text-(--paper-glow)">{flow.eyebrow}</p>
-            <h2 className="text-h1 mt-2 max-w-xl">
-              <WrittenHeading text={flow.title} trigger="scroll" />
-            </h2>
-            <ol className="reveal-stagger mt-10 grid gap-8 sm:mt-12">
+            <p className="text-accent-strong text-lg font-semibold">{flow.eyebrow}</p>
+            <h2 className="text-h1 text-primary mt-2 max-w-xl">{flow.title}</h2>
+            <ol className="divide-border-strong reveal-stagger mt-8 divide-y sm:mt-10">
               {flow.steps.map((step, index) => (
-                <li key={step.title} className="reveal flex items-center gap-5 sm:gap-8">
+                <li
+                  key={step.title}
+                  className="reveal flex items-baseline gap-6 py-6 first:pt-0 last:pb-0 sm:gap-10 sm:py-8"
+                >
                   <span
                     aria-hidden="true"
-                    className="w-12 shrink-0 text-center font-[family-name:var(--font-display)] text-[4rem] leading-none text-(--accent) sm:w-16 sm:text-[5.5rem]"
+                    className="text-accent-strong w-9 shrink-0 text-center font-[family-name:var(--font-display)] text-5xl leading-none font-extralight sm:w-14 sm:text-7xl"
                   >
                     {index + 1}
                   </span>
                   <div>
-                    <h3 className="text-xl sm:text-2xl">{step.title}</h3>
-                    <p className="mt-1 leading-relaxed text-white/90 sm:text-lg">{step.body}</p>
+                    <h3 className="text-h3 text-primary">{step.title}</h3>
+                    <p className="text-muted-foreground mt-1.5 leading-relaxed sm:text-lg">
+                      {step.body}
+                    </p>
                   </div>
                 </li>
               ))}

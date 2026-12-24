@@ -1,9 +1,7 @@
 import { ImageResponse } from 'next/og';
 import { notFound } from 'next/navigation';
 
-import { EMBLEM_DRAWING } from '@/features/invite/Emblem';
-import { ornamentThemeFor } from '@/features/invite/ornamentTheme';
-import { invitationPalette } from '@/features/invite/palette';
+import { invitationLook } from '@/features/invite/palette';
 import { OG_DISPLAY_FONT, OgFrame } from '@/features/og/OgFrame';
 import { OgText } from '@/features/og/OgText';
 import {
@@ -11,6 +9,7 @@ import {
   OG_IMAGE_SIZE,
   buildInvitationOgFields,
   loadOgFonts,
+  loadOgSheet,
 } from '@/lib/server/ogImage';
 import { getEventBrandingByPublicId, getEventByPublicId } from '@/repositories/eventRepository';
 
@@ -41,7 +40,6 @@ interface OpengraphImageProps {
 }
 
 const FACT_FONT_SIZE = 30;
-const EMBLEM_HEIGHT = 112;
 
 /**
  * One fact in the bottom row, with the dot that separates it from the fact before
@@ -77,31 +75,24 @@ export default async function InvitationOpengraphImage({ params }: OpengraphImag
   // Same answer as the page: an unknown id and an unpublished event are indistinguishable.
   if (event === null) notFound();
 
-  const palette = invitationPalette(event.event_type, branding);
+  const look = invitationLook(event.event_type, branding);
+  const [sheet, fonts] = await Promise.all([loadOgSheet(look.bouquet), loadOgFonts()]);
   const fields = buildInvitationOgFields(event);
-  const emblem = EMBLEM_DRAWING[ornamentThemeFor(event.event_type)];
   // Built as a list so an event with no time, or no date at all, closes the row up
   // instead of rendering a stray separator.
   const facts = [fields.weekday, fields.date, fields.time].filter((value) => value !== '');
 
   return new ImageResponse(
-    <OgFrame palette={palette}>
-      <emblem.Drawing
-        tints={[palette[4], palette[3]]}
-        style={{ width: EMBLEM_HEIGHT * emblem.ratio, height: EMBLEM_HEIGHT, color: palette[2] }}
-      />
-
-      <OgText fontSize={31} style={{ marginTop: 14 }}>
-        {fields.invitation}
-      </OgText>
+    <OgFrame sheet={sheet} ink={look.ink}>
+      <OgText fontSize={31}>{fields.invitation}</OgText>
 
       <OgText
         fontSize={fields.honoreeSize}
         style={{
-          marginTop: 4,
+          marginTop: 10,
           fontFamily: OG_DISPLAY_FONT,
           lineHeight: 1.15,
-          color: palette[1],
+          color: look.strong,
         }}
       >
         {fields.honoree}
@@ -117,13 +108,13 @@ export default async function InvitationOpengraphImage({ params }: OpengraphImag
             flexDirection: 'row-reverse',
             alignItems: 'center',
             gap: 16,
-            marginTop: 18,
+            marginTop: 24,
             fontSize: FACT_FONT_SIZE,
             fontWeight: 700,
           }}
         >
           {facts.map((fact, index) => (
-            <Fact key={fact} first={index === 0} dot={palette[3]}>
+            <Fact key={fact} first={index === 0} dot={look.petal}>
               {fact}
             </Fact>
           ))}
@@ -136,6 +127,6 @@ export default async function InvitationOpengraphImage({ params }: OpengraphImag
         </OgText>
       )}
     </OgFrame>,
-    { ...size, fonts: await loadOgFonts() },
+    { ...size, fonts },
   );
 }

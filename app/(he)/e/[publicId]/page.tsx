@@ -5,7 +5,7 @@ import { calendarTitle, getEventTypePreset, invitationHeading } from '@/config/e
 import { GiftLink } from '@/features/invite/GiftLink';
 import { InvitationPalette } from '@/features/invite/InvitationPalette';
 import { InvitationStage, RsvpBand } from '@/features/invite/InvitationStage';
-import { invitationPalette } from '@/features/invite/palette';
+import { invitationLook } from '@/features/invite/palette';
 import { RsvpJumpLink } from '@/features/invite/RsvpJumpLink';
 import { RsvpForm } from '@/features/rsvp/RsvpForm';
 import { getEventBrandingByPublicId, getEventByPublicId } from '@/repositories/eventRepository';
@@ -84,16 +84,21 @@ export default async function EventPage({ params }: EventPageProps) {
   // The event's own labels win over the type preset, so a host can rename a side
   // without the preset knowing anything about their family (§3).
   const preset = getEventTypePreset(event.event_type);
-  const palette = invitationPalette(event.event_type, branding);
+  const look = invitationLook(event.event_type, branding);
 
   return (
     <main
       id="main"
       data-invitation-style={branding.invitationStyle}
-      className="bg-surface-ink flex flex-1 flex-col items-center"
+      className="flex flex-1 flex-col items-center"
     >
-      <InvitationPalette palette={palette} />
-      <InvitationStage event={event} branding={branding} label="הזמנה ממותגת" />
+      <InvitationPalette look={look} />
+      <InvitationStage
+        event={event}
+        branding={branding}
+        bouquet={look.bouquet}
+        label="הזמנה ממותגת"
+      />
 
       {/* The form is the point of the page, so it is anchored and linked to from the
           card above rather than left to be found by scrolling. */}
@@ -106,7 +111,7 @@ export default async function EventPage({ params }: EventPageProps) {
         complete and the form never appears — is a guest who cannot reply at all. The
         rest of the site can fade in; this cannot.
       */}
-      <RsvpBand>
+      <RsvpBand bouquet={look.bouquet}>
         {/*
           The same calendar entry the card above offers, repeated on the success state.
 
@@ -120,6 +125,7 @@ export default async function EventPage({ params }: EventPageProps) {
           eventId={event.id!}
           sideALabel={event.side_a_label ?? preset.defaultSideALabel}
           sideBLabel={event.side_b_label ?? preset.defaultSideBLabel}
+          bouquet={look.bouquet}
           calendar={{
             uid: event.public_id!,
             title: calendarTitle(preset, event),

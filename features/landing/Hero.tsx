@@ -4,18 +4,9 @@ import { buttonClass } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icons';
 import { Container } from '@/components/ui/layout';
 import { getDictionary } from '@/config/dictionary';
-import {
-  Anemone,
-  BroadBranch,
-  Dove,
-  Mirrored,
-  OliveBranch,
-  PaperArch,
-  PaperSheet,
-  Pomegranate,
-  Rosette,
-} from '@/features/paper/Papercut';
+import { Meadow } from '@/features/flowers/Flowers';
 import { localePath, type Locale } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 
 const COPY: Record<
   Locale,
@@ -43,13 +34,15 @@ const COPY: Record<
   },
 };
 
+/** The stems run out into the paper at the foot, the way a wet brush leaves it. */
+const RUNS_OUT = 'mask-b-from-76% mask-b-to-100%';
+
 /**
- * The first screen: an arch cut through five sheets of paper, the headline standing in
- * its light, and a sample invitation in the doorway below.
+ * The first screen: one sentence on white paper, and an invitation standing in a meadow.
  *
- * The lead paragraph carries no entrance animation. It is the largest text in the first
- * screen and therefore the page's Largest Contentful Paint, and only text painted with
- * the first frame counts.
+ * The meadow is two pictures with the invitation between them, so the flowers are behind it
+ * and in front of it. The words above carry no entrance animation: they are the page's
+ * Largest Contentful Paint, and only text painted with the first frame counts.
  */
 export function Hero({ locale }: { locale: Locale }) {
   const { hero, invitationPreview: preview } = getDictionary(locale).landing;
@@ -62,51 +55,54 @@ export function Hero({ locale }: { locale: Locale }) {
 
   return (
     <section className="relative isolate overflow-clip">
-      <HeroArch />
-      <Container width="wide" className="relative pt-36 pb-20 sm:pt-44 sm:pb-28">
-        <div className="mx-auto max-w-[17.5rem] text-center min-[390px]:max-w-xs sm:max-w-lg lg:max-w-2xl">
-          <p className="text-secondary-foreground text-base font-semibold sm:text-lg">
-            {hero.eyebrow}
-          </p>
-          <h1
-            aria-label={`${hero.titleLead} ${hero.titleAccent}`}
-            className="text-surface-ink mt-3 text-[clamp(2.05rem,1.1rem+4vw,4.4rem)] leading-[1.1]"
+      <Container width="wide" className="pt-6 text-center sm:pt-12">
+        <p className="text-accent-strong text-sm font-semibold sm:text-lg">{hero.eyebrow}</p>
+        <h1
+          className={cn(
+            'text-display text-primary mt-2 sm:mt-3',
+            // The English lines are longer, and each should stay on one line on a phone.
+            locale === 'en' && 'max-sm:text-[1.75rem]',
+          )}
+        >
+          <span className="block">{hero.titleLead} </span>
+          <span className="block">{hero.titleAccent}</span>
+        </h1>
+        <p className="text-foreground text-lead mx-auto mt-4 max-w-xl sm:mt-5">{hero.lead}</p>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-2 sm:mt-7 sm:gap-x-3">
+          <Link
+            href={localePath(locale, '/signup')}
+            className={buttonClass({ size: 'lg', className: 'shadow-lifted px-6 sm:px-8' })}
           >
-            <span className="block">{hero.titleLead}</span>
-            <span className="block">{hero.titleAccent}</span>
-          </h1>
-          <p className="text-foreground mx-auto mt-5 max-w-xl text-base leading-7 sm:text-lg sm:leading-8">
-            {hero.lead}
-          </p>
-          <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link
-              href={localePath(locale, '/signup')}
-              className={buttonClass({ size: 'lg', className: 'shadow-lifted' })}
-            >
-              {hero.ctaPrimary} <Icon name="arrow-forward" className="size-4" />
-            </Link>
-            <Link
-              href="#demo"
-              className={buttonClass({
-                variant: 'ghost',
-                size: 'lg',
-                className: 'text-surface-ink hover:bg-white/50',
-              })}
-            >
-              {copy.demoCta}
-            </Link>
-          </div>
-          <ul className="text-secondary-foreground mt-6 flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-sm font-semibold">
-            {hero.facts.map((fact) => (
-              <li key={fact} className="flex items-center gap-1.5">
-                <Icon name="check" strokeWidth={2.4} className="size-4" />
-                {fact}
-              </li>
-            ))}
-          </ul>
+            {hero.ctaPrimary} <Icon name="arrow-forward" className="size-4" />
+          </Link>
+          <Link
+            href="#demo"
+            className={buttonClass({
+              variant: 'ghost',
+              size: 'lg',
+              className: 'px-4 sm:px-8',
+            })}
+          >
+            {copy.demoCta}
+          </Link>
         </div>
+        <ul className="text-muted-foreground mt-4 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[0.8125rem] sm:gap-x-5 sm:text-sm">
+          {hero.facts.map((fact) => (
+            <li key={fact} className="flex items-center gap-1 sm:gap-1.5">
+              <Icon name="check" strokeWidth={2.4} className="text-primary size-3.5" />
+              {fact}
+            </li>
+          ))}
+        </ul>
+      </Container>
 
-        <div className="relative mx-auto mt-14 w-full max-w-[17.5rem] sm:mt-16 sm:max-w-sm">
+      <div className="relative mt-8 flex h-[25rem] justify-center sm:mt-10 sm:h-[31rem] lg:h-[33rem]">
+        <Meadow
+          layer="back"
+          eager
+          className={cn('meadow-far -z-1 h-[25.5rem] sm:h-[max(34rem,47.7vw)]', RUNS_OUT)}
+        />
+        <div className="relative w-full max-w-[17rem] sm:max-w-[22rem]">
           <SampleInvitation
             names={copy.names}
             blessing={preview.blessing}
@@ -122,77 +118,33 @@ export function Hero({ locale }: { locale: Locale }) {
             <div
               key={reply.title}
               aria-hidden="true"
-              className={
-                'hero-float bg-card shadow-lifted absolute flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 ' +
-                (index === 0
-                  ? '-start-2 -bottom-9 sm:start-auto sm:-end-4 lg:-start-46 lg:end-auto lg:bottom-6'
-                  : '-end-46 bottom-32 hidden lg:flex')
-              }
+              className={cn(
+                'hero-float bg-card shadow-lifted absolute z-10 flex items-center gap-2.5 rounded-full py-2 ps-2 pe-5 text-start',
+                index === 0
+                  ? '-start-8 top-[15rem] sm:-start-40 sm:top-16 lg:-start-52'
+                  : '-end-40 top-40 hidden sm:flex lg:-end-56',
+              )}
             >
               <span className="bg-success-soft text-success flex size-9 shrink-0 items-center justify-center rounded-full">
                 <Icon name="check" strokeWidth={2.4} className="size-4" />
               </span>
-              <span>
+              <span className="whitespace-nowrap">
                 <span className="text-foreground block text-sm font-bold">{reply.title}</span>
                 <span className="text-muted-foreground block text-xs">{reply.meta}</span>
               </span>
             </div>
           ))}
         </div>
-        <p className="text-secondary-foreground mt-14 text-center text-sm font-semibold">
-          {preview.captionLead} {preview.captionAccent}
-        </p>
-      </Container>
+        <Meadow
+          layer="front"
+          eager
+          className={cn('meadow-near h-[9.5rem] sm:h-[13rem] lg:h-[max(16rem,20vw)]', RUNS_OUT)}
+        />
+      </div>
+      <p className="text-muted-foreground mt-3 px-5 text-center text-sm">
+        {preview.captionLead} {preview.captionAccent}
+      </p>
     </section>
-  );
-}
-
-/**
- * The sheets and what is cut into them, back to front.
- *
- * `--edge` is where a sheet's opening begins, so a drawing placed from it stays attached
- * to its own sheet at any width. Everything is drawn once and mirrored: a papercut is
- * folded down the middle before it is cut.
- */
-function HeroArch() {
-  return (
-    <PaperArch>
-      <PaperSheet depth={5}>
-        <Mirrored>
-          <OliveBranch className="-bottom-8 left-[calc(var(--edge)-1.5rem)] w-[clamp(5rem,14vw,13rem)] -rotate-12" />
-          <OliveBranch className="top-[62%] left-[calc(var(--edge)-2.5rem)] w-[clamp(4rem,9vw,9rem)] max-lg:hidden" />
-        </Mirrored>
-      </PaperSheet>
-      <PaperSheet depth={4}>
-        <Mirrored>
-          <Dove className="top-[45rem] left-[calc(var(--side)+1.75rem)] w-[clamp(9rem,14vw,13rem)] -scale-x-100 max-lg:hidden" />
-          <BroadBranch className="-bottom-10 left-[calc(var(--edge)-2rem)] w-[clamp(6rem,16vw,16rem)] -rotate-6" />
-          <OliveBranch className="top-[34rem] left-[calc(var(--edge)-2.25rem)] w-[clamp(4rem,9vw,9rem)] max-sm:hidden" />
-        </Mirrored>
-      </PaperSheet>
-      <PaperSheet depth={3}>
-        <Mirrored>
-          <Pomegranate className="bottom-[24%] left-[calc(var(--edge)-1.25rem)] w-[clamp(2.75rem,8vw,7.5rem)] rotate-12" />
-          <BroadBranch className="-bottom-16 left-[calc(var(--edge)-3rem)] w-[clamp(6rem,17vw,17rem)] -rotate-12" />
-        </Mirrored>
-      </PaperSheet>
-      <PaperSheet depth={2}>
-        <Mirrored>
-          <OliveBranch className="top-[26rem] left-[calc(var(--edge)-3rem)] w-[clamp(4rem,10vw,11rem)] max-sm:hidden" />
-          <Anemone className="bottom-[14%] left-[calc(var(--edge)-1.5rem)] w-[clamp(3rem,9vw,9rem)]" />
-        </Mirrored>
-      </PaperSheet>
-      <PaperSheet depth={1}>
-        <Mirrored>
-          {/* Cut *out* of the front sheet, so these show the colours of the ones behind. */}
-          <BroadBranch className="top-0 -left-6 w-[clamp(6.5rem,19vw,19rem)] rotate-90 text-(--paper-2)!" />
-          <Pomegranate className="top-3 left-[17%] w-[clamp(1.6rem,4.4vw,4.4rem)] -rotate-[24deg] text-(--paper-3)! max-sm:hidden" />
-          <Rosette className="top-[11rem] left-[1.5%] w-[clamp(1rem,2.6vw,2.6rem)] text-(--paper-4)! max-sm:hidden" />
-          <Rosette className="top-4 left-[29%] w-[clamp(0.9rem,2vw,2rem)] text-(--paper-4)! max-sm:hidden" />
-          <BroadBranch className="-bottom-12 -left-10 w-[clamp(6rem,19vw,20rem)]" />
-        </Mirrored>
-      </PaperSheet>
-    </PaperArch>
   );
 }
 
@@ -208,26 +160,20 @@ function SampleInvitation({
   facts: readonly { readonly k: string; readonly v: string }[];
 }) {
   return (
-    <div className="bg-card shadow-overlay relative overflow-clip rounded-t-[10rem] rounded-b-2xl px-5 pt-12 pb-20 text-center sm:rounded-t-[12rem] sm:px-8 sm:pt-14 sm:pb-24">
-      <OliveBranch className="absolute -bottom-3 left-[14%] w-16 rotate-[38deg] text-(--paper-5) sm:w-20" />
-      <OliveBranch className="absolute right-[14%] -bottom-3 w-16 -scale-x-100 -rotate-[38deg] text-(--paper-5) sm:w-20" />
-      <div className="text-(--paper-3)" aria-hidden="true">
-        <Pomegranate className="mx-auto w-14 sm:w-16" />
-      </div>
-      <p className="text-muted-foreground mt-3 text-sm">{blessing}</p>
-      <p className="text-foreground mt-3 text-sm leading-6">
+    <div className="bg-card shadow-overlay h-[calc(100%-3.5rem)] rounded-lg px-5 pt-7 text-center sm:px-8 sm:pt-11">
+      <p className="text-muted-foreground text-sm">{blessing}</p>
+      <p className="text-foreground mt-3 text-sm leading-6 sm:mt-4 sm:text-base sm:leading-7">
         {intro[0]}
         <span className="block">{intro[1]}</span>
       </p>
-      <p className="text-primary mt-3 font-[family-name:var(--font-display)] text-4xl sm:text-5xl">
+      <p className="mt-2 font-[family-name:var(--font-display)] text-[2.75rem] leading-tight font-light tracking-[-0.02em] text-(--primary) sm:mt-5 sm:text-6xl">
         {names}
       </p>
-      <Rosette className="mx-auto my-5 size-6 text-(--paper-4)" />
-      <div className="relative grid grid-cols-3 gap-2 text-sm">
+      <div className="divide-border-strong mt-4 grid grid-cols-3 divide-x text-sm sm:mt-8">
         {facts.map((fact) => (
-          <div key={fact.k}>
+          <div key={fact.k} className="px-1">
             <span className="text-muted-foreground block text-xs">{fact.k}</span>
-            <span className="text-foreground block font-bold">{fact.v}</span>
+            <span className="text-foreground mt-0.5 block font-semibold">{fact.v}</span>
           </div>
         ))}
       </div>

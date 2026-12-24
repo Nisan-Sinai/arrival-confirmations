@@ -147,7 +147,7 @@ export default async function AdminEventsPage({
                         <Badge tone={event.is_active ? 'success' : 'warning'} dot>
                           {event.is_active ? 'מפורסם' : 'טיוטה'}
                         </Badge>
-                        <h2 className="text-primary mt-2 text-xl leading-snug font-bold">
+                        <h2 className="text-primary mt-2 text-xl leading-snug font-medium">
                           <Link
                             href={adminUrl}
                             className="rounded-sm underline-offset-4 hover:underline"

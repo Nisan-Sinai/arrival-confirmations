@@ -8,7 +8,6 @@ import { getDictionary } from '@/config/dictionary';
 import { formatPlanPrice, getPlanCatalog } from '@/app/_lib/plans';
 import { buttonClass } from '@/components/ui/button';
 import { Container, Section, SectionHeader } from '@/components/ui/layout';
-import { WrittenHeading } from '@/features/landing/WrittenHeading';
 import { SiteHeader } from '@/features/layout/SiteHeader';
 import { PricingCards } from '@/features/pricing/PricingCards';
 import { languageAlternates, localePath, openGraphLocale, type Locale } from '@/lib/i18n';
@@ -179,8 +178,18 @@ export function PricingPageBody({ locale }: { locale: Locale }) {
               {/* On load, not on scroll: this heading is the first thing above the fold,
                   and a scroll trigger on something already in view would either fire at
                   once or never fire at all. */}
-              <h1 className="text-display text-primary mt-4 font-bold">
-                <WrittenHeading text={content.title} />
+              <h1 className="text-display text-primary mt-4">
+                {/* A hyphenated word stays in one piece: at this size "חד-" at the end of
+                    a line reads as a mistake. */}
+                {content.title.split(/(\S+-\S+)/).map((part, index) =>
+                  index % 2 === 1 ? (
+                    <span key={part} className="whitespace-nowrap">
+                      {part}
+                    </span>
+                  ) : (
+                    part
+                  ),
+                )}
               </h1>
               <p className="text-lead text-muted-foreground mt-5 leading-relaxed">{content.lead}</p>
             </div>
@@ -199,7 +208,7 @@ export function PricingPageBody({ locale }: { locale: Locale }) {
               "which one", which is the second question.
             */}
             <section className="mt-16 sm:mt-20" aria-labelledby="plan-comparison-title">
-              <h2 id="plan-comparison-title" className="text-h2 text-primary font-bold">
+              <h2 id="plan-comparison-title" className="text-h2 text-primary">
                 {content.comparisonTitle}
               </h2>
               <p className="text-muted-foreground mt-4 max-w-3xl leading-relaxed">
@@ -246,7 +255,7 @@ export function PricingPageBody({ locale }: { locale: Locale }) {
                           >
                             {plan.name}
                           </th>
-                          <td className="text-primary px-5 py-4 font-[family-name:var(--font-display)] text-lg font-bold whitespace-nowrap tabular-nums">
+                          <td className="text-primary px-5 py-4 font-[family-name:var(--font-display)] text-lg whitespace-nowrap tabular-nums">
                             {formatPlanPrice(plan.priceAgorot)}
                           </td>
                           <td className="px-5 py-4 tabular-nums">
@@ -273,7 +282,7 @@ export function PricingPageBody({ locale }: { locale: Locale }) {
             </section>
 
             <section className="mt-16 sm:mt-20" aria-labelledby="plan-preparation-title">
-              <h2 id="plan-preparation-title" className="text-h2 text-primary font-bold">
+              <h2 id="plan-preparation-title" className="text-h2 text-primary">
                 {content.preparationTitle}
               </h2>
               <ul className="mt-7 grid gap-4 md:grid-cols-2">
@@ -310,7 +319,7 @@ export function PricingPageBody({ locale }: { locale: Locale }) {
                   >
                     <span
                       aria-hidden="true"
-                      className="bg-primary text-primary-foreground absolute start-5 -top-3.5 flex size-7 items-center justify-center rounded-full font-[family-name:var(--font-display)] text-sm font-bold"
+                      className="bg-primary text-primary-foreground absolute start-5 -top-3.5 flex size-7 items-center justify-center rounded-full font-[family-name:var(--font-display)] text-sm"
                     >
                       {index + 1}
                     </span>

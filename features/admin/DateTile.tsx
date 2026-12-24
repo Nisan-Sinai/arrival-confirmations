@@ -46,7 +46,7 @@ export function DateTile({
       </span>
       <span
         className={cn(
-          'font-[family-name:var(--font-display)] leading-none font-bold tabular-nums',
+          'font-[family-name:var(--font-display)] leading-none tabular-nums',
           size === 'lg' ? 'mt-2 text-3xl' : 'mt-1.5 text-2xl',
         )}
       >

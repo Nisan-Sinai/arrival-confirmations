@@ -49,7 +49,7 @@ describe('loadOgFonts', () => {
     expect(fonts.map((font) => `${font.name} ${font.weight}`)).toEqual([
       'Assistant 400',
       'Assistant 700',
-      'Suez One 400',
+      'Noto Serif Hebrew 300',
     ]);
   });
 

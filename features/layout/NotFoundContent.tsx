@@ -2,8 +2,7 @@ import Link from 'next/link';
 
 import { buttonClass } from '@/components/ui/button';
 import { getDictionary } from '@/config/dictionary';
-import { ArchScene } from '@/features/paper/ArchScene';
-import { Dove } from '@/features/paper/Papercut';
+import { FlowerStrip } from '@/features/flowers/Flowers';
 import { defaultLocale, localePath, type Locale } from '@/lib/i18n';
 
 /**
@@ -26,14 +25,11 @@ export function NotFoundContent({ locale = defaultLocale }: { locale?: Locale })
   return (
     <main
       id="main"
-      className="relative isolate flex flex-1 items-center justify-center overflow-clip px-12 pt-36 pb-32 sm:px-24 sm:pt-44 sm:pb-40"
+      className="flex flex-1 flex-col items-center justify-between overflow-clip pt-20 sm:pt-28"
     >
-      <ArchScene />
-      <div className="w-full max-w-md text-center">
-        {/* A bird that has lost its way. */}
-        <Dove className="mx-auto mb-6 w-36 -rotate-12 text-(--paper-4)" />
+      <div className="w-full max-w-lg px-6 text-center">
         <p className="text-eyebrow text-accent-strong font-semibold">{copy.notFoundEyebrow}</p>
-        <h1 className="text-h1 text-primary mt-4 font-bold">{copy.notFoundTitle}</h1>
+        <h1 className="text-h1 text-primary mt-4">{copy.notFoundTitle}</h1>
         <p className="text-foreground text-lead mt-5 leading-relaxed">
           {copy.notFoundBody} {copy.notFoundInviteHint}
         </p>
@@ -49,6 +45,7 @@ export function NotFoundContent({ locale = defaultLocale }: { locale?: Locale })
           </Link>
         </div>
       </div>
+      <FlowerStrip bouquet="house" className="mt-16" />
     </main>
   );
 }

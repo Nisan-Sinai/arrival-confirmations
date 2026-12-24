@@ -84,12 +84,12 @@ export function AuthForm({ action, mode, locale = defaultLocale }: AuthFormProps
             <path d="m2 7 10 6 10-6" />
           </svg>
         </span>
-        <h1 className="text-h2 text-primary font-bold">{auth.checkInbox}</h1>
+        <h1 className="text-h2 text-primary">{auth.checkInbox}</h1>
         <p className="text-muted-foreground mt-3 leading-relaxed">{state.message}</p>
         <p className="text-muted-foreground mt-4 text-sm leading-relaxed">
           {mode === 'signUp' ? auth.sent.signupHelp : auth.sent.resetHelp}
         </p>
-        <Rule draw="load" className="my-7" />
+        <Rule className="my-7" />
         <Link
           href={localePath(locale, '/login')}
           className="text-primary text-sm font-semibold underline-offset-4 hover:underline"
@@ -103,11 +103,11 @@ export function AuthForm({ action, mode, locale = defaultLocale }: AuthFormProps
   return (
     <Card padding="lg" className="animate-rise mx-auto w-full max-w-md">
       <div className="text-center">
-        <h1 className="text-h2 text-primary font-bold">{copy.title}</h1>
+        <h1 className="text-h2 text-primary">{copy.title}</h1>
         <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{copy.subtitle}</p>
       </div>
 
-      <Rule draw="load" className="my-7" />
+      <Rule className="my-7" />
 
       <form action={formAction} className="space-y-5" noValidate>
         <input type="hidden" name="locale" value={locale} />

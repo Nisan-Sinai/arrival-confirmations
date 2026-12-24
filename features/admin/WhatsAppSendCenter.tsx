@@ -257,7 +257,7 @@ export function WhatsAppSendCenter({
           <p className="text-eyebrow text-accent-strong font-semibold">
             {premium ? 'שליחה ומעקב · WhatsApp' : 'קישורים אישיים · אחד-אחד'}
           </p>
-          <h2 className="text-primary mt-1 text-xl font-bold sm:text-2xl">
+          <h2 className="text-primary mt-1 text-xl font-medium sm:text-2xl">
             שליחה אישית ב־WhatsApp
           </h2>
           <p className="text-muted-foreground mt-2 text-sm leading-relaxed">

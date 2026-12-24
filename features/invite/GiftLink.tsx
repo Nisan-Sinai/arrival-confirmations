@@ -1,3 +1,4 @@
+import { buttonClass } from '@/components/ui/button';
 import { UI_MESSAGES } from '@/config/messages';
 
 /**
@@ -35,7 +36,7 @@ export function GiftLink({ url }: { readonly url: string | null }) {
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-primary shadow-lifted focus-visible:outline-accent inline-flex min-h-11 items-center gap-2.5 rounded-full bg-(--paper-glow) px-6 py-3 text-base font-semibold transition-colors duration-(--duration-fast) hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2"
+        className={buttonClass({ variant: 'outline', size: 'lg' })}
       >
         <svg
           aria-hidden="true"
@@ -55,7 +56,7 @@ export function GiftLink({ url }: { readonly url: string | null }) {
         </svg>
         רוצים לשלוח מתנה? <span className="sr-only">({UI_MESSAGES.a11y.externalLink})</span>
       </a>
-      <p className="mt-2.5 text-sm text-(--paper-glow)/85">הקישור נפתח באפליקציית התשלום</p>
+      <p className="text-muted-foreground mt-2.5 text-sm">הקישור נפתח באפליקציית התשלום</p>
     </div>
   );
 }

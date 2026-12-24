@@ -14,7 +14,7 @@ import { ReplyTrendCard } from '@/features/admin/ReplyTrendCard';
 import { ResponseRateTile } from '@/features/admin/ResponseRateTile';
 import { RsvpList } from '@/features/admin/RsvpList';
 import { ShareInvitation } from '@/features/admin/ShareInvitation';
-import { EventArch } from '@/features/invite/EventArch';
+import { EventSprig } from '@/features/invite/EventSprig';
 import { describeTimeUntilEvent, formatEventDate, formatEventWeekday } from '@/lib/eventDate';
 import { fetchAllRows } from '@/lib/server/allRows';
 import { resolveRequestOrigin } from '@/lib/server/origin';
@@ -150,11 +150,11 @@ export default async function EventRsvpsPage({ params }: { params: Promise<{ id:
         <PageHeader
           className="mt-4"
           art={
-            <EventArch
+            <EventSprig
               eventType={event.event_type}
               primaryColor={event.brand_primary_color}
               accentColor={event.brand_accent_color}
-              className="sm:h-32 sm:w-28"
+              className="sm:w-28"
             />
           }
           badges={
@@ -254,7 +254,7 @@ export default async function EventRsvpsPage({ params }: { params: Promise<{ id:
 
         <section aria-labelledby="replies" className="mt-12">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 id="replies" className="text-h2 text-primary font-bold">
+            <h2 id="replies" className="text-h2 text-primary">
               התשובות
             </h2>
           </div>

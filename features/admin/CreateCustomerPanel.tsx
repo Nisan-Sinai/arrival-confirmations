@@ -63,7 +63,7 @@ export function CreateCustomerPanel({
       <Card padding="lg" className="mt-4 max-w-2xl">
         <div>
           <p className="text-eyebrow text-accent-strong font-semibold">ניהול לקוחות</p>
-          <h2 className="text-h2 text-primary mt-2 font-bold">יצירת לקוח חדש</h2>
+          <h2 className="text-h2 text-primary mt-2">יצירת לקוח חדש</h2>
           <p className="text-muted-foreground mt-2 leading-relaxed">
             הזינו אימייל וסיסמה. הלקוח ייווצר כמאושר ויוכל להתחבר מיד, בלי ללחוץ על אישור במייל.
           </p>

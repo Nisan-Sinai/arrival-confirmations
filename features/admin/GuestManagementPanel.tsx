@@ -571,7 +571,7 @@ export function GuestManagementPanel({
       >
         <Card padding="none" className="p-4 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <h2 id="guest-list-title" className="text-primary text-xl font-bold sm:text-2xl">
+            <h2 id="guest-list-title" className="text-primary text-xl font-medium sm:text-2xl">
               רשימת המוזמנים
             </h2>
             <div className="text-muted-foreground flex flex-wrap gap-2 text-sm">

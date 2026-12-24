@@ -97,7 +97,7 @@ export function ConfirmDialog({
             />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id={titleId} className="text-primary text-lg leading-snug font-bold">
+            <h2 id={titleId} className="text-primary text-lg leading-snug font-medium">
               {title}
             </h2>
             {description !== undefined && (

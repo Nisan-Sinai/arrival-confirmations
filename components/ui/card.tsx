@@ -56,5 +56,5 @@ export function CardTitle({
   className?: string;
   children: ReactNode;
 }) {
-  return <Tag className={cn('text-h3 text-primary font-semibold', className)}>{children}</Tag>;
+  return <Tag className={cn('text-h3 text-primary', className)}>{children}</Tag>;
 }

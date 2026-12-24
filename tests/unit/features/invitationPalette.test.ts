@@ -1,21 +1,26 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { EVENT_TYPES } from '@/config/eventTypes';
 import {
-  HOUSE_PALETTE,
-  invitationPalette,
-  paletteVariables,
-  type PaperPalette,
+  HOUSE_LOOK,
+  invitationLook,
+  lookVariables,
+  type InvitationLook,
 } from '@/features/invite/palette';
 import { DEFAULT_EVENT_BRANDING } from '@/lib/premiumEventTools';
 
 /**
- * The colours of an invitation.
+ * The look of an invitation: its flowers and its ink.
  *
  * A host picks any two colours they like, and every word on the invitation is then set in
  * something derived from them. The one promise that has to survive any pair is that a
  * guest can read it, so that is what is measured here, as WCAG contrast.
  */
+
+const PAPER = '#fdfdfb';
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((at) => {
@@ -30,22 +35,27 @@ function contrast(a: string, b: string): number {
   return (light! + 0.05) / (dark! + 0.05);
 }
 
-function expectReadable(palette: PaperPalette, name: string) {
-  const [ink, primary, , , , glow] = palette;
-  for (const colour of palette) expect(colour, name).toMatch(/^#[0-9a-f]{6}$/);
-  // The names and facts, on the light inside the arch and on the white form.
-  expect(contrast(ink, glow), `${name}: ink on glow`).toBeGreaterThanOrEqual(4.5);
-  expect(contrast(primary, glow), `${name}: primary on glow`).toBeGreaterThanOrEqual(4.5);
-  // The button's own text.
-  expect(contrast('#fffefd', primary), `${name}: button`).toBeGreaterThanOrEqual(4.5);
-  // The footer and the gift note, on the outer sheet.
-  expect(contrast('#fffaf7', ink), `${name}: footer`).toBeGreaterThanOrEqual(7);
+function expectReadable({ ink, strong, petal, tint }: InvitationLook, name: string) {
+  for (const colour of [ink, strong, petal, tint]) {
+    expect(colour, name).toMatch(/^#[0-9a-f]{6}$/);
+  }
+  // The facts and the names, on the paper and on the tinted panels.
+  for (const ground of [PAPER, tint]) {
+    expect(contrast(ink, ground), `${name}: ink on ${ground}`).toBeGreaterThanOrEqual(7);
+    expect(contrast(strong, ground), `${name}: names on ${ground}`).toBeGreaterThanOrEqual(4.5);
+  }
+  // The button's own text, and the footer.
+  expect(contrast('#ffffff', strong), `${name}: button`).toBeGreaterThanOrEqual(4.5);
+  expect(contrast('#ffffff', ink), `${name}: footer`).toBeGreaterThanOrEqual(7);
 }
 
-describe('invitationPalette', () => {
+const chosen = (primaryColor: string, accentColor = '#808080') =>
+  invitationLook('wedding', { primaryColor, accentColor });
+
+describe('invitationLook', () => {
   it('is readable for every occasion when the host chose nothing', () => {
     for (const type of EVENT_TYPES) {
-      expectReadable(invitationPalette(type, DEFAULT_EVENT_BRANDING), type);
+      expectReadable(invitationLook(type, DEFAULT_EVENT_BRANDING), type);
     }
   });
 
@@ -66,19 +76,29 @@ describe('invitationPalette', () => {
     ];
     for (const primaryColor of extremes) {
       for (const accentColor of extremes) {
-        expectReadable(
-          invitationPalette('wedding', { primaryColor, accentColor }),
-          `${primaryColor} with ${accentColor}`,
-        );
+        expectReadable(chosen(primaryColor, accentColor), `${primaryColor} with ${accentColor}`);
       }
     }
   });
 
-  it('tells a brit from a zeved habat, and lets the host overrule both', () => {
-    const boy = invitationPalette('brit_mila', DEFAULT_EVENT_BRANDING);
-    expect(boy).not.toEqual(invitationPalette('britah', DEFAULT_EVENT_BRANDING));
-    const chosen = { primaryColor: '#1b3d2f', accentColor: '#c9a24b' };
-    expect(invitationPalette('brit_mila', chosen)).toEqual(invitationPalette('britah', chosen));
+  it('gives every occasion its own flowers, and lets the host overrule them', () => {
+    const bouquets = EVENT_TYPES.map(
+      (type) => invitationLook(type, DEFAULT_EVENT_BRANDING).bouquet,
+    );
+    expect(new Set(bouquets).size).toBe(EVENT_TYPES.length);
+    const branding = { primaryColor: '#1b3d2f', accentColor: '#c9a24b' };
+    expect(invitationLook('brit_mila', branding)).toEqual(invitationLook('britah', branding));
+  });
+
+  it('picks the painted bunch nearest to the colour the host chose', () => {
+    expect(chosen('#1f3f8f').bouquet).toBe('bar_mitzvah');
+    expect(chosen('#6a3fa0').bouquet).toBe('bat_mitzvah');
+    expect(chosen('#1b5e3f').bouquet).toBe('green');
+    expect(chosen('#6d1230').bouquet).toBe('wine');
+    expect(chosen('#e98bb0').bouquet).toBe('britah');
+    // Black says nothing about flowers, so the accent is asked; two greys get the quiet one.
+    expect(chosen('#111111', '#d98a1f').bouquet).toBe('henna');
+    expect(chosen('#111111', '#cccccc').bouquet).toBe('wedding');
   });
 
   it('recognises the untouched default in either letter case', () => {
@@ -86,22 +106,43 @@ describe('invitationPalette', () => {
       primaryColor: DEFAULT_EVENT_BRANDING.primaryColor.toLowerCase(),
       accentColor: DEFAULT_EVENT_BRANDING.accentColor.toLowerCase(),
     };
-    expect(invitationPalette('henna', lower)).toEqual(
-      invitationPalette('henna', DEFAULT_EVENT_BRANDING),
-    );
+    expect(invitationLook('henna', lower)).toEqual(invitationLook('henna', DEFAULT_EVENT_BRANDING));
   });
 
-  it('falls back to the house colours for a type it does not know', () => {
-    expect(invitationPalette('graduation', DEFAULT_EVENT_BRANDING)).toBe(HOUSE_PALETTE);
-    expect(invitationPalette(null, DEFAULT_EVENT_BRANDING)).toBe(HOUSE_PALETTE);
+  it('treats a type it does not know as an unlisted occasion', () => {
+    const other = invitationLook('other', DEFAULT_EVENT_BRANDING);
+    expect(invitationLook('graduation', DEFAULT_EVENT_BRANDING)).toBe(other);
+    expect(invitationLook(null, DEFAULT_EVENT_BRANDING)).toBe(other);
+  });
+
+  /** A missing picture is an empty corner on a family's invitation, and no error anywhere. */
+  it('has every picture it can ask for', () => {
+    const bouquets = [
+      ...EVENT_TYPES.map((type) => invitationLook(type, DEFAULT_EVENT_BRANDING).bouquet),
+      HOUSE_LOOK.bouquet,
+      'wine',
+      'green',
+    ];
+    for (const bouquet of bouquets) {
+      for (const file of [
+        `public/flowers/corner-${bouquet}-480.webp`,
+        `public/flowers/corner-${bouquet}-860.webp`,
+        `public/flowers/sprig-${bouquet}-240.webp`,
+        `public/flowers/sprig-${bouquet}-480.webp`,
+        `public/flowers/strip-${bouquet}-1400.webp`,
+        `assets/og/${bouquet}.jpg`,
+      ]) {
+        expect(existsSync(join(process.cwd(), file)), file).toBe(true);
+      }
+    }
   });
 });
 
-describe('paletteVariables', () => {
-  it('hands the stylesheet all six sheets and the button colour', () => {
-    const variables = paletteVariables(HOUSE_PALETTE);
-    expect(variables['--paper-1']).toBe(HOUSE_PALETTE[0]);
-    expect(variables['--paper-glow']).toBe(HOUSE_PALETTE[5]);
-    expect(variables['--primary']).toBe(HOUSE_PALETTE[1]);
+describe('lookVariables', () => {
+  it('hands the stylesheet the ink and the button colour', () => {
+    const variables = lookVariables(HOUSE_LOOK);
+    expect(variables['--surface-ink']).toBe(HOUSE_LOOK.ink);
+    expect(variables['--primary']).toBe(HOUSE_LOOK.strong);
+    expect(variables['--accent']).toBe(HOUSE_LOOK.petal);
   });
 });

@@ -47,15 +47,34 @@ const assistant = localFont({
 });
 
 /**
- * Display face. Suez One is a single heavy weight whose letters look cut out of paper with
- * scissors, which is the site's whole visual idea. The declared range stops the browser
- * from synthesising a bold on top of it.
+ * Display face. Noto Serif Hebrew, set light: a Hebrew serif drawn with real thick and thin
+ * strokes, which is what gives a name the look of being printed for the occasion.
+ *
+ * Two files because that is how the family is published, Hebrew in one and Latin in the
+ * other, and an English page has no use for the Hebrew letters. Each one declares the
+ * characters it is for, so the browser takes digits and punctuation from the Latin file on
+ * both sides of the site. The Hebrew one has no metric fallback of its own: `next/font`
+ * would put that fallback between the two and Latin text would stop there.
  */
-const suezOne = localFont({
-  src: '../../public/fonts/suez-one-regular.woff2',
-  variable: '--font-suez',
+const serifHebrew = localFont({
+  src: '../../public/fonts/noto-serif-hebrew-hebrew.woff2',
+  variable: '--font-serif-hebrew',
   display: 'swap',
-  weight: '400 900',
+  weight: '100 900',
+  adjustFontFallback: false,
+  declarations: [
+    {
+      prop: 'unicode-range',
+      value: 'U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F',
+    },
+  ],
+});
+
+const serifLatin = localFont({
+  src: '../../public/fonts/noto-serif-hebrew-latin.woff2',
+  variable: '--font-serif-latin',
+  display: 'swap',
+  weight: '100 900',
   adjustFontFallback: 'Times New Roman',
 });
 
@@ -126,7 +145,7 @@ export function buildMetadata(locale: Locale): Metadata {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#4a0f2a',
+  themeColor: '#fdfdfb',
 };
 
 /**
@@ -153,7 +172,7 @@ export function RootDocument({
       lang={languageTag(locale)}
       dir={directionOf(locale)}
       data-scroll-behavior="smooth"
-      className={`${assistant.variable} ${suezOne.variable} h-full`}
+      className={`${assistant.variable} ${serifHebrew.variable} ${serifLatin.variable} h-full`}
     >
       <body className="flex min-h-full flex-col">
         {/*

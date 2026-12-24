@@ -25,15 +25,12 @@ import { cn } from '@/lib/utils';
 export function SiteHeader({
   className,
   minimal = false,
-  tone = 'paper',
   locale = defaultLocale,
   showLanguageSwitch = false,
   languageSwitchPath = '/',
 }: {
   className?: string;
   minimal?: boolean;
-  /** `ink` where the header is the top of a wine sheet, as on the home page. */
-  tone?: 'paper' | 'ink';
   locale?: Locale;
   showLanguageSwitch?: boolean;
   languageSwitchPath?: string;
@@ -60,10 +57,7 @@ export function SiteHeader({
   return (
     <header
       className={cn(
-        'sticky top-0 z-[var(--z-header)]',
-        tone === 'ink'
-          ? 'header-ink bg-surface-ink text-primary-foreground'
-          : 'header-elevate bg-background/90 border-b backdrop-blur-md',
+        'header-elevate bg-background/90 sticky top-0 z-[var(--z-header)] border-b backdrop-blur-md',
         className,
       )}
     >
@@ -112,10 +106,7 @@ export function SiteHeader({
               >
                 {dictionary.header.login}
               </Link>
-              <Link
-                href={localePath(locale, '/signup')}
-                className={buttonClass({ size: 'sm', className: 'header-cta' })}
-              >
+              <Link href={localePath(locale, '/signup')} className={buttonClass({ size: 'sm' })}>
                 {dictionary.header.signup}
               </Link>
             </nav>

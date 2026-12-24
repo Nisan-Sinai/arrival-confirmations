@@ -4,7 +4,7 @@ import { formatPlanPrice, getPlanCatalog, type PlanCode } from '@/app/_lib/plans
 import { buttonClass } from '@/components/ui/button';
 import { CardTitle } from '@/components/ui/card';
 import { getDictionary } from '@/config/dictionary';
-import { LaceEdge } from '@/features/paper/Papercut';
+import { Sprig, type Bouquet } from '@/features/flowers/Flowers';
 import { PlanFeatures } from '@/features/pricing/PlanFeatures';
 import { defaultLocale, localePath, type Locale } from '@/lib/i18n';
 import { supportWhatsAppUrl } from '@/lib/supportContact';
@@ -12,18 +12,12 @@ import { cn } from '@/lib/utils';
 
 type PlanTier = Exclude<PlanCode, 'legacy'>;
 
-/** Each plan's sheet, and the lace cut along its foot in the same colour. */
-const SHEETS: Record<PlanTier, string> = {
-  trial: 'text-surface-ink bg-(--paper-glow)',
-  basic: 'text-surface-ink bg-(--paper-5)',
-  premium: 'text-primary-foreground bg-(--paper-3)',
-  pro: 'text-primary-foreground bg-(--paper-1)',
-};
-const LACE: Record<PlanTier, string> = {
-  trial: 'text-(--paper-glow)',
-  basic: 'text-(--paper-5)',
-  premium: 'text-(--paper-3)',
-  pro: 'text-(--paper-1)',
+/** A bunch for each plan, fuller as the plan grows. */
+const BUNCHES: Record<PlanTier, { readonly bouquet: Bouquet; readonly size: string }> = {
+  trial: { bouquet: 'green', size: 'w-14' },
+  basic: { bouquet: 'upsherin', size: 'w-18' },
+  premium: { bouquet: 'house', size: 'w-24' },
+  pro: { bouquet: 'bat_mitzvah', size: 'w-26' },
 };
 
 export function PricingCards({
@@ -72,32 +66,35 @@ export function PricingCards({
         <article
           key={plan.code}
           className={cn(
-            'reveal bg-card flex h-full flex-col overflow-clip rounded-3xl',
-            plan.highlighted ? 'shadow-overlay' : 'shadow-raised',
+            'reveal bg-card relative flex h-full flex-col rounded-3xl border',
+            plan.highlighted ? 'border-primary shadow-lifted border-2' : 'border-border',
           )}
         >
-          {/* The coloured sheet at the head of each plan, darker as the plan grows. */}
-          <div className={cn('px-6 pt-7 pb-5 sm:px-7', SHEETS[plan.code])}>
-            <div className="flex min-h-8 items-center justify-between gap-2">
-              <CardTitle as={headingLevel} className="text-xl font-normal text-current">
-                {plan.name}
-              </CardTitle>
-              {plan.highlighted && (
-                <span className="bg-accent text-surface-ink rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap">
-                  {copy.highlightedBadge}
-                </span>
-              )}
+          {plan.highlighted && (
+            <span className="bg-primary text-primary-foreground absolute start-1/2 top-0 -translate-y-1/2 rounded-full px-4 py-1.5 text-xs font-semibold whitespace-nowrap ltr:-translate-x-1/2 rtl:translate-x-1/2">
+              {copy.highlightedBadge}
+            </span>
+          )}
+          <div className="px-6 pt-7 text-center sm:px-7">
+            <div className="flex h-36 items-end justify-center">
+              <Sprig
+                bouquet={BUNCHES[plan.code].bouquet}
+                sizes="7rem"
+                className={BUNCHES[plan.code].size}
+              />
             </div>
-            <p className="mt-3 font-[family-name:var(--font-display)] text-[3.25rem] leading-none">
+            <CardTitle as={headingLevel} className="text-primary mt-4 text-xl font-medium">
+              {plan.name}
+            </CardTitle>
+            <p className="text-primary mt-2 font-[family-name:var(--font-display)] text-[3.5rem] leading-none font-light">
               {formatPlanPrice(plan.priceAgorot)}
             </p>
-            <p className="mt-2.5 text-sm font-semibold">
+            <p className="text-muted-foreground mt-2.5 text-sm">
               {plan.code === 'trial' ? copy.trialNote : copy.oneTimeNote}
             </p>
           </div>
-          <LaceEdge className={LACE[plan.code]} />
 
-          <div className="flex flex-1 flex-col px-6 pt-4 pb-7 sm:px-7">
+          <div className="border-border mx-6 mt-6 flex flex-1 flex-col border-t pt-6 pb-7 sm:mx-7">
             <p className="text-foreground leading-relaxed">{plan.description}</p>
 
             <PlanFeatures

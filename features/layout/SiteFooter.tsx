@@ -69,7 +69,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             </div>
 
             <nav aria-label={footer.productHeading}>
-              <p className="text-accent-strong text-lg font-bold">{footer.productHeading}</p>
+              <p className="text-accent-strong text-lg font-semibold">{footer.productHeading}</p>
               <ul className="mt-3 flex flex-col gap-1">
                 <li>
                   <Link className={linkClass} href={localePath(locale, '/pricing')}>
@@ -85,7 +85,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             </nav>
 
             <nav aria-label={GUIDES_HEADING[locale]}>
-              <p className="text-accent-strong text-lg font-bold">{GUIDES_HEADING[locale]}</p>
+              <p className="text-accent-strong text-lg font-semibold">{GUIDES_HEADING[locale]}</p>
               <ul className="mt-3 flex flex-col gap-1">
                 <li>
                   <Link className={linkClass} href={localePath(locale, '/guide')}>
@@ -103,7 +103,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             </nav>
 
             <nav aria-label={footer.legalHeading}>
-              <p className="text-accent-strong text-lg font-bold">{footer.legalHeading}</p>
+              <p className="text-accent-strong text-lg font-semibold">{footer.legalHeading}</p>
               <ul className="mt-3 flex flex-col gap-1">
                 <li>
                   <Link className={linkClass} href={localePath(locale, '/privacy')}>

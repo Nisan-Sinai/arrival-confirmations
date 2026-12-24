@@ -172,7 +172,7 @@ export default async function AdminPlansPage({ searchParams }: AdminPlansPagePro
                   <Card padding="none" className="p-4 sm:p-6">
                     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
                       <div className="min-w-0">
-                        <h2 className="text-primary text-lg leading-snug font-bold">
+                        <h2 className="text-primary text-lg leading-snug font-medium">
                           <Link
                             href={`/admin/events/${event.id}`}
                             className="rounded-sm underline-offset-4 hover:underline"

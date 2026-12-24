@@ -9,7 +9,7 @@ import { buttonClass } from '@/components/ui/button';
 import { Badge } from '@/components/ui/feedback';
 import { UI_MESSAGES } from '@/config/messages';
 import { InvitationStage } from '@/features/invite/InvitationStage';
-import { invitationPalette, paletteVariables } from '@/features/invite/palette';
+import { invitationLook, lookVariables } from '@/features/invite/palette';
 import { parsePublicBranding } from '@/lib/premiumEventTools';
 import { createPrivilegedClient } from '@/lib/server/supabase';
 import type { PublicEvent } from '@/repositories/eventRepository';
@@ -57,7 +57,7 @@ export default async function AdminCustomerInvitationPreviewPage({
     logo_url: event.brand_logo_url,
     invitation_style: event.invitation_style,
   });
-  const palette = invitationPalette(event.event_type, branding);
+  const look = invitationLook(event.event_type, branding);
 
   return (
     <main
@@ -99,12 +99,13 @@ export default async function AdminCustomerInvitationPreviewPage({
       {/* Scoped to this frame, unlike the guest's own page: around it is the console, and
           the console keeps its colours. */}
       <div
-        style={paletteVariables(palette) as CSSProperties}
-        className="w-full max-w-5xl overflow-hidden rounded-3xl"
+        style={lookVariables(look) as CSSProperties}
+        className="border-border w-full max-w-5xl overflow-hidden rounded-3xl border"
       >
         <InvitationStage
           event={event}
           branding={branding}
+          bouquet={look.bouquet}
           label="תצוגה מקדימה להזמנת הלקוח"
           showRsvpAction={false}
         />

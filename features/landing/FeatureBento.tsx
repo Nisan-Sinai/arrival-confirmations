@@ -3,8 +3,7 @@ import type { ReactNode } from 'react';
 import { Icon } from '@/components/ui/icons';
 import { Container } from '@/components/ui/layout';
 import { getDictionary } from '@/config/dictionary';
-import { WrittenHeading } from '@/features/landing/WrittenHeading';
-import { BroadBranch, Pomegranate } from '@/features/paper/Papercut';
+import { Sprig } from '@/features/flowers/Flowers';
 import { localePath, type Locale } from '@/lib/i18n';
 import { encodeQr, qrSvgPath, qrViewBoxSize } from '@/lib/qr';
 import { absoluteUrl } from '@/lib/seo';
@@ -21,9 +20,8 @@ import { cn } from '@/lib/utils';
  *
  * Three rules the tiles keep:
  *
- *   - **Every drawing is markup, not an image.** Nothing to download, nothing to shift
- *     the layout when it arrives, and it stays sharp on any screen — the same reasons the
- *     invitation's own ornaments are inline SVG.
+ *   - **Every drawing is markup**, with one painted sprig among them. Next to nothing to
+ *     download, nothing to shift the layout when it arrives, and sharp on any screen.
  *   - **The drawings are decoration.** Each is `aria-hidden`; the heading and paragraph
  *     under it say everything the picture does, so a screen reader hears the feature
  *     once rather than a list of mock guest names.
@@ -171,17 +169,17 @@ const COPY: Record<Locale, BentoCopy> = {
   },
 };
 
-/** The sheet under a tile's drawing, and the shade its branch is cut in. */
-const SHEETS = {
-  light: '[--tile:var(--paper-glow)] [--tile-cut:#ffcf9f]',
-  apricot: '[--tile:var(--paper-5)] [--tile-cut:#ffb58c]',
-  coral: '[--tile:var(--paper-4)] [--tile-cut:#f47d63]',
-  pomegranate: '[--tile:var(--paper-3)] [--tile-cut:#d24255]',
-  wine: '[--tile:var(--paper-1)] [--tile-cut:var(--paper-2)]',
+/** The wash under a tile's drawing: two of the flowers' colours run into each other. */
+const WASHES = {
+  leaf: '[--wash-1:#dcebdc] [--wash-2:#eef1d8]',
+  petal: '[--wash-1:#fbdedb] [--wash-2:#fdebd9]',
+  sky: '[--wash-1:#d5e6f8] [--wash-2:#e6e2f7]',
+  sun: '[--wash-1:#fcebc0] [--wash-2:#fce3d6]',
+  lilac: '[--wash-1:#e5dcf6] [--wash-2:#dce8f8]',
 } as const;
 
 function Tile({
-  sheet,
+  wash,
   title,
   body,
   plan,
@@ -189,7 +187,7 @@ function Tile({
   artClassName,
   children,
 }: {
-  sheet: keyof typeof SHEETS;
+  wash: keyof typeof WASHES;
   title: string;
   body: string;
   plan: string;
@@ -205,26 +203,24 @@ function Tile({
        * against the viewport — the trap the note in `globals.css` describes at length.
        */
       className={cn(
-        'reveal bg-card shadow-raised flex flex-col overflow-clip rounded-3xl',
+        'reveal border-border bg-card flex flex-col overflow-clip rounded-3xl border',
         className,
       )}
     >
       <div
         aria-hidden="true"
         className={cn(
-          'bento-art relative isolate flex h-48 items-center justify-center overflow-clip px-5 sm:h-52',
-          SHEETS[sheet],
+          'wet-wash relative flex h-48 items-center justify-center px-5 sm:h-56',
+          WASHES[wash],
           artClassName,
         )}
       >
-        <BroadBranch className="absolute -start-6 -bottom-14 -z-10 w-44 ltr:-scale-x-100" />
-        <BroadBranch className="absolute -end-10 -top-16 -z-10 w-44 rotate-180 ltr:-scale-x-100" />
         {children}
       </div>
-      <div className="flex flex-1 flex-col p-6 sm:p-7">
-        <h3 className="text-primary text-2xl">{title}</h3>
+      <div className="flex flex-1 flex-col p-6 pt-2 sm:p-7 sm:pt-2">
+        <h3 className="text-h3 text-primary">{title}</h3>
         <p className="text-muted-foreground mt-2.5 flex-1 leading-relaxed">{body}</p>
-        <p className="text-accent-strong mt-4 text-sm font-bold">{plan}</p>
+        <p className="text-accent-strong mt-4 text-sm font-semibold">{plan}</p>
       </div>
     </article>
   );
@@ -234,11 +230,11 @@ function Tile({
 function InvitationArt({ art }: { art: BentoCopy['art'] }) {
   return (
     <div className="flex w-full max-w-md items-end justify-center gap-4">
-      <div className="bg-success-soft border-success/20 w-full max-w-64 rounded-2xl rounded-ee-md border p-2 shadow-[0_10px_30px_-18px_rgba(40,60,40,0.45)]">
-        <div className="border-accent/40 bg-card rounded-xl border px-4 py-3 text-center">
-          <p className="text-accent-strong text-[11px] font-bold tracking-widest">✦</p>
+      <div className="bg-success-soft border-success/20 shadow-raised w-full max-w-64 rounded-2xl rounded-ee-md border p-2">
+        <div className="bg-card rounded-xl px-4 py-2.5 text-center">
+          <Sprig bouquet="wedding" sizes="3rem" className="mx-auto w-11" />
           <p className="text-muted-foreground mt-1 text-[11px] leading-snug">{art.inviteLine}</p>
-          <p className="text-primary mt-1 font-[family-name:var(--font-display)] text-xl font-bold">
+          <p className="text-primary mt-1 font-[family-name:var(--font-display)] text-xl">
             {art.names}
           </p>
           <p className="text-primary/80 mt-1.5 text-[11px] font-semibold">{art.date}</p>
@@ -284,7 +280,7 @@ function DashboardArt({ art }: { art: BentoCopy['art'] }) {
           >
             <p
               className={cn(
-                'font-[family-name:var(--font-display)] text-xl leading-none font-bold tabular-nums',
+                'font-[family-name:var(--font-display)] text-2xl leading-none tabular-nums',
                 stat.tone,
               )}
             >
@@ -348,7 +344,7 @@ function QrArt({ locale, caption }: { locale: Locale; caption: string }) {
   const size = qrViewBoxSize(qr);
   return (
     <div className="flex items-center gap-4">
-      <div className="border-accent/50 bg-card rounded-2xl border p-2 shadow-[0_10px_30px_-18px_rgba(60,30,30,0.5)]">
+      <div className="bg-card shadow-raised rounded-2xl p-2">
         <svg
           viewBox={`0 0 ${size} ${size}`}
           className="text-primary size-24 sm:size-28"
@@ -472,7 +468,7 @@ function ListsArt({ art }: { art: BentoCopy['art'] }) {
 function HebrewArt({ art }: { art: BentoCopy['art'] }) {
   return (
     <div className="flex flex-col items-center gap-3">
-      <p className="border-accent/50 bg-card text-primary rounded-full border px-4 py-2 font-[family-name:var(--font-display)] text-sm font-bold">
+      <p className="bg-card text-primary shadow-paper rounded-full px-4 py-2 font-[family-name:var(--font-display)] text-sm font-medium">
         {art.hebrewDate}
       </p>
       <div className="flex flex-wrap justify-center gap-2">
@@ -504,56 +500,49 @@ export function FeatureBento({ locale }: { locale: Locale }) {
   const [invitation, dashboard, hebrew] = benefits.items;
 
   return (
-    <section id="features" className="scroll-mt-20 py-16 sm:py-24">
+    <section id="features" className="scroll-mt-20 py-20 sm:py-28">
       <Container width="wide">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-h1 text-primary">
-            <WrittenHeading text={benefits.title} trigger="scroll" />
-          </h2>
+          <h2 className="text-h1 text-primary">{benefits.title}</h2>
         </div>
 
         <div className="mt-11 grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-6">
           <Tile
-            sheet="coral"
+            wash="leaf"
             title={invitation.title}
             body={invitation.body}
             plan={copy.everyPlan}
             className="sm:col-span-2 lg:col-span-4"
-            artClassName="h-52 sm:h-56"
+            artClassName="h-52 sm:h-60"
           >
             <InvitationArt art={copy.art} />
           </Tile>
           <Tile
-            sheet="wine"
+            wash="petal"
             title={dashboard.title}
             body={dashboard.body}
             plan={copy.everyPlan}
             className="lg:col-span-2"
-            artClassName="h-52 sm:h-56"
+            artClassName="h-52 sm:h-60"
           >
             <DashboardArt art={copy.art} />
           </Tile>
 
-          <Tile sheet="light" {...copy.personal} className="lg:col-span-2" artClassName={WIDE_ONLY}>
+          <Tile wash="sky" {...copy.personal} className="lg:col-span-2" artClassName={WIDE_ONLY}>
             <PersonalLinksArt art={copy.art} />
           </Tile>
-          <Tile sheet="apricot" {...copy.qr} className="lg:col-span-2" artClassName={WIDE_ONLY}>
+          <Tile wash="sun" {...copy.qr} className="lg:col-span-2" artClassName={WIDE_ONLY}>
             <QrArt locale={locale} caption={copy.art.scan} />
           </Tile>
-          <Tile
-            sheet="pomegranate"
-            {...copy.seating}
-            className="lg:col-span-2"
-            artClassName={WIDE_ONLY}
-          >
+          <Tile wash="leaf" {...copy.seating} className="lg:col-span-2" artClassName={WIDE_ONLY}>
             <SeatingArt label={copy.art.table} />
           </Tile>
 
-          <Tile sheet="apricot" {...copy.lists} className="lg:col-span-3" artClassName={WIDE_ONLY}>
+          <Tile wash="lilac" {...copy.lists} className="lg:col-span-3" artClassName={WIDE_ONLY}>
             <ListsArt art={copy.art} />
           </Tile>
           <Tile
-            sheet="coral"
+            wash="petal"
             title={hebrew.title}
             body={hebrew.body}
             plan={copy.everyPlan}
@@ -563,23 +552,24 @@ export function FeatureBento({ locale }: { locale: Locale }) {
             <HebrewArt art={copy.art} />
           </Tile>
 
-          {/* The one dark tile, closing the grid: what the product will not do with the list. */}
-          <article className="reveal bg-surface-ink text-primary-foreground relative isolate overflow-clip rounded-3xl p-7 sm:col-span-2 sm:p-10 lg:col-span-6">
-            <BroadBranch className="absolute -end-8 -bottom-16 -z-10 w-64 text-(--paper-2) ltr:-scale-x-100" />
-            <Pomegranate className="absolute end-44 -top-8 -z-10 w-20 rotate-12 text-(--paper-2) max-sm:hidden" />
-            <h3 className="text-3xl">{copy.privacy.title}</h3>
-            <ul className="mt-5 grid gap-3 text-white/90 sm:grid-cols-3 sm:gap-8">
-              {copy.privacy.points.map((point) => (
-                <li key={point} className="flex items-start gap-2.5 leading-relaxed">
-                  <Icon
-                    name="check"
-                    strokeWidth={2.4}
-                    className="text-accent mt-1 size-4 shrink-0"
-                  />
-                  {point}
-                </li>
-              ))}
-            </ul>
+          {/* Closing the grid: what the product will not do with the list. */}
+          <article className="reveal border-border bg-card flex items-center gap-8 rounded-3xl border p-7 sm:col-span-2 sm:p-10 lg:col-span-6">
+            <Sprig bouquet="green" sizes="8rem" className="w-24 shrink-0 max-md:hidden lg:w-28" />
+            <div className="flex-1">
+              <h3 className="text-h2 text-primary">{copy.privacy.title}</h3>
+              <ul className="text-muted-foreground mt-5 grid gap-3 sm:grid-cols-3 sm:gap-8">
+                {copy.privacy.points.map((point) => (
+                  <li key={point} className="flex items-start gap-2.5 leading-relaxed">
+                    <Icon
+                      name="check"
+                      strokeWidth={2.4}
+                      className="text-primary mt-1 size-4 shrink-0"
+                    />
+                    {point}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </article>
         </div>
       </Container>

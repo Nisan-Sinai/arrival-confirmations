@@ -9,7 +9,7 @@ import { Alert } from '@/components/ui/feedback';
 import { Icon, type IconName } from '@/components/ui/icons';
 import { useFocusInvalid } from '@/components/ui/use-focus-invalid';
 import { getEventTypePreset, listEventTypePresets } from '@/config/eventTypes';
-import { EventArch } from '@/features/invite/EventArch';
+import { EventSprig } from '@/features/invite/EventSprig';
 import { DEFAULT_EVENT_BRANDING } from '@/lib/premiumEventTools';
 
 /**
@@ -174,9 +174,9 @@ export function EventForm({ action, submitLabel, defaults = {} }: EventFormProps
             ))}
           </Select>
         </Field>
-        {/* The invitation's arch and colours follow the type, so the choice shows what it
+        {/* The invitation's flowers follow the type, so the choice shows what it
             does before anything else is filled in. */}
-        <EventArch
+        <EventSprig
           wide
           eventType={eventType}
           primaryColor={defaults.brand_primary_color ?? DEFAULT_EVENT_BRANDING.primaryColor}

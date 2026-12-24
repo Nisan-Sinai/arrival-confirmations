@@ -55,7 +55,7 @@ export function PageHeader({
               {eyebrow}
             </p>
           )}
-          <h1 className="text-h1 text-primary mt-2 font-bold break-words">{title}</h1>
+          <h1 className="text-h1 text-primary mt-2 break-words">{title}</h1>
           {meta !== undefined && (
             <div className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
               {meta}

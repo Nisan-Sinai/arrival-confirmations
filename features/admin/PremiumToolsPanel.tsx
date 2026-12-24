@@ -302,7 +302,10 @@ export function PremiumToolsPanel({
           <p className="text-eyebrow text-accent-strong font-semibold">
             {isPro ? 'Pro · הפקה והושבה' : 'Premium'}
           </p>
-          <h2 id="advanced-tools-title" className="text-primary mt-1 text-xl font-bold sm:text-2xl">
+          <h2
+            id="advanced-tools-title"
+            className="text-primary mt-1 text-xl font-medium sm:text-2xl"
+          >
             כלים מתקדמים
           </h2>
         </div>
@@ -332,7 +335,7 @@ export function PremiumToolsPanel({
             <Icon name="sparkles" strokeWidth={1.8} className="size-4.5" />
           </span>
           <div>
-            <h2 className="text-primary text-xl font-bold sm:text-2xl">
+            <h2 className="text-primary text-xl font-medium sm:text-2xl">
               הכלים המתקדמים — עם Premium
             </h2>
             <p className="text-muted-foreground mt-1 max-w-xl text-sm leading-relaxed">

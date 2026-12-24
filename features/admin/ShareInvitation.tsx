@@ -49,10 +49,7 @@ export function ShareInvitation({
   };
 
   return (
-    <section
-      aria-labelledby="share-invitation"
-      className="rounded-3xl bg-(--paper-glow) p-5 sm:p-6"
-    >
+    <section aria-labelledby="share-invitation" className="bg-surface-soft rounded-3xl p-5 sm:p-6">
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-3">
@@ -63,7 +60,7 @@ export function ShareInvitation({
               <Icon name="send" className="size-5" />
             </span>
             <div>
-              <h2 id="share-invitation" className="text-primary text-h3 font-semibold">
+              <h2 id="share-invitation" className="text-primary text-h3">
                 הקישור להזמנה
               </h2>
               <p className="text-muted-foreground text-sm">

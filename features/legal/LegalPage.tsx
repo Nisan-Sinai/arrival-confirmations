@@ -6,7 +6,6 @@ import { absoluteUrl } from '@/lib/seo';
 
 import { Container, Rule } from '@/components/ui/layout';
 import { appConfig } from '@/config/event.config';
-import { WrittenHeading } from '@/features/landing/WrittenHeading';
 import { SiteHeader } from '@/features/layout/SiteHeader';
 import { languageAlternates, localePath, openGraphLocale, type Locale } from '@/lib/i18n';
 
@@ -178,11 +177,9 @@ export function LegalPageBody({
             <span aria-current="page">{page.title}</span>
           </nav>
           <p className="text-eyebrow text-accent-strong font-semibold">{page.eyebrow}</p>
-          <h1 className="text-h1 text-primary mt-3 font-bold">
-            <WrittenHeading text={page.title} />
-          </h1>
+          <h1 className="text-h1 text-primary mt-3">{page.title}</h1>
           <p className="text-muted-foreground mt-3 text-sm">{page.updated}</p>
-          <Rule draw="scroll" className="mt-8 mb-10" />
+          <Rule className="mt-8 mb-10" />
 
           {page.sections.map((section) => (
             <section
@@ -199,7 +196,7 @@ export function LegalPageBody({
               */
               className="border-border mt-10 border-t pt-8 first:mt-0 first:border-t-0 first:pt-0"
             >
-              <h2 className="text-primary text-h3 font-semibold">{section.title}</h2>
+              <h2 className="text-primary text-h3">{section.title}</h2>
               <div className="text-foreground mt-3.5 space-y-3.5 leading-[1.75]">
                 {section.blocks.map((block, index) => {
                   if (block.kind === 'p') {

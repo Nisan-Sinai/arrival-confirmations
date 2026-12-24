@@ -9,19 +9,16 @@ import { calendarTitle, getEventTypePreset, invitationHeading } from '@/config/e
 import { UI_MESSAGES } from '@/config/messages';
 import { AddToCalendar } from '@/features/invite/AddToCalendar';
 import { Countdown } from '@/features/invite/Countdown';
-import { Emblem } from '@/features/invite/Emblem';
-import { ornamentThemeFor } from '@/features/invite/ornamentTheme';
 import { eventZoneInstant } from '@/lib/eventDate';
 import { cn } from '@/lib/utils';
 import type { PublicEvent } from '@/repositories/eventRepository';
 
 /**
  * What an invitation says (§5): the blessing, the occasion and the name, when and where,
- * and the way to answer. The papercut arch it stands in is `InvitationStage`.
+ * and the way to answer. The flowers around it are placed by `InvitationStage`.
  *
- * Everything decorative is inline SVG. An invitation opened on cellular data should not
- * wait on artwork, §12 rules out layout shift, and §4.2 rules out external requests on any
- * page that can carry an invitation URL.
+ * Set like a printed card: one large name, small quiet lines, and a lot of paper between
+ * them.
  */
 
 const HEBREW_WEEKDAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'] as const;
@@ -74,13 +71,10 @@ export function InvitationCard({
 
   return (
     <article className="relative mx-auto w-full max-w-2xl text-center">
-      <p className="text-primary/80 text-sm">ב״ה</p>
-      <div className="mt-2 sm:mt-3">
-        <Emblem theme={ornamentThemeFor(event.event_type)} />
-      </div>
+      <p className="text-muted-foreground text-sm">ב״ה</p>
 
       {headingFirst && heading}
-      <p className="text-foreground mt-4 text-base leading-relaxed sm:mt-5 sm:text-lg">
+      <p className="text-foreground mt-3 text-base leading-relaxed sm:mt-5 sm:text-lg">
         {preset.blessingLine}
         <br />
         {preset.invitationLine}
@@ -92,14 +86,14 @@ export function InvitationCard({
         invitation of its kind.
       */}
       {!headingFirst && heading}
-      <p className="mt-1 font-[family-name:var(--font-display)] text-[clamp(2.75rem,1.6rem+5.6vw,5.5rem)] leading-[1.1] text-balance text-(--paper-2)">
+      <p className="mt-2 font-[family-name:var(--font-display)] text-[clamp(2.9rem,1.5rem+7vw,6rem)] leading-[1.08] font-light tracking-[-0.02em] text-balance text-(--primary)">
         {event.honoree_display_name}
       </p>
 
       {/* When and where, in the order a guest asks: which day, what time, which place. On
           a phone the day and the time share a row, which is what lets the answer button
           land on the first screen with the name still this large. */}
-      <div className="mt-7 grid grid-cols-2 items-start gap-x-4 gap-y-6 sm:mt-10 sm:grid-cols-[1fr_auto_1fr] sm:gap-10">
+      <div className="divide-border-strong mt-7 grid grid-cols-2 items-start gap-y-6 sm:mt-11 sm:grid-cols-[1fr_auto_1fr] sm:divide-x">
         <Fact lead={weekday} className={cn(ceremonyTime === null && 'max-sm:col-span-2')}>
           {formatHebrewDate(event.event_date!)}
           <br />
@@ -130,7 +124,7 @@ export function InvitationCard({
           <a
             href="#rsvp"
             data-rsvp-cta
-            className={buttonClass({ size: 'lg', className: 'shadow-lifted' })}
+            className={buttonClass({ size: 'lg', className: 'shadow-lifted px-10' })}
           >
             {UI_MESSAGES.rsvp.submit}
             <Icon name="chevron-down" strokeWidth={2.2} />
@@ -149,7 +143,7 @@ export function InvitationCard({
       )}
 
       <p className="text-foreground mt-8 text-base">בברכה,</p>
-      <p className="text-primary mt-1 font-[family-name:var(--font-display)] text-2xl sm:text-3xl">
+      <p className="text-primary mt-1 font-[family-name:var(--font-display)] text-2xl font-light sm:text-3xl">
         {event.hosts_names}
       </p>
 
@@ -226,17 +220,17 @@ function Fact({
   children: ReactNode;
 }) {
   return (
-    <div className={className}>
+    <div className={cn('px-3 sm:px-9', className)}>
       <p
         className={cn(
           'text-primary font-[family-name:var(--font-display)] leading-tight',
-          'text-[clamp(1.25rem,6vw,1.5rem)] sm:text-3xl',
-          large && 'sm:-mt-1.5 sm:text-5xl',
+          'text-[clamp(1.25rem,6vw,1.5rem)] sm:text-[1.75rem]',
+          large && 'sm:-mt-2 sm:text-5xl sm:font-light',
         )}
       >
         {lead}
       </p>
-      <p className="text-foreground mt-1.5 leading-relaxed">{children}</p>
+      <p className="text-muted-foreground mt-1.5 leading-relaxed">{children}</p>
     </div>
   );
 }
