@@ -1,4 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
+import { preload } from 'react-dom';
+
 import type { EventType } from '@/config/eventTypes';
 import { cn } from '@/lib/utils';
 
@@ -130,6 +132,17 @@ export function Meadow({
   readonly eager?: boolean;
 }) {
   const wide = layer === 'back' ? 1049 : 440;
+  const first = eager && layer === 'back';
+  if (first) {
+    // The largest thing in a phone's first screen. Announced in the `<head>`, it starts
+    // with the fonts instead of behind every script on the page.
+    preload(`/flowers/meadow-${layer}-narrow-900.webp`, {
+      as: 'image',
+      type: 'image/webp',
+      media: '(max-width: 767px)',
+      fetchPriority: 'high',
+    });
+  }
   return (
     <picture className="contents">
       <source
@@ -146,8 +159,7 @@ export function Meadow({
         aria-hidden="true"
         decoding="async"
         loading={loading(eager)}
-        // The largest thing in the first screen of a phone, so it goes ahead of the scripts.
-        fetchPriority={eager && layer === 'back' ? 'high' : undefined}
+        fetchPriority={first ? 'high' : undefined}
         className={cn(
           'pointer-events-none absolute inset-x-0 bottom-0 w-full max-w-none object-cover object-bottom select-none print:hidden',
           className,
