@@ -90,11 +90,11 @@ export function ReplyTrendCard({ trend }: { trend: ReplyTrend }) {
     >
       <div className="flex flex-col gap-6 lg:flex-row lg:items-stretch lg:gap-10">
         <div className="shrink-0 lg:w-60">
-          <h2 id="reply-pace" className="text-primary flex items-center gap-2 font-medium">
+          <h2 id="reply-pace" className="text-primary flex items-center gap-2 font-semibold">
             <Icon name="trending" className="text-accent-strong size-5" />
             קצב התשובות
           </h2>
-          <p className="text-primary mt-3 font-[family-name:var(--font-display)] text-4xl leading-none tabular-nums sm:text-5xl">
+          <p className="text-primary mt-3 font-[family-name:var(--font-display)] text-4xl leading-none font-bold tabular-nums sm:text-5xl">
             {total}
           </p>
           <p className="text-muted-foreground mt-2 text-sm">

@@ -1,24 +1,15 @@
 import Link from 'next/link';
 
-import { formatPlanPrice, getPlanCatalog, type PlanCode } from '@/app/_lib/plans';
+import { formatPlanPrice, getPlanCatalog } from '@/app/_lib/plans';
 import { buttonClass } from '@/components/ui/button';
-import { CardTitle } from '@/components/ui/card';
+import { Card, CardTitle } from '@/components/ui/card';
+import { Icon } from '@/components/ui/icons';
 import { getDictionary } from '@/config/dictionary';
-import { Sprig, type Bouquet } from '@/features/flowers/Flowers';
+import { TiltCard } from '@/features/landing/TiltCard';
 import { PlanFeatures } from '@/features/pricing/PlanFeatures';
 import { defaultLocale, localePath, type Locale } from '@/lib/i18n';
 import { supportWhatsAppUrl } from '@/lib/supportContact';
 import { cn } from '@/lib/utils';
-
-type PlanTier = Exclude<PlanCode, 'legacy'>;
-
-/** A bunch for each plan, fuller as the plan grows. */
-const BUNCHES: Record<PlanTier, { readonly bouquet: Bouquet; readonly size: string }> = {
-  trial: { bouquet: 'green', size: 'w-14' },
-  basic: { bouquet: 'upsherin', size: 'w-18' },
-  premium: { bouquet: 'house', size: 'w-24' },
-  pro: { bouquet: 'bat_mitzvah', size: 'w-26' },
-};
 
 export function PricingCards({
   showTrial = true,
@@ -62,40 +53,48 @@ export function PricingCards({
         plans.length === 3 ? 'lg:grid-cols-3' : 'md:grid-cols-2 xl:grid-cols-4',
       )}
     >
+      {/*
+        `interactive` was already in the card system and unused here — a variant that
+        lifts on hover and on focus-within, which is what a card holding a price and a
+        button should do. Choosing a plan is the one decision on this page, and the cards
+        gave no sign they were things you could act on.
+      */}
       {plans.map((plan) => (
-        <article
-          key={plan.code}
-          className={cn(
-            'reveal bg-card relative flex h-full flex-col rounded-3xl border',
-            plan.highlighted ? 'border-primary shadow-lifted border-2' : 'border-border',
-          )}
-        >
-          {plan.highlighted && (
-            <span className="bg-primary text-primary-foreground absolute start-1/2 top-0 -translate-y-1/2 rounded-full px-4 py-1.5 text-xs font-semibold whitespace-nowrap ltr:-translate-x-1/2 rtl:translate-x-1/2">
-              {copy.highlightedBadge}
-            </span>
-          )}
-          <div className="px-6 pt-7 text-center sm:px-7">
-            <div className="flex h-36 items-end justify-center">
-              <Sprig
-                bouquet={BUNCHES[plan.code].bouquet}
-                sizes="7rem"
-                className={BUNCHES[plan.code].size}
-              />
-            </div>
-            <CardTitle as={headingLevel} className="text-primary mt-4 text-xl font-medium">
-              {plan.name}
-            </CardTitle>
-            <p className="text-primary mt-2 font-[family-name:var(--font-display)] text-[3.5rem] leading-none font-light">
-              {formatPlanPrice(plan.priceAgorot)}
-            </p>
-            <p className="text-muted-foreground mt-2.5 text-sm">
-              {plan.code === 'trial' ? copy.trialNote : copy.oneTimeNote}
-            </p>
-          </div>
+        // The tilt goes on the outside so the "recommended" badge, which is positioned
+        // against the card's own top edge, turns with the edge it is pinned to. Five
+        // degrees rather than the hero's nine: these sit in a row, and a row of cards each
+        // tipped nine degrees reads as a broken grid rather than as depth.
+        <TiltCard key={plan.code} degrees={5} className="reveal h-full">
+          <Card
+            padding="lg"
+            variant={plan.highlighted ? 'accent' : 'paper'}
+            interactive
+            className={cn(
+              'relative flex h-full flex-col',
+              plan.highlighted && 'ring-accent-strong/35 shadow-raised ring-2',
+            )}
+          >
+            {plan.highlighted && (
+              <span className="bg-primary text-primary-foreground shadow-paper absolute start-1/2 -top-3.5 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap rtl:translate-x-1/2">
+                <Icon name="sparkles" className="size-3.5" />
+                {copy.highlightedBadge}
+              </span>
+            )}
 
-          <div className="border-border mx-6 mt-6 flex flex-1 flex-col border-t pt-6 pb-7 sm:mx-7">
-            <p className="text-foreground leading-relaxed">{plan.description}</p>
+            <div>
+              <CardTitle as={headingLevel} className="text-accent-strong text-sm">
+                {plan.name}
+              </CardTitle>
+              <p className="text-primary mt-3 flex items-baseline gap-1 font-[family-name:var(--font-display)] text-[2.75rem] leading-none font-bold tabular-nums">
+                {formatPlanPrice(plan.priceAgorot)}
+              </p>
+              <p className="text-muted-foreground mt-2 text-sm">
+                {plan.code === 'trial' ? copy.trialNote : copy.oneTimeNote}
+              </p>
+              <p className="text-foreground border-border mt-5 border-t pt-5 leading-relaxed">
+                {plan.description}
+              </p>
+            </div>
 
             <PlanFeatures
               planName={plan.name}
@@ -125,8 +124,8 @@ export function PricingCards({
                 </a>
               )}
             </div>
-          </div>
-        </article>
+          </Card>
+        </TiltCard>
       ))}
     </div>
   );

@@ -14,7 +14,6 @@ import { ReplyTrendCard } from '@/features/admin/ReplyTrendCard';
 import { ResponseRateTile } from '@/features/admin/ResponseRateTile';
 import { RsvpList } from '@/features/admin/RsvpList';
 import { ShareInvitation } from '@/features/admin/ShareInvitation';
-import { EventSprig } from '@/features/invite/EventSprig';
 import { describeTimeUntilEvent, formatEventDate, formatEventWeekday } from '@/lib/eventDate';
 import { fetchAllRows } from '@/lib/server/allRows';
 import { resolveRequestOrigin } from '@/lib/server/origin';
@@ -86,7 +85,7 @@ export default async function EventRsvpsPage({ params }: { params: Promise<{ id:
   const { data: event } = await supabase
     .from('events')
     .select(
-      'id, public_id, title, event_type, event_date, venue_name, honoree_display_name, is_active, expected_guests, brand_primary_color, brand_accent_color',
+      'id, public_id, title, event_type, event_date, venue_name, honoree_display_name, is_active, expected_guests',
     )
     .eq('id', id)
     .maybeSingle();
@@ -149,14 +148,6 @@ export default async function EventRsvpsPage({ params }: { params: Promise<{ id:
 
         <PageHeader
           className="mt-4"
-          art={
-            <EventSprig
-              eventType={event.event_type}
-              primaryColor={event.brand_primary_color}
-              accentColor={event.brand_accent_color}
-              className="sm:w-28"
-            />
-          }
           badges={
             <>
               <Badge tone="gold">{preset.label}</Badge>
@@ -254,7 +245,7 @@ export default async function EventRsvpsPage({ params }: { params: Promise<{ id:
 
         <section aria-labelledby="replies" className="mt-12">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 id="replies" className="text-h2 text-primary">
+            <h2 id="replies" className="text-h2 text-primary font-bold">
               התשובות
             </h2>
           </div>

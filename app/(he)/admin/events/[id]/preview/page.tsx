@@ -8,9 +8,8 @@ import { requirePlatformOwner } from '@/app/_lib/platformAdmin';
 import { buttonClass } from '@/components/ui/button';
 import { Badge } from '@/components/ui/feedback';
 import { UI_MESSAGES } from '@/config/messages';
-import { InvitationStage } from '@/features/invite/InvitationStage';
-import { invitationLook, lookVariables } from '@/features/invite/palette';
-import { parsePublicBranding } from '@/lib/premiumEventTools';
+import { InvitationCard } from '@/features/invite/InvitationCard';
+import { brandingCssVariables, parsePublicBranding } from '@/lib/premiumEventTools';
 import { createPrivilegedClient } from '@/lib/server/supabase';
 import type { PublicEvent } from '@/repositories/eventRepository';
 
@@ -57,11 +56,21 @@ export default async function AdminCustomerInvitationPreviewPage({
     logo_url: event.brand_logo_url,
     invitation_style: event.invitation_style,
   });
-  const look = invitationLook(event.event_type, branding);
+  const style = {
+    ...brandingCssVariables(branding),
+    backgroundImage: `linear-gradient(180deg, color-mix(in srgb, ${branding.accentColor} 18%, transparent), transparent 42%)`,
+  } as CSSProperties;
+  const shellClass =
+    branding.invitationStyle === 'minimal'
+      ? 'border-transparent bg-transparent p-0'
+      : branding.invitationStyle === 'modern'
+        ? 'rounded-[2.5rem] border-2 bg-white/70 p-3 shadow-xl backdrop-blur-sm sm:p-5'
+        : 'rounded-3xl border-2 bg-white/55 p-3 shadow-lg backdrop-blur-sm sm:p-4';
 
   return (
     <main
       id="main"
+      style={style}
       data-invitation-style={branding.invitationStyle}
       className="relative flex flex-1 flex-col items-center px-3 py-8 sm:px-4 sm:py-12"
     >
@@ -96,20 +105,29 @@ export default async function AdminCustomerInvitationPreviewPage({
         </div>
       </div>
 
-      {/* Scoped to this frame, unlike the guest's own page: around it is the console, and
-          the console keeps its colours. */}
-      <div
-        style={lookVariables(look) as CSSProperties}
-        className="border-border w-full max-w-5xl overflow-hidden rounded-3xl border"
+      <section
+        className={`w-full max-w-3xl ${shellClass}`}
+        style={{ borderColor: branding.accentColor }}
+        aria-label="תצוגה מקדימה להזמנת הלקוח"
       >
-        <InvitationStage
-          event={event}
-          branding={branding}
-          bouquet={look.bouquet}
-          label="תצוגה מקדימה להזמנת הלקוח"
-          showRsvpAction={false}
+        {branding.logoUrl !== null && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={branding.logoUrl}
+            alt="לוגו האירוע"
+            width={96}
+            height={96}
+            className="mx-auto mb-5 size-24 rounded-2xl object-contain shadow-sm"
+          />
+        )}
+        <div
+          className="mx-auto h-1 w-24 rounded-full"
+          style={{ backgroundColor: branding.primaryColor }}
         />
-      </div>
+        <div className="mt-5">
+          <InvitationCard event={event} showRsvpAction={false} />
+        </div>
+      </section>
 
       <p className="text-muted-foreground mt-6 max-w-2xl rounded-xl bg-white/85 px-4 py-3 text-center text-sm shadow-sm">
         טופס אישור ההגעה אינו מוצג במצב תצוגה מקדימה, כדי שלא ליצור תשובת אורח בטעות.

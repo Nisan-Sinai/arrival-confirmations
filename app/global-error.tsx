@@ -20,17 +20,17 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
           alignItems: 'center',
           justifyContent: 'center',
           padding: '2rem 1.25rem',
-          background: '#fdfdfb',
-          color: '#22302c',
+          background: '#fbf9f4',
+          color: '#25303f',
           fontFamily: 'system-ui, "Segoe UI", Arial, sans-serif',
           textAlign: 'center',
         }}
       >
         <div style={{ maxWidth: '32rem' }}>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 600, margin: 0, color: '#235a4b' }}>
+          <h1 style={{ fontSize: '1.75rem', fontWeight: 700, margin: 0, color: '#2b3f5e' }}>
             משהו השתבש
           </h1>
-          <p style={{ marginTop: '1rem', lineHeight: 1.7, color: '#56645e' }}>
+          <p style={{ marginTop: '1rem', lineHeight: 1.7, color: '#5b6472' }}>
             אירעה תקלה בטעינת האתר. נסו לרענן את הדף; אם התקלה חוזרת, נסו שוב בעוד מספר דקות.
           </p>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages --
@@ -44,8 +44,8 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
               marginTop: '2rem',
               padding: '0.75rem 2rem',
               borderRadius: '999px',
-              background: '#235a4b',
-              color: '#ffffff',
+              background: '#2b3f5e',
+              color: '#fbf9f4',
               textDecoration: 'none',
               fontWeight: 600,
             }}
@@ -53,7 +53,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
             חזרה לדף הבית
           </a>
           {error.digest !== undefined && (
-            <p style={{ marginTop: '2rem', fontSize: '0.75rem', color: '#56645e' }}>
+            <p style={{ marginTop: '2rem', fontSize: '0.75rem', color: '#7b8494' }}>
               מזהה תקלה: <span dir="ltr">{error.digest}</span>
             </p>
           )}

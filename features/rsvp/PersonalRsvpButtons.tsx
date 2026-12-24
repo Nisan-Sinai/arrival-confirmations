@@ -47,7 +47,7 @@ export function PersonalRsvpButtons({
       {(currentStatus !== null || state.status === 'success') && <span data-rsvp-answered hidden />}
       <div className="text-center">
         <p className="text-eyebrow text-accent-strong font-semibold">קישור אישי</p>
-        <h2 className="text-h2 text-primary mt-2">שלום {guestName}</h2>
+        <h2 className="text-h2 text-primary mt-2 font-bold">שלום {guestName}</h2>
         <p className="text-muted-foreground mt-3 leading-relaxed">
           אין צורך למלא שם או טלפון. בחרו כמה אנשים מגיעים ואז סמנו את התשובה שלכם.
           {partySize > 1

@@ -43,7 +43,7 @@ export default async function AdminEditCustomerEventPage({
 
         <div className="mt-4">
           <p className="text-eyebrow text-accent-strong font-semibold">מצב מנהל־על</p>
-          <h1 className="text-h1 text-primary mt-2">עריכת {event.title}</h1>
+          <h1 className="text-h1 text-primary mt-2 font-bold">עריכת {event.title}</h1>
           <p className="text-muted-foreground mt-3 leading-relaxed">
             השינוי נשמר באירוע של הלקוח ומופיע מיד בהזמנה הציבורית. הקישור הקיים נשאר ללא שינוי.
           </p>

@@ -30,9 +30,9 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/dashboard',
     scope: '/',
     display: 'standalone',
-    // The paper and the leaf green of the brand.
-    background_color: '#fdfdfb',
-    theme_color: '#235a4b',
+    // The paper ground and the wine of the brand — the same two the document declares.
+    background_color: '#fcf8f4',
+    theme_color: '#5e1b28',
     icons: [
       { src: '/icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
       { src: '/apple-icon.png', sizes: '180x180', type: 'image/png', purpose: 'any' },

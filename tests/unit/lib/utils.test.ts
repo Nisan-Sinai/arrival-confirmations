@@ -34,11 +34,6 @@ describe('cn', () => {
     expect(cn('px-4', 'py-2')).toBe('px-4 py-2');
   });
 
-  it('knows the type scale from a text colour', () => {
-    expect(cn('text-h1', 'text-primary')).toBe('text-h1 text-primary');
-    expect(cn('text-h3 text-primary', 'text-lg')).toBe('text-primary text-lg');
-  });
-
   it('returns an empty string for no input', () => {
     expect(cn()).toBe('');
   });

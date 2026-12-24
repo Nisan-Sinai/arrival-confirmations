@@ -93,7 +93,7 @@ export function HashSessionHandoff({
       aria-live="polite"
     >
       <span className="sr-only">{failed ? callback.failedSr : callback.verifyingSr}</span>
-      <p className="text-h3 text-primary" aria-hidden="true">
+      <p className="text-h3 text-primary font-semibold" aria-hidden="true">
         {callback.heading}
       </p>
       <p className="text-muted-foreground mt-2 text-sm" aria-hidden="true">

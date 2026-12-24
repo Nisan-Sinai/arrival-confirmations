@@ -40,7 +40,7 @@ export function SeatCard({
         {partySize > 1 ? 'המקומות שלכם' : 'המקום שלך'}
       </p>
       <p
-        className="text-primary mt-3 font-[family-name:var(--font-display)] text-4xl"
+        className="text-primary mt-3 font-[family-name:var(--font-display)] text-4xl font-bold"
         // The table's name is the answer, so it is the thing that is large. A name rather
         // than a number as often as not — hosts write "שולחן המשפחה" as readily as "7".
         dir="auto"

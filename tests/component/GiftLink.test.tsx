@@ -52,9 +52,8 @@ describe('GiftLink', () => {
 
   it('meets the 24px target size with room to spare', () => {
     // WCAG 2.2 SC 2.5.8, and this is a link a guest taps on a phone with one thumb.
-    // `h-13` is 52px.
     render(<GiftLink url="https://www.bitpay.co.il/app/me/ABC" />);
 
-    expect(screen.getByRole('link', { name: /מתנה/ }).className).toContain('h-13');
+    expect(screen.getByRole('link', { name: /מתנה/ }).className).toContain('min-h-11');
   });
 });

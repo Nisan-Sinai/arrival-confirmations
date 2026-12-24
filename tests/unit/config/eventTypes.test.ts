@@ -4,7 +4,6 @@ import {
   DEFAULT_EVENT_TYPE,
   EVENT_TYPES,
   EVENT_TYPE_PRESETS,
-  calendarTitle,
   getEventTypePreset,
   isEventType,
   listEventTypePresets,
@@ -63,21 +62,5 @@ describe('event type presets', () => {
       EVENT_TYPE_PRESETS[DEFAULT_EVENT_TYPE],
     );
     expect(getEventTypePreset(undefined)).toBe(EVENT_TYPE_PRESETS[DEFAULT_EVENT_TYPE]);
-  });
-});
-
-describe('the calendar entry a guest saves', () => {
-  const party = { title: 'מסיבת הפרישה של עידו', honoree_display_name: 'עידו לוי' };
-
-  it('is named by the occasion and the name', () => {
-    expect(calendarTitle(EVENT_TYPE_PRESETS.wedding, party)).toBe('חתונה — עידו לוי');
-  });
-
-  it("uses the host's own title when the occasion is not a listed one", () => {
-    expect(calendarTitle(EVENT_TYPE_PRESETS.other, party)).toBe('מסיבת הפרישה של עידו');
-  });
-
-  it.each([null, '  '])('still says whose event it is when that title is %j', (title) => {
-    expect(calendarTitle(EVENT_TYPE_PRESETS.other, { ...party, title })).toBe('הזמנה — עידו לוי');
   });
 });

@@ -122,7 +122,7 @@ export function InvitationQrCode({ url }: { url: string }) {
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-primary flex items-center gap-2 font-medium">
+          <h3 className="text-primary flex items-center gap-2 font-semibold">
             <Icon name="qr" className="text-accent-strong size-5" />
             קוד QR להזמנה מודפסת
           </h3>

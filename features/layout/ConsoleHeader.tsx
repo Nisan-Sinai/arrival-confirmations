@@ -93,7 +93,7 @@ export function ConsoleHeader({
         <Link
           href="/dashboard"
           aria-label="דף הבית של הלקוח"
-          className="text-primary flex shrink-0 items-center gap-2.5 rounded-md font-[family-name:var(--font-display)] text-lg"
+          className="text-primary flex shrink-0 items-center gap-2.5 rounded-md font-[family-name:var(--font-display)] text-lg font-bold"
         >
           <BrandMark className="size-8 shrink-0" />
           <span className="hidden lg:inline">אישורי הגעה</span>

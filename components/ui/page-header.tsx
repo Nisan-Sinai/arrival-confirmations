@@ -23,7 +23,6 @@ export function PageHeader({
   meta,
   actions,
   badges,
-  art,
   className,
 }: {
   eyebrow?: string;
@@ -32,8 +31,6 @@ export function PageHeader({
   meta?: ReactNode;
   actions?: ReactNode;
   badges?: ReactNode;
-  /** A drawing at the start of the header, beside the title. */
-  art?: ReactNode;
   className?: string;
 }) {
   return (
@@ -43,28 +40,25 @@ export function PageHeader({
         className,
       )}
     >
-      <div className="flex min-w-0 items-center gap-4 sm:gap-6">
-        {art}
-        <div className="min-w-0">
-          {badges !== undefined && (
-            <div className="mb-3 flex flex-wrap items-center gap-2">{badges}</div>
-          )}
-          {eyebrow !== undefined && (
-            <p className="text-eyebrow text-accent-strong flex items-center gap-2.5 font-semibold">
-              <span aria-hidden="true" className="bg-accent h-px w-5" />
-              {eyebrow}
-            </p>
-          )}
-          <h1 className="text-h1 text-primary mt-2 break-words">{title}</h1>
-          {meta !== undefined && (
-            <div className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
-              {meta}
-            </div>
-          )}
-          {lede !== undefined && (
-            <p className="text-muted-foreground mt-3 max-w-2xl leading-relaxed">{lede}</p>
-          )}
-        </div>
+      <div className="min-w-0">
+        {badges !== undefined && (
+          <div className="mb-3 flex flex-wrap items-center gap-2">{badges}</div>
+        )}
+        {eyebrow !== undefined && (
+          <p className="text-eyebrow text-accent-strong flex items-center gap-2.5 font-semibold">
+            <span aria-hidden="true" className="bg-accent h-px w-5" />
+            {eyebrow}
+          </p>
+        )}
+        <h1 className="text-h1 text-primary mt-2 font-bold break-words">{title}</h1>
+        {meta !== undefined && (
+          <div className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+            {meta}
+          </div>
+        )}
+        {lede !== undefined && (
+          <p className="text-muted-foreground mt-3 max-w-2xl leading-relaxed">{lede}</p>
+        )}
       </div>
       {actions !== undefined && (
         <div className="flex shrink-0 flex-wrap gap-2 md:justify-end print:hidden">{actions}</div>

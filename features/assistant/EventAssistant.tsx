@@ -167,7 +167,7 @@ function AssistantConversation({ locale, pathname }: { locale: Locale; pathname:
         >
           <div className="bg-primary text-primary-foreground flex shrink-0 items-center justify-between gap-3 px-5 py-4">
             <div>
-              <h2 className="text-base font-medium">
+              <h2 className="text-base font-bold">
                 {isHe ? 'עוזר לאישורי הגעה' : 'RSVP assistant'}
               </h2>
               <p className="text-sm opacity-85">

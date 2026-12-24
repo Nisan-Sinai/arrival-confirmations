@@ -4,7 +4,6 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { getEventTypePreset } from '@/config/eventTypes';
-import type { Bouquet } from '@/features/flowers/Flowers';
 import { formatEventDate, formatEventWeekday } from '@/lib/eventDate';
 import type { PublicEvent } from '@/repositories/eventRepository';
 
@@ -42,7 +41,7 @@ export const OG_IMAGE_CONTENT_TYPE = 'image/png';
 export interface OgFont {
   name: string;
   data: Buffer;
-  weight: 300 | 400 | 700;
+  weight: 400 | 700;
   style: 'normal';
 }
 
@@ -58,27 +57,19 @@ async function readOgFonts(): Promise<OgFont[]> {
   const [regular, bold, display] = await Promise.all([
     readFile(join(FONT_DIR, 'Assistant-Regular.ttf')),
     readFile(join(FONT_DIR, 'Assistant-Bold.ttf')),
-    readFile(join(FONT_DIR, 'NotoSerifHebrew-Light.ttf')),
+    readFile(join(FONT_DIR, 'FrankRuhlLibre-Bold.ttf')),
   ]);
 
   return [
     { name: 'Assistant', data: regular, weight: 400, style: 'normal' },
     { name: 'Assistant', data: bold, weight: 700, style: 'normal' },
-    { name: 'Noto Serif Hebrew', data: display, weight: 300, style: 'normal' },
+    { name: 'Frank Ruhl Libre', data: display, weight: 700, style: 'normal' },
   ];
 }
 
 export function loadOgFonts(): Promise<OgFont[]> {
   fontsPromise ??= readOgFonts();
   return fontsPromise;
-}
-
-const SHEET_DIR = join(process.cwd(), 'assets', 'og');
-
-/** The painted sheet for a bouquet, in the only form Satori takes a local picture. */
-export async function loadOgSheet(bouquet: Bouquet): Promise<string> {
-  const data = await readFile(join(SHEET_DIR, `${bouquet}.png`));
-  return `data:image/png;base64,${data.toString('base64')}`;
 }
 
 /**

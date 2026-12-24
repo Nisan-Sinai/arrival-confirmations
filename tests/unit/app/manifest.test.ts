@@ -19,7 +19,7 @@ describe('manifest', () => {
   });
 
   it('carries the brand colours the document itself declares', () => {
-    expect(value.theme_color).toBe('#235a4b');
+    expect(value.theme_color).toBe('#5e1b28');
     expect(value.background_color).toMatch(/^#[0-9a-f]{6}$/);
   });
 

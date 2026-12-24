@@ -57,7 +57,7 @@ export function SiteHeader({
   return (
     <header
       className={cn(
-        'header-elevate bg-background/90 sticky top-0 z-[var(--z-header)] border-b backdrop-blur-md',
+        'header-elevate bg-background/85 sticky top-0 z-[var(--z-header)] border-b backdrop-blur-md',
         className,
       )}
     >
@@ -65,7 +65,7 @@ export function SiteHeader({
         <Link
           href={localePath(locale, '/')}
           aria-label={dictionary.header.homeAria}
-          className="text-primary flex items-center gap-2.5 rounded-md font-[family-name:var(--font-display)] text-xl sm:text-2xl"
+          className="text-primary flex items-center gap-2.5 rounded-md font-[family-name:var(--font-display)] text-lg font-bold sm:text-xl"
         >
           <BrandMark animated className="size-9 shrink-0" />
           <span>{dictionary.site.name}</span>

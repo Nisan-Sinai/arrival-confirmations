@@ -1,10 +1,9 @@
 import { ImageResponse } from 'next/og';
 
-import { HOUSE_LOOK } from '@/features/invite/palette';
-import { OG_DISPLAY_FONT, OgFrame } from '@/features/og/OgFrame';
+import { OG_PALETTE, OgFlourish, OgFrame } from '@/features/og/OgFrame';
 import { OgText } from '@/features/og/OgText';
 import type { Locale } from '@/lib/i18n';
-import { OG_IMAGE_SIZE, loadOgFonts, loadOgSheet } from '@/lib/server/ogImage';
+import { OG_IMAGE_SIZE, loadOgFonts } from '@/lib/server/ogImage';
 import { productShareCopy } from '@/lib/social-image';
 
 function ProductText({
@@ -29,27 +28,45 @@ function ProductText({
 
 export async function renderProductShareImage(locale: Locale) {
   const copy = productShareCopy[locale];
-  const [sheet, fonts] = await Promise.all([loadOgSheet(HOUSE_LOOK.bouquet), loadOgFonts()]);
   return new ImageResponse(
-    <OgFrame sheet={sheet} ink={HOUSE_LOOK.ink}>
+    <OgFrame>
       <ProductText
         locale={locale}
-        fontSize={locale === 'he' ? 118 : 70}
-        style={{ fontFamily: OG_DISPLAY_FONT, color: HOUSE_LOOK.strong }}
+        fontSize={26}
+        style={{ letterSpacing: 5, color: OG_PALETTE.gold }}
+      >
+        {copy.eyebrow}
+      </ProductText>
+      <ProductText
+        locale={locale}
+        fontSize={locale === 'he' ? 104 : 76}
+        style={{
+          marginTop: 18,
+          fontFamily: 'Frank Ruhl Libre',
+          fontWeight: 700,
+          color: OG_PALETTE.ivory,
+        }}
       >
         {copy.title}
       </ProductText>
-      <ProductText locale={locale} fontSize={36} style={{ marginTop: 22 }}>
+      <div style={{ display: 'flex', marginTop: 26 }}>
+        <OgFlourish />
+      </div>
+      <ProductText
+        locale={locale}
+        fontSize={34}
+        style={{ marginTop: 26, color: OG_PALETTE.goldSoft }}
+      >
         {copy.description}
       </ProductText>
       <ProductText
         locale={locale}
-        fontSize={28}
-        style={{ marginTop: 22, fontWeight: 700, color: HOUSE_LOOK.strong }}
+        fontSize={30}
+        style={{ marginTop: 14, fontWeight: 700, color: OG_PALETTE.gold }}
       >
         {copy.trial}
       </ProductText>
     </OgFrame>,
-    { ...OG_IMAGE_SIZE, fonts },
+    { ...OG_IMAGE_SIZE, fonts: await loadOgFonts() },
   );
 }

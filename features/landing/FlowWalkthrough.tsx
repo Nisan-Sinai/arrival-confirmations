@@ -30,111 +30,86 @@ export function FlowWalkthrough() {
     >
       {/* The handset. Drawn once, behind every scene. */}
       <rect
-        x="4"
-        y="4"
-        width="212"
-        height="383"
-        rx="23"
-        className="fill-background stroke-border-strong"
+        x="6"
+        y="6"
+        width="208"
+        height="379"
+        rx="26"
+        className="fill-white/5 stroke-white/25"
         strokeWidth="1.5"
       />
-      <rect x="86" y="14" width="48" height="6" rx="3" className="fill-border-strong" />
+      <rect x="86" y="14" width="48" height="6" rx="3" className="fill-white/25" />
 
       {/* ---- Scene one: the invitation arrives in the thread ---- */}
       <g className="demo-scene demo-scene-1">
-        <circle cx="34" cy="49" r="11" className="fill-accent-soft" />
-        <rect x="54" y="42" width="70" height="6" rx="3" className="fill-primary/45" />
-        <rect x="54" y="53" width="42" height="4" rx="2" className="fill-primary/20" />
+        <rect x="20" y="40" width="180" height="26" rx="8" className="fill-white/10" />
+        <rect x="30" y="50" width="70" height="6" rx="3" className="fill-white/40" />
 
-        <rect x="20" y="78" width="120" height="34" rx="12" className="fill-secondary" />
-        <rect x="32" y="88" width="86" height="5" rx="2.5" className="fill-primary/35" />
-        <rect x="32" y="99" width="56" height="5" rx="2.5" className="fill-primary/20" />
+        <rect x="20" y="78" width="120" height="34" rx="10" className="fill-white/10" />
+        <rect x="30" y="88" width="86" height="5" rx="2.5" className="fill-white/30" />
+        <rect x="30" y="99" width="56" height="5" rx="2.5" className="fill-white/20" />
 
-        {/* The one that slides in: the host's message, with the invitation in it. */}
+        {/* The one that slides in: the host's message, with the link. */}
         <g className="demo-bubble">
-          <rect x="52" y="124" width="148" height="164" rx="14" className="fill-success-soft" />
-          <rect x="59" y="131" width="134" height="126" rx="9" className="fill-card" />
-          <image href="/flowers/sprig-wedding-240.webp" x="102" y="137" width="48" height="64" />
-          <rect x="88" y="212" width="76" height="8" rx="4" className="fill-primary/70" />
-          <rect x="98" y="229" width="56" height="5" rx="2.5" className="fill-primary/25" />
-          <rect x="66" y="268" width="92" height="6" rx="3" className="fill-success/60" />
+          <rect x="64" y="126" width="136" height="62" rx="12" className="fill-accent/25" />
+          <rect x="76" y="138" width="100" height="5" rx="2.5" className="fill-white/60" />
+          <rect x="76" y="149" width="76" height="5" rx="2.5" className="fill-white/40" />
+          <rect x="76" y="166" width="112" height="12" rx="6" className="fill-accent/50" />
         </g>
       </g>
 
       {/* ---- Scene two: the guest answers ---- */}
       <g className="demo-scene demo-scene-2">
-        <image href="/flowers/sprig-wedding-240.webp" x="74" y="32" width="72" height="96" />
-        <rect x="52" y="140" width="116" height="10" rx="5" className="fill-primary/75" />
-        <rect x="70" y="160" width="80" height="5" rx="2.5" className="fill-primary/25" />
-        <rect x="84" y="171" width="52" height="5" rx="2.5" className="fill-primary/25" />
+        <rect x="20" y="40" width="180" height="150" rx="14" className="fill-white/8" />
+        {/* A gold rule, the way the real invitation is framed. */}
+        <rect x="34" y="56" width="152" height="1.5" rx="0.75" className="fill-accent/50" />
+        <rect x="60" y="72" width="100" height="7" rx="3.5" className="fill-white/55" />
+        <rect x="76" y="88" width="68" height="5" rx="2.5" className="fill-white/30" />
+        <rect x="34" y="176" width="152" height="1.5" rx="0.75" className="fill-accent/50" />
 
         {/* The three answers, with the first one chosen. */}
-        <rect x="28" y="262" width="164" height="30" rx="15" className="fill-primary" />
-        <rect x="72" y="274" width="76" height="6" rx="3" className="fill-white/85" />
-        <rect
-          x="28.75"
-          y="300.75"
-          width="162.5"
-          height="26.5"
-          rx="13.25"
-          className="stroke-border-strong"
-          strokeWidth="1.5"
-        />
-        <rect x="80" y="311" width="60" height="6" rx="3" className="fill-primary/30" />
-        <rect
-          x="28.75"
-          y="336.75"
-          width="162.5"
-          height="26.5"
-          rx="13.25"
-          className="stroke-border-strong"
-          strokeWidth="1.5"
-        />
-        <rect x="86" y="347" width="48" height="6" rx="3" className="fill-primary/30" />
+        <rect x="34" y="206" width="152" height="26" rx="13" className="fill-accent/70" />
+        <rect x="72" y="216" width="76" height="6" rx="3" className="fill-white/80" />
+        <rect x="34" y="240" width="152" height="22" rx="11" className="fill-white/10" />
+        <rect x="34" y="270" width="152" height="22" rx="11" className="fill-white/10" />
 
         {/* The tap. */}
-        <circle cx="110" cy="277" r="22" className="demo-tap fill-accent" />
+        <circle cx="110" cy="219" r="22" className="demo-tap fill-white" />
       </g>
 
       {/* ---- Scene three: the answers land on the dashboard ---- */}
       <g className="demo-scene demo-scene-3">
-        <rect x="20" y="40" width="84" height="56" rx="12" className="fill-success-soft" />
-        <rect x="32" y="54" width="32" height="14" rx="4" className="fill-success/75" />
-        <rect x="32" y="77" width="46" height="5" rx="2.5" className="fill-success/35" />
+        <rect x="20" y="44" width="84" height="52" rx="12" className="fill-white/10" />
+        <rect x="32" y="58" width="30" height="14" rx="4" className="fill-accent/70" />
+        <rect x="32" y="78" width="46" height="5" rx="2.5" className="fill-white/30" />
 
-        <rect x="116" y="40" width="84" height="56" rx="12" className="fill-accent-soft" />
-        <rect x="128" y="54" width="24" height="14" rx="4" className="fill-accent-strong/75" />
-        <rect x="128" y="77" width="40" height="5" rx="2.5" className="fill-accent-strong/30" />
+        <rect x="116" y="44" width="84" height="52" rx="12" className="fill-white/10" />
+        <rect x="128" y="58" width="24" height="14" rx="4" className="fill-white/50" />
+        <rect x="128" y="78" width="40" height="5" rx="2.5" className="fill-white/30" />
 
         {/* The bar that fills as replies come in. */}
-        <rect x="20" y="112" width="180" height="12" rx="6" className="fill-secondary" />
-        <rect x="20" y="112" width="180" height="12" rx="6" className="fill-primary demo-fill" />
+        <rect x="20" y="112" width="180" height="14" rx="7" className="fill-white/10" />
+        <rect x="20" y="112" width="180" height="14" rx="7" className="fill-accent/70 demo-fill" />
 
         {/* A settling list of guests underneath. */}
         {[0, 1, 2, 3, 4].map((row) => (
           <g key={row}>
-            <circle cx="33" cy={157 + row * 42} r="10" className="fill-secondary" />
             <rect
-              x="54"
-              y={150 + row * 42}
-              width={96 - row * 11}
-              height="6"
-              rx="3"
-              className="fill-primary/45"
+              x="20"
+              y={146 + row * 30}
+              width="180"
+              height="22"
+              rx="8"
+              className="fill-white/8"
             />
+            <circle cx="36" cy={157 + row * 30} r="5" className="fill-accent/60" />
             <rect
-              x="54"
-              y={161 + row * 42}
-              width={48 + row * 4}
-              height="4"
-              rx="2"
-              className="fill-primary/20"
-            />
-            <circle
-              cx="190"
-              cy={157 + row * 42}
-              r="5"
-              className={row === 3 ? 'fill-accent' : 'fill-success/70'}
+              x="50"
+              y={154 + row * 30}
+              width={92 - row * 12}
+              height="5"
+              rx="2.5"
+              className="fill-white/30"
             />
           </g>
         ))}

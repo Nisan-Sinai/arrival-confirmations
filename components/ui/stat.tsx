@@ -47,7 +47,9 @@ export function StatCard({
     <div
       className={cn(
         'relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border p-4 transition-shadow duration-(--duration-base) sm:p-5',
-        emphasis ? 'bg-secondary border-transparent' : 'border-border bg-card',
+        emphasis
+          ? 'border-accent-strong/25 from-accent-soft/55 to-card shadow-paper bg-gradient-to-b'
+          : 'border-border bg-card shadow-paper',
         className,
       )}
     >
@@ -58,7 +60,7 @@ export function StatCard({
             aria-hidden="true"
             className={cn(
               'flex size-8 shrink-0 items-center justify-center rounded-full [&_svg]:size-4',
-              emphasis ? 'bg-card text-primary' : 'bg-secondary/70 text-primary',
+              emphasis ? 'bg-accent-soft text-accent-strong' : 'bg-secondary/70 text-primary',
             )}
           >
             {icon}
@@ -67,8 +69,8 @@ export function StatCard({
       </div>
       <p
         className={cn(
-          'mt-2 font-[family-name:var(--font-display)] leading-none tabular-nums',
-          emphasis ? 'text-4xl font-light sm:text-6xl' : 'text-2xl sm:text-3xl',
+          'mt-2 font-[family-name:var(--font-display)] leading-none font-bold tabular-nums',
+          emphasis ? 'text-4xl sm:text-5xl' : 'text-2xl sm:text-3xl',
           valueTone,
         )}
       >
@@ -80,7 +82,7 @@ export function StatCard({
           className="bg-border/80 mt-3 h-1.5 w-full overflow-hidden rounded-full"
         >
           <div
-            className="bg-primary h-full rounded-full transition-[width] duration-(--duration-slow) ease-(--ease-out)"
+            className="bg-accent-strong h-full rounded-full transition-[width] duration-(--duration-slow) ease-(--ease-out)"
             style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
           />
         </div>

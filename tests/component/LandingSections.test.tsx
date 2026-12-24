@@ -65,7 +65,7 @@ describe.each(locales)('feature tiles (%s)', (locale) => {
   it('hides every drawing from assistive technology', () => {
     const { container } = render(<FeatureBento locale={locale} />);
 
-    const drawings = container.querySelectorAll('.wet-wash');
+    const drawings = container.querySelectorAll('.bento-art');
     expect(drawings).toHaveLength(7);
     for (const drawing of drawings) expect(drawing).toHaveAttribute('aria-hidden', 'true');
   });
@@ -101,7 +101,7 @@ describe.each(locales)('before and after (%s)', (locale) => {
   it('ends on the sign-up call to action in the same language', () => {
     render(<Comparison locale={locale} />);
 
-    const cta = screen.getByRole('link');
+    const cta = within(screen.getByRole('list').parentElement!).getByRole('link');
     expect(cta).toHaveAttribute('href', locale === 'he' ? '/signup' : '/en/signup');
   });
 });

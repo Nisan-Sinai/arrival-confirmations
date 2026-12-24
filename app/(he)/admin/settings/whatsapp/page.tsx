@@ -107,7 +107,7 @@ export default async function WhatsAppSettingsPage({
               <Icon name="whatsapp" className="size-5" />
             </span>
             <div className="min-w-0">
-              <h2 className="text-primary text-xl font-medium">המספר המרכזי</h2>
+              <h2 className="text-primary text-xl font-bold">המספר המרכזי</h2>
               <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
                 שינוי כאן אינו דורש שינוי קוד. לאחר שמספר חדש מחובר ומאומת ב-Meta, מעדכנים את שני
                 השדות, בודקים חיבור ושומרים.
@@ -179,7 +179,7 @@ export default async function WhatsAppSettingsPage({
         </Card>
 
         <Card padding="md" className="mt-6">
-          <h2 className="text-primary font-medium">החלפת מספר בעתיד</h2>
+          <h2 className="text-primary font-bold">החלפת מספר בעתיד</h2>
           <ol className="text-muted-foreground mt-3 list-decimal space-y-2 ps-5 text-sm leading-relaxed">
             <li>מחברים ומאמתים את המספר החדש בחשבון WhatsApp Business של Meta.</li>
             <li>מעתיקים את ה-Phone Number ID החדש למסך הזה.</li>

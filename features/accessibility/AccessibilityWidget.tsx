@@ -143,7 +143,7 @@ export function AccessibilityWidget({ locale }: Readonly<{ locale: Locale }>) {
           className="border-border bg-card text-card-foreground shadow-overlay fixed bottom-20 left-4 z-[60] max-h-[calc(100dvh-6rem)] w-[min(21rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-2xl border p-4"
         >
           <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 id="accessibility-title" className="text-lg font-medium">
+            <h2 id="accessibility-title" className="text-lg font-bold">
               {labels.title}
             </h2>
             <button
@@ -268,13 +268,6 @@ export function AccessibilityWidget({ locale }: Readonly<{ locale: Locale }>) {
           --border-strong: #222222;
           --input: #333333;
           --ring: #000000;
-          --primary-ink: #000000;
-          --surface-ink: #000000;
-          --surface-soft: #ffffff;
-          --accent: #ffffff;
-          --accent-soft: #f2f2f2;
-          --accent-strong: #000000;
-          --accent-foreground: #000000;
         }
 
         html[data-a11y-grayscale='true'] {

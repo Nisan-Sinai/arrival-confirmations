@@ -113,15 +113,15 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
   poweredByHeader: false,
   /**
-   * The share images read three TTFs and a painted sheet off the filesystem at render time. Nothing
+   * The share images read three TTFs off the filesystem at render time. Nothing
    * `import`s those files, so Next's tracer has no reason to believe they are needed
    * and would deploy the route without them — a failure that only shows up in
    * production, as a 500 on the one request a WhatsApp preview makes. Naming them
    * here is what puts them in the bundle.
    */
   outputFileTracingIncludes: {
-    '/opengraph-image': ['./assets/fonts/*.ttf', './assets/og/*.png'],
-    '/e/[publicId]/opengraph-image': ['./assets/fonts/*.ttf', './assets/og/*.png'],
+    '/opengraph-image': ['./assets/fonts/*.ttf'],
+    '/e/[publicId]/opengraph-image': ['./assets/fonts/*.ttf'],
   },
   async headers() {
     const publicPolicy = contentSecurityPolicy

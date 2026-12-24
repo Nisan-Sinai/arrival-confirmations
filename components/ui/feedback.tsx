@@ -109,20 +109,18 @@ export function Alert({
 /**
  * The state a list is in before it has anything in it.
  *
- * Usually not an illustration: a drawn empty box would say less than the sentence beneath
- * it, and the tinted ring and the icon are enough to mark the block as intentional rather
- * than broken. `picture` is for the one empty screen that is a welcome.
+ * Deliberately not an illustration: a drawn empty box would be one more asset to load
+ * and would say less than the sentence beneath it. The gold ring and the icon are
+ * enough to mark the block as intentional rather than broken.
  */
 export function EmptyState({
   icon,
-  picture,
   title,
   description,
   action,
   className,
 }: {
   icon?: ReactNode;
-  picture?: ReactNode;
   title: string;
   description?: ReactNode;
   action?: ReactNode;
@@ -135,7 +133,6 @@ export function EmptyState({
         className,
       )}
     >
-      {picture}
       {icon !== undefined && (
         <span
           aria-hidden="true"
@@ -144,7 +141,7 @@ export function EmptyState({
           {icon}
         </span>
       )}
-      <p className="text-primary text-h3">{title}</p>
+      <p className="text-primary text-h3 font-semibold">{title}</p>
       {description !== undefined && (
         <div className="text-muted-foreground mt-2.5 max-w-md leading-relaxed">{description}</div>
       )}

@@ -124,6 +124,13 @@ export function parseScheduleDate(value: string, now: Date = new Date()): Date |
   return scheduled;
 }
 
+export function brandingCssVariables(branding: EventBranding): Record<string, string> {
+  return {
+    '--event-primary': branding.primaryColor,
+    '--event-accent': branding.accentColor,
+  };
+}
+
 export function seatingSummary(
   guests: readonly { readonly tableName: string | null; readonly partySize: number }[],
 ): readonly { readonly tableName: string; readonly seats: number }[] {

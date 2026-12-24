@@ -16,8 +16,8 @@ import { Rule } from '@/components/ui/layout';
 import { NumberStepper } from '@/components/ui/stepper';
 import { useFocusInvalid } from '@/components/ui/use-focus-invalid';
 import { UI_MESSAGES } from '@/config/messages';
+import { WrittenHeading } from '@/features/landing/WrittenHeading';
 import { AddToCalendar } from '@/features/invite/AddToCalendar';
-import { Sprig, type Bouquet } from '@/features/flowers/Flowers';
 
 /**
  * The public RSVP form (§6, §9).
@@ -99,11 +99,9 @@ interface RsvpFormProps {
     readonly venueName: string;
     readonly address: string;
   };
-  /** The invitation's flowers, handed to a guest who says yes. */
-  readonly bouquet?: Bouquet;
 }
 
-export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar, bouquet }: RsvpFormProps) {
+export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpFormProps) {
   const [state, formAction, isPending] = useActionState<RsvpFormState, FormData>(
     submitRsvpAction,
     INITIAL_STATE,
@@ -159,39 +157,25 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar, bouquet }:
           real durations, so the `prefers-reduced-motion` override in `globals.css`
           collapses them and the mark simply appears for anyone who asked for stillness.
         */}
-        {/* A yes is handed the flowers from the invitation. A no gets the tick alone: it is
-            an answer worth thanking, not one worth celebrating at. */}
-        {status === 'attending' && bouquet !== undefined && (
-          <Sprig
-            bouquet={bouquet}
-            eager
-            sizes="9rem"
-            className="paint-in mx-auto -mt-2 mb-1 w-34 [--paint-from:50%_100%]"
-          />
-        )}
-        <div aria-hidden="true" className="flex items-center justify-center">
-          <span className="bg-success text-success-foreground confirm-ring flex size-16 items-center justify-center rounded-full">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.75}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="size-7"
-            >
-              <path className="confirm-tick" d="m5 12.5 4.5 4.5L19 7.5" />
-            </svg>
-          </span>
-        </div>
+        <span
+          aria-hidden="true"
+          className="border-success/40 text-success confirm-ring mx-auto flex size-16 items-center justify-center rounded-full border"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.75}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-7"
+          >
+            <path className="confirm-tick" d="m5 12.5 4.5 4.5L19 7.5" />
+          </svg>
+        </span>
         {/* §9: aria-live so a screen reader announces the outcome after submission. */}
         <div aria-live="polite">
-          {/* The scroll margin keeps the flowers and the tick above it in view as well. */}
-          <h2
-            ref={successHeading}
-            tabIndex={-1}
-            className="text-h2 text-primary mt-6 scroll-mt-80 scroll-mb-40"
-          >
+          <h2 ref={successHeading} tabIndex={-1} className="text-h2 text-primary mt-6 font-bold">
             {UI_MESSAGES.rsvp.successTitle}
           </h2>
           <p className="text-muted-foreground mt-3 leading-relaxed">{state.message}</p>
@@ -227,7 +211,7 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar, bouquet }:
           </div>
         )}
 
-        <Rule className="mt-8" />
+        <Rule draw="load" className="mt-8" />
 
         <p className="text-muted-foreground mt-5 text-sm leading-relaxed">
           התוכניות השתנו? פותחים שוב את הקישור מאותו מכשיר ושולחים את הטופס עם אותו מספר טלפון,
@@ -261,10 +245,12 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar, bouquet }:
     <Card padding="lg" className="relative">
       <div className="text-center">
         <p className="text-eyebrow text-accent-strong font-semibold">נשמח לדעת</p>
-        <h2 className="text-h2 text-primary mt-2">אישור הגעה</h2>
+        <h2 className="text-h2 text-primary mt-2 font-bold">
+          <WrittenHeading text="אישור הגעה" />
+        </h2>
       </div>
 
-      <Rule className="my-7" />
+      <Rule draw="load" className="my-7" />
 
       <form ref={form} action={formAction} className="space-y-6" noValidate>
         <input type="hidden" name="eventId" value={eventId} />

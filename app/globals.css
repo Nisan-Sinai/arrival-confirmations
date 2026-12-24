@@ -3,20 +3,23 @@
 /**
  * Design tokens (§5).
  *
- * DIRECTION: the country's wildflowers, in watercolour, on white paper.
+ * DIRECTION — "a printed invitation, brought online".
  *
- * An invitation is the first flower a guest is handed. The site is a clean sheet of paper
- * with a lot of air on it, set in a light serif, and all of its colour comes from painted
- * flowers: anemones, poppies, nigella, lupins and wheat, a different bunch for every kind
- * of celebration. The pictures are painted by `scripts/flowers` and placed by
- * `features/flowers`. The host's screens are the same paper with one sprig on it.
+ * The product sends a link to a simcha. The guest surface should read as stationery:
+ * warm paper, ink, and a hairline of gold. The host surface is the same brand with
+ * the ceremony taken out — same ink, same paper, quieter accents, denser rhythm.
  *
- * Three rules:
- *   1. Interface colour is quiet. A leaf green for things to press, ink for things to read.
- *      If a surface wants more colour, it wants a flower, not a fill.
- *   2. `--accent` is petal pink and is only ever a shape. `--accent-strong` is the one of
- *      the pair with enough contrast to be text on paper.
- *   3. Every foreground token holds 4.5:1 or better on its intended background.
+ * Three rules the palette enforces rather than suggests:
+ *   1. Gold is a *rule and a mark*, never a fill and never body text. `--accent` is
+ *      the decorative weight; `--accent-strong` is the only gold with enough contrast
+ *      to sit on paper as text, and it is what the utilities resolve to.
+ *   2. Ivory, burgundy and gold all sit in the warm half of the wheel (hue 16–85).
+ *      A single-family palette risks going flat, so separation comes from lightness
+ *      and chroma instead — which is also what keeps the error red distinguishable
+ *      from the brand wine.
+ *   3. Every foreground token is checked against its intended background at 4.5:1 or
+ *      better; the muted grey is deliberately darker than the shadcn default because
+ *      §5 calls out older guests reading this on a phone in a hall.
  *
  * There is deliberately no dark theme. The invitation is a printed-card metaphor — a
  * dark variant of it would be a different design, not the same one inverted — and a
@@ -26,71 +29,86 @@
 :root {
   /* ── Colour ──────────────────────────────────────────────────────────────── */
 
-  --background: #fdfdfb;
-  --foreground: #22302c;
+  /* Warm ivory. Not white: white makes the gold read as yellow, and it turns the
+     burgundy pink at the edges where the two meet. */
+  --background: oklch(0.983 0.008 65);
+  --foreground: oklch(0.25 0.022 20);
 
   /* Raised paper — cards, the invitation face. */
-  --card: #ffffff;
-  --card-foreground: #22302c;
+  --card: oklch(0.995 0.004 70);
+  --card-foreground: oklch(0.25 0.022 20);
 
   /* A tinted surface for bands that need to separate without a border. */
-  --surface-soft: #f3f7f1;
-  /* The ground the flowers grow from: the footer, and the few inverted panels. */
-  --surface-ink: #18382f;
+  --surface-sand: oklch(0.955 0.014 60);
+  --surface-ink: oklch(0.26 0.055 18);
 
-  --popover: #ffffff;
-  --popover-foreground: #22302c;
+  --popover: oklch(0.995 0.004 70);
+  --popover-foreground: oklch(0.25 0.022 20);
 
-  /* Leaf: primary actions. */
-  --primary: #235a4b;
-  --primary-hover: #18443a;
-  --primary-foreground: #ffffff;
-  /* What `text-primary` resolves to: headings and labels, a shade deeper than a button. */
-  --primary-ink: #18382f;
+  /* Deep burgundy — primary actions, headings, the invitation frame.
+     Dark and low-chroma on purpose: at this lightness it reads as wine rather than
+     as red, which is what lets a warning still read as a warning beside it. */
+  --primary: oklch(0.33 0.095 16);
+  --primary-hover: oklch(0.28 0.098 16);
+  --primary-foreground: oklch(0.983 0.008 65);
 
-  /* Young leaf — supporting surfaces and quiet fills. */
-  --secondary: #e8f0e8;
-  --secondary-foreground: #1f4a3e;
+  /* Pale blush — supporting surfaces and quiet fills. */
+  --secondary: oklch(0.94 0.02 22);
+  --secondary-foreground: oklch(0.32 0.07 18);
 
-  --muted: #f3f7f1;
-  /* Dark enough for hints and helper text that a guest in their seventies has to read
-     on a phone. */
-  --muted-foreground: #53625c;
+  --muted: oklch(0.955 0.01 60);
+  /* 0.47, not the 0.52 a default palette would use: this carries hints and helper
+     text that a guest in their seventies has to read on a phone. */
+  --muted-foreground: oklch(0.47 0.018 25);
 
-  /* Petal, in two weights; see rule 2 above. */
-  --accent: #eda9ab;
-  --accent-soft: #fbe7e5;
-  --accent-strong: #a63a56;
-  --accent-foreground: #64203a;
+  /* Gold. Two weights, and the distinction is load-bearing. */
+  --accent: oklch(0.78 0.1 78);
+  --accent-soft: oklch(0.9 0.05 82);
+  /* The only gold allowed to carry text — 5.4:1 on paper. */
+  --accent-strong: oklch(0.52 0.088 72);
+  --accent-foreground: oklch(0.28 0.045 70);
 
-  /* Orange rather than crimson, so it never reads as the petal colour. */
-  --destructive: #b83a12;
-  --destructive-foreground: #ffffff;
-  --destructive-soft: #fdebe3;
+  /*
+   * Destructive, and the hardest token in a burgundy palette: the brand colour is
+   * already red, so an ordinary red error would read as brand chrome and a "delete"
+   * button would look like a primary one.
+   *
+   * It is separated on all three axes rather than on hue alone — brighter (0.52 to the
+   * primary's 0.33), far more saturated (0.19 to 0.095), and pushed toward orange
+   * (hue 30 to 16). That combination is what makes it read as an alarm next to wine
+   * instead of a darker shade of it.
+   */
+  --destructive: oklch(0.52 0.19 30);
+  --destructive-foreground: oklch(0.99 0.004 70);
+  --destructive-soft: oklch(0.955 0.035 35);
 
-  --success: #2b6e45;
-  --success-foreground: #ffffff;
-  --success-soft: #e3f2e5;
+  /* Sage. The one cool note in the palette, which is exactly why it survives as a
+     status colour: nothing else on the page is green. */
+  --success: oklch(0.46 0.09 158);
+  --success-foreground: oklch(0.99 0.004 70);
+  --success-soft: oklch(0.95 0.032 158);
 
-  --warning: #87590a;
-  --warning-soft: #fdf2d5;
+  --warning: oklch(0.55 0.11 75);
+  --warning-soft: oklch(0.955 0.04 82);
 
-  --border: #e2e9e1;
-  --border-strong: #bccbc0;
-  --input: #a7b9ad;
-  --ring: #235a4b;
+  --border: oklch(0.9 0.012 55);
+  --border-strong: oklch(0.82 0.018 50);
+  --input: oklch(0.875 0.014 50);
+  --ring: oklch(0.33 0.095 16);
 
   /* ── Radius ──────────────────────────────────────────────────────────────── */
-  --radius: 0.875rem;
+  --radius: 0.75rem;
 
   /* ── Elevation ───────────────────────────────────────────────────────────────
      Paper, not glass. Each level is two layers — a tight contact shadow that keeps
      the edge crisp and a wide diffuse one — and every shadow is tinted with the ink
      hue instead of neutral black, which is what stops them looking like grey smudge. */
-  --shadow-paper: 0 1px 2px -1px rgb(24 56 47 / 0.07), 0 1px 3px rgb(24 56 47 / 0.05);
-  --shadow-raised: 0 2px 4px -2px rgb(24 56 47 / 0.08), 0 6px 16px -4px rgb(24 56 47 / 0.08);
-  --shadow-lifted: 0 4px 8px -4px rgb(24 56 47 / 0.1), 0 16px 32px -12px rgb(24 56 47 / 0.12);
-  --shadow-overlay: 0 24px 60px -20px rgb(24 56 47 / 0.28);
+  --shadow-paper: 0 1px 2px -1px oklch(0.25 0.022 20 / 0.07), 0 1px 3px oklch(0.25 0.022 20 / 0.05);
+  --shadow-raised:
+    0 2px 4px -2px oklch(0.25 0.022 20 / 0.08), 0 6px 16px -4px oklch(0.25 0.022 20 / 0.08);
+  --shadow-lifted:
+    0 4px 8px -4px oklch(0.25 0.022 20 / 0.1), 0 16px 32px -12px oklch(0.25 0.022 20 / 0.12);
+  --shadow-overlay: 0 24px 60px -20px oklch(0.25 0.022 20 / 0.28);
 
   /* ── Motion ───────────────────────────────────────────────────────────────
      Fast enough to feel like feedback rather than animation. Nothing here is longer
@@ -123,12 +141,11 @@
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
-  --color-surface-soft: var(--surface-soft);
+  --color-surface-sand: var(--surface-sand);
   --color-surface-ink: var(--surface-ink);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
-  --text-color-primary: var(--primary-ink);
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -153,38 +170,38 @@
   --color-ring: var(--ring);
 
   --font-sans: var(--font-assistant), system-ui, sans-serif;
-  --font-display: var(--font-serif-hebrew), var(--font-serif-latin), Georgia, serif;
+  --font-display: var(--font-frank-ruhl), Georgia, serif;
 
   /* Fluid type. `clamp` rather than a stack of breakpoint overrides: the display
      sizes need to move continuously between a 320px phone and a 1440px desktop, and
      a stepped scale visibly jumps at exactly the widths people resize through. */
   /*
-   * The large sizes are set light: at 70px a light serif is as present as a bold one and
-   * leaves the room to the flowers. Below about 24px the thin strokes start to break up on
-   * an ordinary screen, so the small headings step up to a medium weight.
+   * Set tighter and heavier than a default scale. Hebrew display type at 800 with
+   * negative tracking is what separates an editorial page from a template one: the
+   * letterforms of Frank Ruhl Libre have enough weight to hold together at -0.025em,
+   * and the headline reads as one object rather than a row of words.
    */
-  --text-display: clamp(2.05rem, 0.95rem + 5vw, 5rem);
-  --text-display--line-height: 1.12;
-  --text-display--letter-spacing: -0.02em;
-  --text-display--font-weight: 300;
-  --text-h1: clamp(2rem, 1.4rem + 2.8vw, 3.5rem);
-  --text-h1--line-height: 1.18;
-  --text-h1--letter-spacing: -0.015em;
-  --text-h1--font-weight: 300;
-  --text-h2: clamp(1.6rem, 1.2rem + 1.8vw, 2.5rem);
-  --text-h2--line-height: 1.24;
-  --text-h2--letter-spacing: -0.01em;
-  --text-h2--font-weight: 350;
-  --text-h3: clamp(1.15rem, 1.05rem + 0.5vw, 1.4rem);
-  --text-h3--line-height: 1.35;
-  --text-h3--font-weight: 500;
+  --text-display: clamp(2.75rem, 1.5rem + 5.4vw, 5.75rem);
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.025em;
+  --text-display--font-weight: 800;
+  --text-h1: clamp(2.15rem, 1.5rem + 3.1vw, 3.75rem);
+  --text-h1--line-height: 1.05;
+  --text-h1--letter-spacing: -0.02em;
+  --text-h1--font-weight: 800;
+  --text-h2: clamp(1.65rem, 1.25rem + 1.9vw, 2.75rem);
+  --text-h2--line-height: 1.1;
+  --text-h2--letter-spacing: -0.018em;
+  --text-h2--font-weight: 800;
+  --text-h3: clamp(1.2rem, 1.08rem + 0.6vw, 1.5rem);
+  --text-h3--line-height: 1.28;
   --text-lead: clamp(1.075rem, 1rem + 0.4vw, 1.3rem);
   --text-lead--line-height: 1.65;
   /* Eyebrow labels. Hebrew has no case, so the emphasis has to come from tracking
      and weight — `uppercase` would do nothing at all here. */
-  --text-eyebrow: 0.9375rem;
+  --text-eyebrow: 0.8125rem;
   --text-eyebrow--line-height: 1.2;
-  --text-eyebrow--letter-spacing: 0.01em;
+  --text-eyebrow--letter-spacing: 0.08em;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -235,7 +252,38 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* §9: a focus state that stays visible on every surface, including the footer.
+  /**
+   * Paper grain.
+   *
+   * The design brief for this product is "a printed invitation, brought online", and the
+   * one thing a flat ivory fill cannot do is read as paper. Real stock has tooth; a
+   * hex colour does not, and no amount of typography fixes that — the page looked
+   * *well-made and plain*, which is the gap this closes.
+   *
+   * An inline `feTurbulence` rather than an image: a tiling noise PNG is another asset to
+   * ship, cache and get wrong at a device pixel ratio, and this is a few hundred bytes
+   * that scales to any screen. Fractal noise at a high base frequency is film grain
+   * rather than clouds.
+   *
+   * `position: fixed` so the grain belongs to the screen and not to the document —
+   * scrolling a texture with the content makes it read as a printed pattern rather than
+   * as the surface itself. `pointer-events: none` because it covers everything, and
+   * `z-index` below the header so nothing interactive is affected.
+   *
+   * 4% opacity is the whole trick. At 8% it is a visible effect and looks like a mistake;
+   * at 4% nobody can name it and the cream stops looking like a swatch.
+   */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* §9: a focus state that stays visible on every surface, including the gold accent.
      Two rings — ink on paper — so it reads on both light and dark bands. */
   :focus-visible {
     outline: 2px solid var(--color-ring);
@@ -248,7 +296,6 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 400;
     text-wrap: balance;
   }
 
@@ -368,23 +415,460 @@
    * A countdown figure changing.
    *
    * The clock on the invitation replaced its digits with no transition at all, which is
-   * the register of a microwave. Around it are painted flowers; the one moving thing on it
-   * should not be the cheapest-looking.
+   * the register of a microwave. The card around it is a printed invitation with a gold
+   * rule and a serif face; the one moving thing on it should not be the cheapest-looking.
    *
    * Applied per unit rather than to the row, so each one moves on its own schedule —
    * seconds every second, minutes every minute, days once a day. That is the difference
    * between a clock with a pulse and a row that twitches in unison.
    *
-   * Opacity and `translateY` only. A scale would resample the glyph mid-transition,
-   * and at this size that shows.
+   * Opacity and `translateY` only. A scale would resample the glyph mid-transition and
+   * undo what `tabular-nums` is there for, and the figure is 2rem of serif numeral where
+   * that shows.
    */
   .tick {
     animation: tick var(--duration-base) var(--ease-out);
   }
 
-  /** A single element arriving. */
+  /**
+   * A word being typed.
+   *
+   * `clip-path` uncovers the word from its own leading edge, stepped to its character
+   * count, with a gold caret sitting exactly on the uncovered edge. The caret is what
+   * makes it read as writing — a wipe on its own is a transition, a wipe with something
+   * leading it is a hand.
+   *
+   * This replaced a mask that slid each word up from below, and the reason is worth
+   * keeping. That mask cut **horizontally**, through the middle of the glyphs. On a load
+   * animation that is invisible, because 620ms always finishes. On a scroll-driven one it
+   * is not: a reader who stops scrolling stops the animation, and QA found that across
+   * **21% of the landing page** parking the scroll left words sawn in half — five of them
+   * still cut after 600ms of stillness. Not a flicker, a resting state.
+   *
+   * A vertical clip cannot do that. Every frame shows whole letters and a clean edge, so
+   * a paused animation reads as a line half written rather than as broken text.
+   *
+   * `steps()` is the typewriter. The word is never split into characters —
+   * `steps()` takes a *count*, so the text stays one intact node and only its length is
+   * measured. That matters in Hebrew, where splitting a string tears combining marks off
+   * their letters; counting is safe where splitting is not. Steps land on even fractions
+   * of the width rather than on real glyph advances, which is why the caret is wide enough
+   * to cover the seam — the same thing a real text cursor does.
+   */
+  /*
+   * The base. Deliberately carries no animation and no clip: a word with only this class
+   * is simply text, sitting where it belongs and fully legible.
+   *
+   * That is what makes a scroll-triggered version of this safe to build on JavaScript.
+   * The note on `.reveal` above rules out an `IntersectionObserver` reveal because it
+   * "leaves the content invisible until hydration, which is a worse failure than no
+   * animation at all" — and that is right, but it is an argument about the *initial*
+   * state, not about the observer. The server renders this class alone, so a reader whose
+   * JavaScript never arrives gets the heading in full. Hiding is something only the client
+   * does, and only once it is in a position to also un-hide.
+   */
+  .written-word {
+    position: relative;
+    display: inline-block;
+  }
+
+  /*
+   * Armed: hidden, waiting for the reader to reach it.
+   *
+   * Only ever applied from the client, and only after it has an observer ready to take it
+   * off again. `clip-path` has no logical form — `inset()` names physical sides — so the
+   * right-to-left case is written out.
+   */
+  .written-word-armed {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  [dir='rtl'] .written-word-armed {
+    clip-path: inset(0 0 0 100%);
+  }
+
+  /*
+   * Writing.
+   *
+   * On a clock, for both triggers. The scroll variant used to be driven by
+   * `animation-timeline: view()`, which tied progress to scroll position — so a reader who
+   * flicked past got the whole heading typed in a single frame, and one who stopped
+   * mid-way got a heading frozen half-written. The observer starts this; the clock runs
+   * it. Flick past and you still see it written at a hand's pace.
+   *
+   * A consequence worth stating: this can no longer be left part-written. The animation
+   * always reaches its end once it has begun, which removes by construction the whole
+   * class of bug that a scroll-driven reveal of *text* invites.
+   *
+   * **The step function has to start at nothing and end at everything, and only one of
+   * the four does both.**
+   *
+   * `jump-end`, the default, never reaches a progress of 1 until the very last instant of
+   * the animation. Land a hair short of that instant — and with custom-property durations
+   * and delays that do not divide cleanly, some combinations do — and it comes to rest on
+   * the step before. The word "עד" sat permanently at `inset(0 0 0 50%)`, the ד simply not
+   * there, with the animation reporting `finished` and every longer word in the heading
+   * complete. At one character the failure is total: the word rests 100% clipped, which is
+   * to say gone.
+   *
+   * `jump-start` fixes the ending and breaks the beginning. Its first output is `1/n`, so
+   * a word does not begin — it *appears* with its opening chunk already written and
+   * carries on from there. Half of a two-character word arriving at once reads as a
+   * glitch, and shipping it was a mistake I had already half-noticed and talked myself out
+   * of.
+   *
+   * `jump-none` is the one that does both: first output 0, last output 1, and the 1 is
+   * reached *during* the final interval rather than at its edge. Swept across words of 1
+   * to 12 characters against 41 offsets, 492 combinations:
+   *
+   *     steps(n)                  34 rest part-written
+   *     steps(n, jump-start)       0 — but every word starts 1/n written
+   *     steps(n + 1, jump-none)    0, and every word starts from nothing
+   *
+   * The `+ 1` is not padding. `steps(k, jump-none)` spreads k outputs evenly from 0 to 1,
+   * so landing them on character boundaries needs one more step than there are characters:
+   * a six-letter word wants 0, ⅙, … , 1, which is seven outputs. It also puts the count at
+   * two for a single-character word, where `jump-none` is undefined at one.
+   */
+  .written-word-writing {
+    animation-name: write-in-ltr;
+    animation-duration: var(--write-dur, 0.152s);
+    animation-timing-function: steps(var(--steps, 5), jump-none);
+    animation-delay: var(--write-delay, 0s);
+    animation-fill-mode: both;
+  }
+
+  [dir='rtl'] .written-word-writing {
+    animation-name: write-in-rtl;
+  }
+
+  /**
+   * The caret, riding the uncovered edge.
+   *
+   * `inset-inline-start` is a percentage of the word, and the clip is a percentage of the
+   * same box under the same step function, so the two land on the identical boundary
+   * without either knowing about the other.
+   *
+   * The delay arrives as a custom property rather than as `animation-delay` on the word,
+   * because delay does not inherit to a pseudo-element: set the real property and every
+   * caret on the line starts at zero while the words wait their turn.
+   *
+   * It hangs off the *writing* class rather than the base, so an unarmed or unhydrated
+   * heading has no caret sitting in it.
+   */
+  .written-word-writing::after {
+    content: '';
+    position: absolute;
+    inset-block: 0.06em 0.04em;
+    width: 0.09em;
+    min-width: 1.5px;
+    background: var(--accent-strong);
+    border-radius: 1px;
+    /*
+     * Dark by default, and `forwards` rather than `both`.
+     *
+     * `both` includes *backwards* fill, which applies the `0%` keyframe throughout the
+     * delay — so every word still waiting its turn was already showing a lit caret parked
+     * at its own start edge, and a three-word line displayed three carets at once. A
+     * screenshot of the hero caught exactly that.
+     *
+     * With no backwards fill the caret sits at this base `opacity: 0` until its word
+     * begins, and `forwards` holds the last keyframe, which is also transparent. It is lit
+     * only while its own word is being written — and because the next word starts as this
+     * one ends, what you see is one caret running along the line.
+     */
+    opacity: 0;
+    /*
+     * Two animations, because they need different timing functions.
+     *
+     * The travel is stepped, so the caret lands on the same boundary the clip does. The
+     * fade must not be: `animation-timing-function` applies **between each pair of
+     * keyframes**, not once across the whole animation, so a stepped fade from a 90%
+     * keyframe to a 100% one takes its own N steps to get there and comes to rest on the
+     * last one — which is how four finished carets ended up sitting at exactly
+     * `opacity: 1/chars`, a number that named its own cause.
+     */
+    animation-name: write-caret-move, write-caret-fade;
+    animation-duration: var(--write-dur, 0.152s), var(--write-dur, 0.152s);
+    animation-timing-function: steps(var(--steps, 5), jump-none), linear;
+    animation-delay: var(--write-delay, 0s), var(--write-delay, 0s);
+    animation-fill-mode: forwards, forwards;
+  }
+
+  /**
+   * The gold rule drawing itself: the ornament arrives, then the hairlines run out of it.
+   *
+   * The star leads because that is the order a hand works in — you place the ornament,
+   * then draw out from it. Reversed, the lines grow toward a point that is not there yet
+   * and it reads as two unrelated things moving.
+   *
+   * `scaleX` on a hairline is free: a composited transform on a 1px box. Animating `width`
+   * would relayout the flex row every frame for the same picture.
+   *
+   * The origin has to follow the writing direction. These are flex siblings, so in Hebrew
+   * the first hairline sits on the *right* and the edge it must grow from is its left one.
+   * `transform-origin` has no logical keywords, so the RTL case is written out.
+   */
+  .rule-draw > span:first-child {
+    transform-origin: 100% 50%;
+  }
+
+  .rule-draw > span:last-child {
+    transform-origin: 0% 50%;
+  }
+
+  [dir='rtl'] .rule-draw > span:first-child {
+    transform-origin: 0% 50%;
+  }
+
+  [dir='rtl'] .rule-draw > span:last-child {
+    transform-origin: 100% 50%;
+  }
+
+  /**
+   * Drawn on load.
+   *
+   * This is the variant to reach for by default, and the reason is a trap worth writing
+   * down: **`overflow: hidden` makes an element a scroll container**, so `view()` on
+   * anything inside one is measured against that box rather than against the page. A
+   * clipped container never scrolls, so the timeline never advances, and a rule inside it
+   * freezes at whatever partial scale its static position happens to give — 0.49 at 320px
+   * wide and 0.91 at 1440px, in the QA pass that caught this. A hairline permanently
+   * stopped at half width is a worse outcome than no animation at all, and nothing about
+   * it looks like a bug from the code.
+   *
+   * The hero card, the ink panel and every `Card` that clips are all such containers, so
+   * a scroll-driven rule is only safe in plain page flow — and even then only where there
+   * is room below to finish. Load has no such dependency and works anywhere.
+   */
+  .rule-draw-load > span {
+    animation: rule-extend 700ms var(--ease-out) 120ms both;
+  }
+
+  .rule-draw-load > svg {
+    animation: rule-star 620ms var(--ease-out) both;
+  }
+
+  /*
+   * The delay above is the reason this block exists. The blanket override at the foot of
+   * this file collapses `animation-duration` and says nothing about `animation-delay`, so
+   * a reader who asked for stillness would be held at the `from` keyframe — `scaleX(0)`,
+   * a rule that is simply not there. The same trap already cost one kinetic word.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .rule-draw-load > span,
+    .rule-draw-load > svg {
+      animation: none;
+      transform: none;
+      opacity: 1;
+    }
+  }
+
+  /**
+   * Drawn on scroll, for a rule in normal page flow with content below it.
+   *
+   * Everything in the note above applies: this must not be used inside anything that
+   * clips, and the QA sweep checks for a hairline left part-drawn precisely because the
+   * failure is silent.
+   */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .rule-draw-scroll > span {
+        animation: rule-extend linear both;
+        animation-timeline: view();
+        animation-range: cover 100px cover 300px;
+      }
+
+      .rule-draw-scroll > svg {
+        animation: rule-star linear both;
+        animation-timeline: view();
+        animation-range: cover 60px cover 280px;
+      }
+    }
+  }
+
+  /**
+   * The pointer-tracking tilt on the invitation card.
+   *
+   * `perspective` lives here, on the wrapper, and the rotation on the child — set on the
+   * rotating element itself the vanishing point travels with it and the result reads as a
+   * shear. 1100px is far enough back that a 9° tilt does not fish-eye the near corner.
+   *
+   * The resting state keeps the -0.8° the card had before, so nothing jumps when the
+   * pointer leaves; the tilt is added to it rather than replacing it.
+   */
+  .tilt-scene {
+    perspective: 1100px;
+  }
+
+  /*
+   * The rotating element has to be as tall as the scene, and this is not decoration.
+   *
+   * Wrapping the plan cards in a tilt put a second element between the grid and the card.
+   * The grid stretches its own child — `.tilt-scene` — to the row height, but `.tilt-target`
+   * inside it kept an automatic height, so the card's own `h-full` resolved against a box
+   * that was only as tall as the card itself. Two cards sharing a row came out 64px and
+   * 112px apart, at every width from 768 up.
+   *
+   * Deliberately outside the `hover` query below: the rotation is for pointers, but a grid
+   * row has to line up on a phone too.
+   *
+   * Harmless where there is no height to inherit — `height: 100%` against an automatic
+   * parent resolves to automatic — so the hero's invitation card is untouched.
+   */
+  .tilt-scene > .tilt-target {
+    height: 100%;
+  }
+
+  @media (hover: hover) {
+    /* The tilt lives on its own element, one inside the perspective wrapper. That is
+       what lets the invitation card keep the resting -0.8deg it has always had on
+       `.card-lift`: the two rotations compose across two elements instead of one rule
+       having to know about the other. */
+    .tilt-scene > .tilt-target {
+      transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+      transition: transform 220ms var(--ease-out);
+    }
+
+    .tilt-scene:hover .card-lift {
+      box-shadow: var(--shadow-overlay);
+    }
+  }
+
+  /**
+   * The hero card drifting against the scroll.
+   *
+   * A scroll-driven parallax, so there is no listener and nothing runs on the main
+   * thread. The card rises 40px more slowly than the page it sits on across the section's
+   * own travel, which is the layer separation the flat version was missing.
+   *
+   * Guarded the same way the reveals are: `@supports` because a browser without
+   * scroll-driven animations must simply not do it, and `no-preference` because a
+   * scroll-linked animation has no duration for the blanket override to collapse.
+   */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .parallax-slow {
+        animation: parallax-slow linear both;
+        animation-timeline: view();
+        animation-range: cover 0% cover 100%;
+      }
+    }
+  }
+
+  /**
+   * One mote of dust in candlelight.
+   *
+   * A radial gradient rather than a flat disc with a blur: `filter: blur()` on seventeen
+   * permanently animating elements is seventeen offscreen buffers to composite every
+   * frame, and a gradient gets the same soft edge for free. The transform is the only
+   * animated property, so each mote lives on the compositor and the main thread never
+   * hears about them.
+   *
+   * They rise. Dust in a warm room rises, and downward motion would read as snow, which
+   * is a different season and a different feeling entirely.
+   */
+  .mote {
+    position: absolute;
+    bottom: -10%;
+    border-radius: 9999px;
+    /*
+       `accent-strong`, not `accent`. The decorative gold sits at lightness 0.78 against a
+       0.983 ivory ground — on a 3px dot that is invisible, which is what the first
+       version was. The palette's own note says `accent-strong` is the only gold with
+       enough contrast to sit on paper, and a mote is exactly that case.
+    */
+    background: radial-gradient(circle, var(--color-accent-strong) 0%, transparent 70%);
+    animation-name: mote-drift;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    will-change: transform;
+  }
+
+  /**
+   * The hero's warm glow.
+   *
+   * Two very large, very soft radial washes — gold from the top, wine from the lower
+   * edge — drifting on a slow loop. They are what stops a flat cream field reading as a
+   * swatch, and at these opacities neither is nameable as a colour; you notice the page
+   * has depth without being able to say why.
+   *
+   * `blur` on a huge element is expensive, so this is plain radial gradients moving by a
+   * few per cent instead: no filter, no repaint of anything but this one layer, and the
+   * transform runs on the compositor. 34 seconds because a drift you can perceive is a
+   * distraction, and this one has to survive being on screen for the whole visit.
+   */
+  .hero-glow {
+    position: absolute;
+    inset: -20% -10%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(42rem 26rem at 22% 8%, var(--color-accent-soft), transparent 62%),
+      radial-gradient(38rem 24rem at 82% 92%, var(--color-secondary), transparent 66%);
+    opacity: 0.55;
+    animation: hero-drift 34s var(--ease-in-out) infinite alternate;
+  }
+
+  /**
+   * The hero arriving, one part at a time.
+   *
+   * Everything used to appear at once, which is the visual equivalent of a page that has
+   * finished loading rather than one that is greeting you. Five steps, 90ms apart,
+   * finishing inside half a second — fast enough that a returning visitor never waits for
+   * it, ordered so the eye is led from the eyebrow down to the call to action.
+   *
+   * `both` is correct here and wrong for the scroll-driven reveals: these have a real
+   * delay to fill, and without it each element would flash at full opacity before its
+   * turn.
+   */
   .enter {
     animation: enter var(--duration-slow) var(--ease-out) both;
+  }
+
+  .enter-1 {
+    animation-delay: 60ms;
+  }
+
+  .enter-2 {
+    animation-delay: 150ms;
+  }
+
+  .enter-3 {
+    animation-delay: 240ms;
+  }
+
+  .enter-4 {
+    animation-delay: 330ms;
+  }
+
+  .enter-5 {
+    animation-delay: 420ms;
+  }
+
+  /**
+   * The invitation card, lifted off the page.
+   *
+   * A card with no shadow is a rectangle; a card with one is an object lying on a
+   * surface, which is the entire metaphor. The tilt is under a degree — enough to say
+   * "placed" rather than "pasted", little enough that the gold rule inside it does not
+   * visibly stair-step.
+   *
+   * It straightens on hover, which is the small reward for touching it.
+   */
+  .card-lift {
+    transform: rotate(-0.8deg);
+    box-shadow: var(--shadow-lifted);
+    transition:
+      transform var(--duration-slow) var(--ease-out),
+      box-shadow var(--duration-slow) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .card-lift:hover {
+      transform: rotate(0deg) translateY(-4px);
+      box-shadow: var(--shadow-overlay);
+    }
   }
 
   /**
@@ -449,6 +933,54 @@
     transform-origin: left center;
   }
 
+  /**
+   * Motion off: the air goes still.
+   *
+   * The blanket override at the end of this file collapses `animation-duration`, but
+   * each mote sets its own duration as an *inline* style and the two do not resolve the
+   * way you would hope — a QA pass found all seventeen still drifting with the
+   * preference set. An explicit rule is both the fix and the honest way to write it: a
+   * reader who has asked for stillness should not have to trust a cascade.
+   *
+   * They are removed rather than frozen. A field of dust stopped mid-air is stranger
+   * than no dust at all.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .mote {
+      display: none;
+    }
+
+    /*
+     * The words sit where they belong, immediately.
+     *
+     * The blanket override at the foot of this file collapses `animation-duration` but
+     * says nothing about `animation-delay` — so a word 0.4s into a stagger was still
+     * held at its `from` keyframe by the backwards fill, clipped out of sight. A QA pass
+     * caught exactly one word in that state, which is the sort of thing that only ever
+     * shows up on the slowest machine in the room.
+     *
+     * The clip has to be released explicitly for the same reason: `animation: none` stops
+     * the animation but would leave the word at whatever `clip-path` it was holding.
+     *
+     * `.written-word-armed` is covered here as a second line of defence. The component
+     * already refuses to arm a heading when this preference is set, so in practice the
+     * class never reaches the page — but the cost of being wrong about that is an
+     * invisible heading, and the cost of the extra rule is nothing.
+     */
+    .written-word,
+    .written-word-armed,
+    .written-word-writing {
+      animation: none;
+      clip-path: none;
+    }
+
+    /* No caret at all. A cursor parked in the middle of a heading, going nowhere, is
+       noise for a reader who asked for stillness. */
+    .written-word-writing::after {
+      display: none;
+    }
+  }
+
   /*
    * Motion off: no cycle at all, and the middle scene held.
    *
@@ -496,46 +1028,35 @@
   }
 
   /**
-   * A bouquet being painted: the colour runs into the paper from the corner the flowers
-   * grow from. A registered property is what lets the edge of the mask move smoothly;
-   * a browser without `@property` jumps to the last frame, which is the finished picture.
+   * The event-type marquee.
    *
-   * Only pictures are revealed this way. The words are there with the first frame.
+   * Two identical copies of the list sit side by side and the track translates by
+   * exactly -50%, so the second copy is in the first's place when the animation
+   * restarts and the loop is seamless. Translating a single copy would snap.
+   *
+   * `translate3d` on a flex track, not `left` or `margin`: this runs on the compositor
+   * and costs no layout, which is what makes a permanently animating strip acceptable
+   * on a phone. The band is `aria-hidden` and duplicated, so the content is announced
+   * once by the list that follows it.
    */
-  .paint-in {
-    mask-image: radial-gradient(
-      circle farthest-corner at var(--paint-from, 100% 0%),
-      #000 calc(var(--painted) - 32%),
-      #0000 var(--painted)
-    );
-    animation: paint-in 1.9s var(--ease-out) both;
+  .marquee-track {
+    animation: marquee 46s linear infinite;
+    will-change: transform;
   }
 
-  /**
-   * Two colours let into wet paper: they pool, run into each other, and have no edge. The
-   * colours are the caller's (`--wash-1`, `--wash-2`).
-   */
-  .wet-wash {
-    background:
-      radial-gradient(33% 46% at 34% 47%, var(--wash-1), #0000 100%),
-      radial-gradient(31% 43% at 68% 54%, var(--wash-2), #0000 100%),
-      radial-gradient(26% 24% at 54% 26%, var(--wash-2), #0000 100%),
-      radial-gradient(24% 21% at 46% 77%, var(--wash-1), #0000 100%);
+  [dir='ltr'] .marquee-track {
+    animation-name: marquee-ltr;
   }
 
-  /** The planting in front of the hero's invitation travels a little faster than the page. */
-  @supports ((animation-timeline: scroll()) and (animation-range: entry)) {
-    @media (prefers-reduced-motion: no-preference) {
-      .meadow-near {
-        animation: meadow-near linear both;
-        animation-timeline: scroll(root);
-        animation-range: 0 100vh;
-      }
-      .meadow-far {
-        animation: meadow-far linear both;
-        animation-timeline: scroll(root);
-        animation-range: 0 100vh;
-      }
+  .marquee-mask {
+    /* The strip fades out at both edges instead of being cut, so it reads as
+       continuing rather than as clipped. */
+    mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  }
+
+  @media (hover: hover) {
+    .marquee-mask:hover .marquee-track {
+      animation-play-state: paused;
     }
   }
 
@@ -682,29 +1203,6 @@
   }
 
   /**
-   * The footer: the ground at the end of every page, with the flowers growing out of it.
-   * The tokens are inverted rather than every control restyled, so the links and buttons
-   * stay the same components.
-   */
-  .site-footer,
-  .analytics-privacy {
-    --background: var(--surface-ink);
-    --primary: #ffffff;
-    --primary-ink: #ffffff;
-    --primary-hover: #e8f0e8;
-    --primary-foreground: #18382f;
-    --foreground: #ffffff;
-    --muted-foreground: rgb(255 255 255 / 0.8);
-    --accent-strong: #ffffff;
-    --border: rgb(255 255 255 / 0.18);
-    --border-strong: rgb(255 255 255 / 0.4);
-    --ring: #ffffff;
-    --color-ring: #ffffff;
-    background-color: var(--surface-ink);
-    color: #ffffff;
-  }
-
-  /**
    * FAQ item: the marker replaced by a chevron that turns, the answer sliding open.
    */
   .faq-item > summary {
@@ -721,6 +1219,16 @@
 
   .faq-item[open] > .faq-body {
     animation: faq-open var(--duration-base) var(--ease-out) both;
+  }
+
+  /** The auth panel's warm glow — the hero's wash, on ink. */
+  .auth-aside-glow {
+    position: absolute;
+    inset: -30% -20%;
+    pointer-events: none;
+    background:
+      radial-gradient(38rem 26rem at 20% 15%, oklch(0.78 0.1 78 / 0.22), transparent 62%),
+      radial-gradient(34rem 24rem at 85% 90%, oklch(0.5 0.12 16 / 0.5), transparent 66%);
   }
 
   /**
@@ -754,6 +1262,37 @@
       animation: none;
     }
   }
+
+  /**
+   * The stage a feature drawing sits on.
+   *
+   * A wash of blush from one corner and gold from the other over the sand surface — the
+   * same two lights the hero uses, at a fraction of the strength. It separates the
+   * drawing from the text below it without a second border, and gives a row of tiles
+   * one shared light source rather than eight flat panels.
+   */
+  .bento-art {
+    background:
+      radial-gradient(60% 90% at 100% 0%, oklch(0.9 0.05 82 / 0.5), transparent 70%),
+      radial-gradient(55% 80% at 0% 100%, oklch(0.94 0.02 22 / 0.9), transparent 70%),
+      var(--color-surface-sand);
+  }
+
+  /**
+   * A soft grid behind the console pages, so the app surface reads as a workspace and
+   * not as the same cream field the marketing page sits on. Two 1px lines at a very low
+   * alpha, fading out downward so the first screen has it and a long list does not.
+   */
+  .console-grid {
+    background-image:
+      linear-gradient(to bottom, var(--color-background) 0%, transparent 100%),
+      linear-gradient(to right, oklch(0.25 0.022 20 / 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, oklch(0.25 0.022 20 / 0.045) 1px, transparent 1px);
+    background-size:
+      100% 100%,
+      32px 32px,
+      32px 32px;
+  }
 }
 
 /**
@@ -771,33 +1310,6 @@
  */
 body:has([data-invitation-style]) .footer-columns {
   display: none;
-}
-
-@property --painted {
-  syntax: '<percentage>';
-  inherits: false;
-  initial-value: 132%;
-}
-
-@keyframes paint-in {
-  from {
-    --painted: 0%;
-  }
-  to {
-    --painted: 132%;
-  }
-}
-
-@keyframes meadow-near {
-  to {
-    translate: 0 2.5rem;
-  }
-}
-
-@keyframes meadow-far {
-  to {
-    translate: 0 -2rem;
-  }
 }
 
 @keyframes hero-float {
@@ -864,6 +1376,27 @@ body:has([data-invitation-style]) .footer-columns {
   }
 }
 
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    /* RTL: the track starts shifted and moves rightwards, matching the reading
+       direction of everything around it. */
+    transform: translate3d(50%, 0, 0);
+  }
+}
+
+/* The same loop for a left-to-right document: the track moves leftwards. */
+@keyframes marquee-ltr {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
 /**
  * The reveal's own travel, separate from `rise`.
  *
@@ -913,8 +1446,7 @@ body:has([data-invitation-style]) .footer-columns {
  */
 @keyframes tick {
   from {
-    /* Never faint: a figure caught mid-change is still a figure someone is reading. */
-    opacity: 0.8;
+    opacity: 0.25;
     transform: translate3d(0, 4px, 0);
   }
   to {
@@ -923,6 +1455,136 @@ body:has([data-invitation-style]) .footer-columns {
   }
 }
 
+/**
+ * A mote crossing the hero, bottom to top.
+ *
+ * The horizontal wander is 18px against a vertical travel of 120% of the section — a
+ * ratio that reads as air moving rather than as a dot on a path. It fades in and out at
+ * the ends so nothing ever pops into or out of existence at an edge.
+ */
+@keyframes mote-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--mote-opacity);
+  }
+  50% {
+    transform: translate3d(18px, -45vh, 0);
+  }
+  88% {
+    opacity: var(--mote-opacity);
+  }
+  100% {
+    transform: translate3d(0, -95vh, 0);
+    opacity: 0;
+  }
+}
+
+/**
+ * A word uncovered from its own leading edge.
+ *
+ * Two keyframes rather than one logical property, because `clip-path` has no logical
+ * form: `inset()` names physical sides. In Hebrew the text begins at the right, so the
+ * empty rectangle is anchored there and grows leftward; in English it is the mirror.
+ *
+ * The insets are percentages, so this holds at any type size, and the clip is vertical at
+ * every frame — which is the whole reason this replaced a mask that cut horizontally and
+ * left words sawn in half wherever a reader stopped scrolling.
+ */
+@keyframes write-in-rtl {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes write-in-ltr {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/** The caret travelling with the uncovered edge, stepped to match the clip exactly. */
+@keyframes write-caret-move {
+  from {
+    inset-inline-start: 0%;
+  }
+  to {
+    inset-inline-start: 100%;
+  }
+}
+
+/**
+ * The caret going out as its word finishes.
+ *
+ * Separate from the travel so it can be timed `linear` while the travel is stepped, and
+ * it is what stops a finished line wearing a row of carets — one stranded at the end of
+ * every word. Lit for the whole of its own word, dark the moment that word is done; and
+ * because the next word begins as this one ends, what a reader sees is a single caret
+ * running along the line.
+ */
+@keyframes write-caret-fade {
+  0%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/** 40px of lag across the section — enough to separate the layers, little enough that
+    the card never leaves the space the layout gave it. */
+/** The hairline running out from under the ornament. */
+@keyframes rule-extend {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/** The ornament set down into place. A quarter turn, not a spin — it should look placed,
+    not thrown. */
+@keyframes rule-star {
+  from {
+    transform: scale(0.2) rotate(-90deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes parallax-slow {
+  from {
+    transform: translate3d(0, 40px, 0);
+  }
+  to {
+    transform: translate3d(0, -40px, 0);
+  }
+}
+
+/** A few per cent of travel on a very large soft wash — perceptible only as depth. */
+@keyframes hero-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(2%, -1.5%, 0) scale(1.06);
+  }
+}
+
+/** 14px, which is enough to read as arrival and short enough never to be waited on. */
 @keyframes enter {
   from {
     opacity: 0;
@@ -1030,6 +1692,17 @@ body:has([data-invitation-style]) .footer-columns {
   html {
     scroll-behavior: auto;
   }
+
+  /*
+   * The blanket rule above would leave the marquee frozen at the *end* of its
+   * keyframe — translated 50% out of place — because a 0.01ms animation still runs to
+   * completion. Removing the animation outright leaves the strip where it belongs and
+   * simply still.
+   */
+  .marquee-track {
+    animation: none !important;
+    transform: none !important;
+  }
 }
 
 /**
@@ -1047,6 +1720,7 @@ body:has([data-invitation-style]) .footer-columns {
  * here is the primary one.
  */
 .analytics-privacy {
+  background-color: color-mix(in oklab, var(--color-surface-sand) 60%, var(--color-background));
   padding: 0 1rem 1rem;
   text-align: center;
   font-size: 0.8125rem;
@@ -1056,7 +1730,7 @@ body:has([data-invitation-style]) .footer-columns {
   min-height: 2.75rem;
   padding: 0.5rem 0.875rem;
   border-radius: 9999px;
-  color: rgb(255 255 255 / 0.85);
+  color: var(--color-muted-foreground);
   text-decoration: underline;
   text-underline-offset: 4px;
   cursor: pointer;
@@ -1064,7 +1738,7 @@ body:has([data-invitation-style]) .footer-columns {
 }
 
 .analytics-settings:hover {
-  color: #ffffff;
+  color: var(--color-primary);
 }
 
 .analytics-consent {
@@ -1171,6 +1845,7 @@ body:has([data-invitation-style]) .footer-columns {
     margin: 14mm 12mm;
   }
 
+  body::before,
   body > header,
   body > footer,
   body > a[href='#main'],
@@ -1181,9 +1856,12 @@ body:has([data-invitation-style]) .footer-columns {
   }
 
   body,
+  .console-grid {
+    background: #fff !important;
+  }
 
   /* A scroll-driven reveal has no scroll position on paper and would print at whatever
-     opacity it happened to hold. */
+     opacity it happened to hold; a typed heading would print half written. */
   .reveal,
   .enter,
   .animate-rise {
@@ -1192,8 +1870,10 @@ body:has([data-invitation-style]) .footer-columns {
     transform: none !important;
   }
 
-  .paint-in {
+  .written-word,
+  .written-word-armed,
+  .written-word-writing {
     animation: none !important;
-    mask-image: none !important;
+    clip-path: none !important;
   }
 }

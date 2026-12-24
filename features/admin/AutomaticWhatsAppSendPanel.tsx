@@ -211,7 +211,7 @@ export function AutomaticWhatsAppSendPanel({
         </span>
         <div className="min-w-0">
           <p className="text-eyebrow text-accent-strong font-semibold">WhatsApp Business</p>
-          <h2 className="text-primary mt-1 text-lg font-medium text-balance sm:text-2xl">
+          <h2 className="text-primary mt-1 text-lg font-bold text-balance sm:text-2xl">
             שליחה אוטומטית מהמספר המרכזי
           </h2>
           <p className="text-muted-foreground mt-2 text-sm leading-relaxed">

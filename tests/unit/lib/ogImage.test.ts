@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { EVENT_TYPES } from '@/config/eventTypes';
 import {
   OG_IMAGE_SIZE,
   buildInvitationOgFields,
   honoreeFontSize,
   loadOgFonts,
-  loadOgSheet,
 } from '@/lib/server/ogImage';
 import type { PublicEvent } from '@/repositories/eventRepository';
 
@@ -44,28 +42,6 @@ function anEvent(overrides: Partial<PublicEvent> = {}): PublicEvent {
   };
 }
 
-describe('loadOgSheet', () => {
-  /**
-   * The finished card is a PNG as heavy as the painting under it, and WhatsApp quietly
-   * shows no picture at all for one much over 300 KB. The sheets are read from disk, like
-   * the fonts below, because a missing one is the failure that matters.
-   */
-  it('has a painted sheet for every kind of event, the size of the card and light', async () => {
-    for (const bouquet of [...EVENT_TYPES, 'house', 'wine', 'green'] as const) {
-      const [type, data] = (await loadOgSheet(bouquet)).split(',');
-      expect(type, bouquet).toBe('data:image/png;base64');
-
-      const png = Buffer.from(data!, 'base64');
-      // Width and height are the first two numbers of a PNG's header.
-      expect([png.readUInt32BE(16), png.readUInt32BE(20)], bouquet).toEqual([
-        OG_IMAGE_SIZE.width,
-        OG_IMAGE_SIZE.height,
-      ]);
-      expect(png.length / 1024, bouquet).toBeLessThan(280);
-    }
-  });
-});
-
 describe('loadOgFonts', () => {
   it('loads the three faces the card draws with', async () => {
     const fonts = await loadOgFonts();
@@ -73,7 +49,7 @@ describe('loadOgFonts', () => {
     expect(fonts.map((font) => `${font.name} ${font.weight}`)).toEqual([
       'Assistant 400',
       'Assistant 700',
-      'Noto Serif Hebrew 300',
+      'Frank Ruhl Libre 700',
     ]);
   });
 

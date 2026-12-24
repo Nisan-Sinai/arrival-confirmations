@@ -16,9 +16,11 @@ import { cn } from '@/lib/utils';
  *      it a third of its area and bought nothing: at the 36px it renders at in the
  *      header, the ring and the glyph competed for the same few pixels and the glyph
  *      lost. Removing it lets the drawing be the logo.
- *   2. **`--accent-strong`, not `--accent`.** The petal pink is under 3:1 against white
- *      paper: it looks tasteful on a designer's monitor and disappears on a phone in
- *      daylight, which is where an invitation is actually opened.
+ *   2. **`--accent-strong`, not `--accent` at 40% opacity.** The old ring was
+ *      `border-accent-strong/40`. Gold dimmed with opacity lands under 3:1 against warm
+ *      paper — it looks tasteful on a designer's monitor and disappears on a phone in
+ *      daylight, which is where an invitation is actually opened. `--accent-strong` is
+ *      the one gold in the palette with the contrast to carry a line.
  *   3. **Drawn on a 24 grid at stroke 1.6.** Half-unit coordinates land on pixel
  *      boundaries at 36px and 48px, the two sizes it ships at, so the horizontals stay
  *      crisp instead of straddling a pixel and going soft.

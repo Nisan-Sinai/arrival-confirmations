@@ -25,7 +25,7 @@ export function FlowDemo({
 
   return (
     <figure className="m-0 w-full max-w-[240px] sm:max-w-[280px]">
-      <div className="bg-card shadow-overlay relative aspect-[9/16] w-full overflow-hidden rounded-[26px]">
+      <div className="border-accent/25 relative aspect-[9/16] w-full overflow-hidden rounded-[26px] border">
         <FlowWalkthrough />
         <button
           ref={triggerRef}
@@ -35,14 +35,19 @@ export function FlowDemo({
           aria-haspopup="dialog"
           className="focus-visible:outline-accent group absolute inset-0 flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2"
         >
-          <span className="bg-primary text-primary-foreground shadow-lifted flex size-16 items-center justify-center rounded-full transition-transform duration-(--duration-fast) ease-(--ease-out) group-hover:scale-105">
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-7" fill="currentColor">
+          <span className="border-accent/60 bg-primary/80 flex size-14 items-center justify-center rounded-full border backdrop-blur-sm transition-transform duration-(--duration-fast) ease-(--ease-out) group-hover:scale-105">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="text-accent ms-0.5 size-6"
+              fill="currentColor"
+            >
               <path d="M8 5.5v13l11-6.5z" />
             </svg>
           </span>
         </button>
       </div>
-      <figcaption className="text-muted-foreground mt-3 text-center text-sm">{caption}</figcaption>
+      <figcaption className="mt-3 text-center text-xs text-white/60">{caption}</figcaption>
 
       {open && (
         <dialog

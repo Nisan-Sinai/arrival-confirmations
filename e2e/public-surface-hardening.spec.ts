@@ -100,19 +100,23 @@ test.describe('public surface hardening', () => {
   });
 
   /**
-   * Nothing on the page is left half shown.
+   * Every word of every written heading ends up written.
    *
-   * Sections fade in as they are scrolled to and the pictures load when they come near, so
-   * a mistake in either leaves a page that is quietly missing something: no error, no
-   * warning, a heading at half strength or a gap where the flowers should be. It has
-   * happened, with a letter missing from a headline for as long as it took someone to
-   * photograph it.
+   * This exists because one did not. The word "עד" rested permanently at
+   * `clip-path: inset(0 0 0 50%)` — the ד simply gone — while every longer word in the
+   * same heading was complete and the animation itself reported `finished`. The cause was
+   * `steps(n)` reaching a progress of 1 only at the very last instant, and some
+   * combinations of duration and delay landing a hair short of it.
    *
-   * So the assertion is about the outcome and not the timing: after a reader has been down
-   * the page, every section is fully opaque and every picture has arrived.
+   * Nothing failed. No error, no warning, no test. A letter was missing from a marketing
+   * headline for however long it took someone to photograph it, and the words most likely
+   * to be hit are the shortest ones — at a single character the word disappears entirely.
+   *
+   * So the assertion is deliberately about the *outcome*, not the timing function: after
+   * the reader has been down the page, no word may be left clipped.
    */
-  for (const path of ['/', '/en', '/pricing', '/guide']) {
-    test(`everything on ${path} has arrived once it has been scrolled past`, async ({ page }) => {
+  for (const path of ['/', '/en', '/pricing', '/privacy']) {
+    test(`every written word on ${path} finishes writing`, async ({ page }) => {
       await page.goto(path);
 
       const height = await page.evaluate(() => document.documentElement.scrollHeight);
@@ -120,19 +124,29 @@ test.describe('public surface hardening', () => {
         await page.evaluate((to) => window.scrollTo(0, to), y);
         await page.waitForTimeout(60);
       }
+      // Comfortably past the longest heading on the site.
+      await page.waitForTimeout(2500);
 
-      const unfinished = () =>
-        page.evaluate(() => [
-          ...[...document.querySelectorAll('.reveal')]
-            .filter((section) => Number(getComputedStyle(section).opacity) < 0.99)
-            .map((section) => section.textContent?.slice(0, 60)),
-          ...[...document.images]
-            // A picture that this screen size never shows is never fetched.
-            .filter((image) => image.checkVisibility())
-            .filter((image) => !image.complete || image.naturalWidth === 0)
-            .map((image) => image.getAttribute('src')),
-        ]);
-      await expect.poll(unfinished, { timeout: 10_000 }).toEqual([]);
+      const unfinished = await page.evaluate(() =>
+        [...document.querySelectorAll('.written-word')]
+          .map((word) => {
+            const clip = getComputedStyle(word).clipPath;
+            const inset = /inset\(([^)]+)\)/.exec(clip);
+            if (inset === null) return null;
+            // inset(top right bottom left) — the writing direction moves one of the two
+            // horizontal sides from 100% to 0, so either being left above zero means the
+            // word is still partly covered.
+            const sides = inset[1]!
+              .trim()
+              .split(/\s+/)
+              .map((value) => parseFloat(value) || 0);
+            const covered = Math.max(sides[1] ?? 0, sides[3] ?? 0);
+            return covered > 0.5 ? `${word.textContent} (${clip})` : null;
+          })
+          .filter((entry) => entry !== null),
+      );
+
+      expect(unfinished).toEqual([]);
     });
   }
 });

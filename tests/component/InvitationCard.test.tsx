@@ -1,9 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { EVENT_TYPES, type EventType } from '@/config/eventTypes';
-import { invitationLook } from '@/features/invite/palette';
-import { DEFAULT_EVENT_BRANDING, type EventBranding } from '@/lib/premiumEventTools';
 import type { PublicEvent } from '@/repositories/eventRepository';
 
 /**
@@ -18,7 +15,7 @@ import type { PublicEvent } from '@/repositories/eventRepository';
  * machine that happens to share Israel's offset.
  *
  * The second was the artwork: a teddy bear and baby shoes on every invitation, weddings
- * included. The artwork is now the bouquet around the card, one for each kind of event.
+ * included.
  */
 
 vi.mock('@/features/invite/Countdown', () => ({
@@ -27,8 +24,27 @@ vi.mock('@/features/invite/Countdown', () => ({
   ),
 }));
 
+vi.mock('@/features/invite/Ornaments', () => {
+  const ornament = (name: string) => {
+    const Ornament = () => <i data-ornament={name} />;
+    Ornament.displayName = name;
+    return Ornament;
+  };
+  return {
+    WatercolourWash: ornament('WatercolourWash'),
+    CornerFiligree: ornament('CornerFiligree'),
+    Bunting: ornament('Bunting'),
+    Balloons: ornament('Balloons'),
+    TeddyBear: ornament('TeddyBear'),
+    GiftAndShoes: ornament('GiftAndShoes'),
+    GiftBox: ornament('GiftBox'),
+    Confetti: ornament('Confetti'),
+    Rings: ornament('Rings'),
+    FloralSprig: ornament('FloralSprig'),
+  };
+});
+
 const { InvitationCard } = await import('@/features/invite/InvitationCard');
-const { InvitationStage } = await import('@/features/invite/InvitationStage');
 
 function event(overrides: Partial<PublicEvent> = {}): PublicEvent {
   return {
@@ -54,21 +70,10 @@ function event(overrides: Partial<PublicEvent> = {}): PublicEvent {
   };
 }
 
-function renderStage(eventType: EventType, branding: Partial<EventBranding> = {}) {
-  const chosen = { ...DEFAULT_EVENT_BRANDING, ...branding };
-  return render(
-    <InvitationStage
-      event={event({ event_type: eventType })}
-      branding={chosen}
-      bouquet={invitationLook(eventType, chosen).bouquet}
-      label="ההזמנה"
-    />,
-  );
-}
-
-const flowers = (container: HTMLElement) => [
-  ...container.querySelectorAll<HTMLElement>('[data-bouquet]'),
-];
+const ornaments = (container: HTMLElement): string[] =>
+  [...container.querySelectorAll('[data-ornament]')]
+    .map((node) => node.getAttribute('data-ornament')!)
+    .filter((name) => name !== 'WatercolourWash' && name !== 'CornerFiligree');
 
 describe('InvitationCard countdown target', () => {
   it('counts down to the ceremony in Israel time on a winter date', () => {
@@ -89,36 +94,52 @@ describe('InvitationCard countdown target', () => {
   });
 });
 
-describe('the flowers on an invitation', () => {
-  it('gives every kind of event a bouquet of its own', () => {
-    const seen = new Set<string>();
-    for (const type of EVENT_TYPES) {
-      const { container, unmount } = renderStage(type);
-      const bouquets = new Set(flowers(container).map((picture) => picture.dataset['bouquet']));
-      expect([...bouquets], type).toEqual([type]);
-      seen.add(type);
-      unmount();
-    }
-    expect(seen.size).toBe(EVENT_TYPES.length);
+describe('InvitationCard artwork', () => {
+  it('keeps the original nursery scene on a brit', () => {
+    const { container } = render(<InvitationCard event={event({ event_type: 'brit_mila' })} />);
+    expect(ornaments(container)).toEqual([
+      'Bunting',
+      'Balloons',
+      'TeddyBear',
+      'GiftAndShoes',
+      'FloralSprig',
+    ]);
   });
 
-  it('draws as many flowers as the style the host chose', () => {
-    for (const [invitationStyle, pictures] of [
-      ['classic', 2],
-      ['modern', 1],
-      ['minimal', 1],
-    ] as const) {
-      const { container, unmount } = renderStage('wedding', { invitationStyle });
-      expect(flowers(container), invitationStyle).toHaveLength(pictures);
+  it('puts rings and sprigs, and nothing from the nursery, on a wedding', () => {
+    const { container } = render(<InvitationCard event={event({ event_type: 'wedding' })} />);
+    expect(ornaments(container)).toEqual(['Rings', 'FloralSprig', 'FloralSprig']);
+  });
+
+  it('gives a bat mitzvah a party without a bear or baby shoes', () => {
+    const { container } = render(<InvitationCard event={event({ event_type: 'bat_mitzvah' })} />);
+    const drawn = ornaments(container);
+    expect(drawn).toEqual(['Bunting', 'Balloons', 'Confetti', 'GiftBox']);
+    expect(drawn).not.toContain('TeddyBear');
+    expect(drawn).not.toContain('GiftAndShoes');
+  });
+
+  it('leaves a henna with the sprigs alone', () => {
+    const { container } = render(<InvitationCard event={event({ event_type: 'henna' })} />);
+    expect(ornaments(container)).toEqual(['FloralSprig', 'FloralSprig']);
+  });
+
+  it('draws the four corners on every kind of event', () => {
+    for (const type of ['brit_mila', 'wedding', 'birthday', 'other'] as const) {
+      const { container, unmount } = render(<InvitationCard event={event({ event_type: type })} />);
+      expect(container.querySelectorAll('[data-ornament="CornerFiligree"]')).toHaveLength(4);
       unmount();
     }
   });
+});
 
-  it('hides them from assistive technology, and gives the image no name', () => {
-    const { container } = renderStage('wedding');
-    for (const picture of flowers(container)) {
-      expect(picture).toHaveAttribute('aria-hidden', 'true');
-    }
-    for (const image of container.querySelectorAll('img')) expect(image).toHaveAttribute('alt', '');
+describe('InvitationCard content', () => {
+  it('names the occasion, the honoree and the hosts', () => {
+    render(<InvitationCard event={event()} />);
+    expect(screen.getByRole('heading', { level: 1, name: 'חתונה' })).toBeInTheDocument();
+    expect(screen.getByText('נועה ואיתי')).toBeInTheDocument();
+    expect(screen.getByText('משפחת כהן ומשפחת לוי')).toBeInTheDocument();
+    // 15 December 2026 is a Tuesday; the weekday shares its medallion with the date.
+    expect(screen.getByText(/ביום שלישי/)).toBeInTheDocument();
   });
 });

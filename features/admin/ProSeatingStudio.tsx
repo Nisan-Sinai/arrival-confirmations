@@ -149,7 +149,7 @@ export function ProSeatingStudio({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-eyebrow text-accent-strong font-semibold">Pro</p>
-            <h2 className="text-h2 text-primary mt-2">סטודיו סידורי הושבה</h2>
+            <h2 className="text-h2 text-primary mt-2 font-bold">סטודיו סידורי הושבה</h2>
             <p className="text-muted-foreground mt-3 max-w-3xl leading-relaxed">
               שולחנות אמיתיים עם קיבולת, אזורים וצורות; קבוצות ומשפחות; צרכי נגישות; העדפות אוכל;
               נעילת מקומות; הושבה אוטומטית, בדיקות חריגה, ייצוא והדפסה. הכול פועל בתוך המערכת ללא
@@ -197,7 +197,7 @@ export function ProSeatingStudio({
 
       <Card padding="lg" className="max-sm:p-4 print:hidden">
         <p className="text-eyebrow text-accent-strong font-semibold">פעולות חכמות</p>
-        <h3 className="text-h3 text-primary mt-2">הושבה, איפוס ונקודות שחזור</h3>
+        <h3 className="text-h3 text-primary mt-2 font-semibold">הושבה, איפוס ונקודות שחזור</h3>
         <div className="mt-5 grid gap-5 lg:grid-cols-3">
           <form action={autoAction} className="space-y-3">
             <input type="hidden" name="eventId" value={eventId} />
@@ -237,7 +237,7 @@ export function ProSeatingStudio({
 
       <Card padding="lg" className="max-sm:p-4">
         <p className="text-eyebrow text-accent-strong font-semibold">מפת האולם</p>
-        <h3 className="text-h3 text-primary mt-2">שולחנות, קיבולת ואזורים</h3>
+        <h3 className="text-h3 text-primary mt-2 font-semibold">שולחנות, קיבולת ואזורים</h3>
         <p className="text-muted-foreground mt-3 leading-relaxed print:hidden">
           אפשר לשנות את הסדר, הקיבולת והאזור. כדי למחוק שולחן קיים, מוחקים את שמו ושומרים; המוזמנים
           שהיו בו יחזרו לרשימת הלא משובצים.
@@ -366,7 +366,7 @@ export function ProSeatingStudio({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-eyebrow text-accent-strong font-semibold">מוזמנים</p>
-            <h3 className="text-h3 text-primary mt-2">שיבוץ והעדפות</h3>
+            <h3 className="text-h3 text-primary mt-2 font-semibold">שיבוץ והעדפות</h3>
             <p className="text-muted-foreground mt-2 text-sm print:hidden">
               {visibleGuests.length} מתוך {guests.length} מוזמנים.
             </p>

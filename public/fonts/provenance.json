@@ -16,24 +16,11 @@
       "sha256": "c4c5b4f5378bd6e4a9ba62ef5761c20410eab928ce89e3edc87a76ac7f5194c0"
     },
     {
-      "family": "Noto Serif Hebrew",
-      "package": "@fontsource-variable/noto-serif-hebrew",
-      "packagePath": "files/noto-serif-hebrew-hebrew-wght-normal.woff2",
-      "file": "noto-serif-hebrew-hebrew.woff2",
-      "sha256": "b5535c575a15a5cccb8ac562dd2c606e39696236d86abc86d65946baf1dfacfe"
-    },
-    {
-      "family": "Noto Serif Hebrew",
-      "package": "@fontsource-variable/noto-serif-hebrew",
-      "packagePath": "files/noto-serif-hebrew-latin-wght-normal.woff2",
-      "file": "noto-serif-hebrew-latin.woff2",
-      "sha256": "621141beab7031108d4c1528eaa7ab1f845535235dce4ccbf8fc12d93e82bf58"
+      "family": "Frank Ruhl Libre",
+      "upstreamPath": "ofl/frankruhllibre/FrankRuhlLibre[wght].ttf",
+      "sourceSha256": "f9bf26966681037aae894b031bd0dcf2c1bfdfa128dd0640cf276fe62a338a43",
+      "file": "frank-ruhl-libre-variable.woff2",
+      "sha256": "126c09811e2fc4fa0178088446815e11d7cdbc6cbe7db0be71ae326473dd0842"
     }
-  ],
-  "packages": {
-    "@fontsource-variable/noto-serif-hebrew": {
-      "version": "5.3.1",
-      "integrity": "sha512-x7nnGbeu5e+1zaO2xNMbfhxUhbn7JZI7lF12gaAqCvL3/ciAYGhspIczXJ/taVUXip/owRyY76QqBcUQRuUh2A=="
-    }
-  }
+  ]
 }

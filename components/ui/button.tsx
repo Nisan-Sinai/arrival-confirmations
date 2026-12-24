@@ -50,8 +50,8 @@ const buttonVariants = cva(
         secondary:
           'bg-secondary text-secondary-foreground hover:bg-secondary/70 border border-border-strong',
         outline: 'border border-border-strong text-primary bg-card/60 hover:bg-secondary/50',
-        /* A petal-tinted action that has to stand out beside a primary button without
-           competing with it, such as paying for a plan. */
+        /* The gold call to action. Reserved for the single most important action on
+           the guest surface, which is why it is not simply `accent`. */
         gold: 'border border-accent-strong/40 bg-accent-soft text-accent-foreground hover:bg-accent/70',
         ghost: 'text-primary hover:bg-secondary/60',
         destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',

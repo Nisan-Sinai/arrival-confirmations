@@ -1,17 +1,15 @@
 import { ImageResponse } from 'next/og';
 import { notFound } from 'next/navigation';
 
-import { invitationLook } from '@/features/invite/palette';
-import { OG_DISPLAY_FONT, OgFrame } from '@/features/og/OgFrame';
+import { OG_PALETTE, OgFlourish, OgFrame } from '@/features/og/OgFrame';
 import { OgText } from '@/features/og/OgText';
 import {
   OG_IMAGE_CONTENT_TYPE,
   OG_IMAGE_SIZE,
   buildInvitationOgFields,
   loadOgFonts,
-  loadOgSheet,
 } from '@/lib/server/ogImage';
-import { getEventBrandingByPublicId, getEventByPublicId } from '@/repositories/eventRepository';
+import { getEventByPublicId } from '@/repositories/eventRepository';
 
 /**
  * One invitation's share card (§12).
@@ -42,12 +40,12 @@ interface OpengraphImageProps {
 const FACT_FONT_SIZE = 30;
 
 /**
- * One fact in the bottom row, with the dot that separates it from the fact before
+ * One fact in the bottom row, with the gold dot that separates it from the fact before
  * it. `row-reverse` puts that dot on the fact's right — its *leading* edge in Hebrew.
  * Laid out as a plain row the dots drift to the left of their own text, which reads as
  * a stray separator dangling off the end of the line.
  */
-function Fact({ children, first, dot }: { children: string; first: boolean; dot: string }) {
+function Fact({ children, first }: { children: string; first: boolean }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'row-reverse', alignItems: 'center', gap: 16 }}>
       {first ? null : (
@@ -57,7 +55,7 @@ function Fact({ children, first, dot }: { children: string; first: boolean; dot:
             width: 6,
             height: 6,
             borderRadius: 3,
-            backgroundColor: dot,
+            backgroundColor: OG_PALETTE.gold,
           }}
         />
       )}
@@ -68,35 +66,41 @@ function Fact({ children, first, dot }: { children: string; first: boolean; dot:
 
 export default async function InvitationOpengraphImage({ params }: OpengraphImageProps) {
   const { publicId } = await params;
-  const [event, branding] = await Promise.all([
-    getEventByPublicId(publicId),
-    getEventBrandingByPublicId(publicId),
-  ]);
+  const event = await getEventByPublicId(publicId);
   // Same answer as the page: an unknown id and an unpublished event are indistinguishable.
   if (event === null) notFound();
 
-  const look = invitationLook(event.event_type, branding);
-  const [sheet, fonts] = await Promise.all([loadOgSheet(look.bouquet), loadOgFonts()]);
   const fields = buildInvitationOgFields(event);
   // Built as a list so an event with no time, or no date at all, closes the row up
   // instead of rendering a stray separator.
   const facts = [fields.weekday, fields.date, fields.time].filter((value) => value !== '');
 
   return new ImageResponse(
-    <OgFrame sheet={sheet} ink={look.ink}>
-      <OgText fontSize={31}>{fields.invitation}</OgText>
+    <OgFrame>
+      <OgText fontSize={24} style={{ letterSpacing: 6, color: OG_PALETTE.gold }}>
+        {fields.blessing}
+      </OgText>
+
+      <OgText fontSize={32} style={{ marginTop: 16, color: OG_PALETTE.goldSoft }}>
+        {fields.invitation}
+      </OgText>
 
       <OgText
         fontSize={fields.honoreeSize}
         style={{
           marginTop: 10,
-          fontFamily: OG_DISPLAY_FONT,
+          fontFamily: 'Frank Ruhl Libre',
+          fontWeight: 700,
           lineHeight: 1.15,
-          color: look.strong,
+          color: OG_PALETTE.ivory,
         }}
       >
         {fields.honoree}
       </OgText>
+
+      <div style={{ display: 'flex', marginTop: 22 }}>
+        <OgFlourish />
+      </div>
 
       {facts.length === 0 ? null : (
         <div
@@ -108,13 +112,13 @@ export default async function InvitationOpengraphImage({ params }: OpengraphImag
             flexDirection: 'row-reverse',
             alignItems: 'center',
             gap: 16,
-            marginTop: 24,
+            marginTop: 22,
             fontSize: FACT_FONT_SIZE,
-            fontWeight: 700,
+            color: OG_PALETTE.ivory,
           }}
         >
           {facts.map((fact, index) => (
-            <Fact key={fact} first={index === 0} dot={look.petal}>
+            <Fact key={fact} first={index === 0}>
               {fact}
             </Fact>
           ))}
@@ -122,11 +126,11 @@ export default async function InvitationOpengraphImage({ params }: OpengraphImag
       )}
 
       {fields.venue === '' ? null : (
-        <OgText fontSize={28} style={{ marginTop: 6 }}>
+        <OgText fontSize={27} style={{ marginTop: 10, color: OG_PALETTE.goldSoft }}>
           {fields.venue}
         </OgText>
       )}
     </OgFrame>,
-    { ...size, fonts },
+    { ...size, fonts: await loadOgFonts() },
   );
 }
