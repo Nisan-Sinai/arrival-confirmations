@@ -261,7 +261,10 @@ await page.goto(ORIGIN);
 mkdirSync(OUT, { recursive: true });
 mkdirSync(SHARE_OUT, { recursive: true });
 for (const job of jobs.filter(({ name }) => name.includes(only))) {
-  for (const { width, url } of await page.evaluate(paint, { job, quality: job.quality ?? QUALITY })) {
+  for (const { width, url } of await page.evaluate(paint, {
+    job,
+    quality: job.quality ?? QUALITY,
+  })) {
     const data = Buffer.from(url.split(',')[1], 'base64');
     const file =
       job.kind === 'share'
