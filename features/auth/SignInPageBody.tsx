@@ -15,7 +15,16 @@ import { localePath, type Locale } from '@/lib/i18n';
  * expired or already spent. Without the alert the host lands on a plain form with no
  * sign their reset link failed, and tries the same dead link again.
  */
-export function SignInPageBody({ locale, error }: { locale: Locale; error?: string }) {
+export function SignInPageBody({
+  locale,
+  error,
+  confirmed = false,
+}: {
+  locale: Locale;
+  error?: string;
+  /** Arrived from a sign-up mail opened in a browser that could not be signed in by it. */
+  confirmed?: boolean;
+}) {
   const { auth } = getDictionary(locale);
 
   return (
@@ -23,6 +32,11 @@ export function SignInPageBody({ locale, error }: { locale: Locale; error?: stri
       locale={locale}
       notices={
         <>
+          {confirmed && (
+            <Alert tone="success" className="w-full max-w-md">
+              {auth.loginNotice.confirmed}
+            </Alert>
+          )}
           {/* Expired and generic are separated because the advice differs: one is
               "request another", the other is "something went wrong". */}
           {error === 'expired' && (

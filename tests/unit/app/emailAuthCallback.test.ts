@@ -39,10 +39,26 @@ describe('email auth callback', () => {
     expect(response.headers.get('location')).toBe(`${origin}/reset-password`);
   });
 
-  it('returns the localized error when a code expires', async () => {
+  it('returns the localized error when a reset code expires', async () => {
     auth.exchangeCodeForSession.mockResolvedValue({ error: { message: 'Expired' } });
-    const response = await complete({ code: 'expired', locale: 'en' });
+    const response = await complete({
+      code: 'expired',
+      locale: 'en',
+      next: '/en/reset-password',
+    });
     expect(response.headers.get('location')).toBe(`${origin}/en/login?error=expired`);
+  });
+
+  it('says a sign-up is complete when its link opens in another browser', async () => {
+    auth.exchangeCodeForSession.mockResolvedValue({ error: { message: 'No code verifier' } });
+    const response = await complete({ code: 'test-code', locale: 'en', next: '/dashboard' });
+    expect(response.headers.get('location')).toBe(`${origin}/en/login?confirmed=1`);
+  });
+
+  it('reports a failed token hash as expired, sign-up or not', async () => {
+    auth.verifyOtp.mockResolvedValue({ error: { message: 'Expired' } });
+    const response = await complete({ token_hash: 'test-hash', type: 'signup' });
+    expect(response.headers.get('location')).toBe(`${origin}/login?error=expired`);
   });
 
   it('does not verify an unsupported token type', async () => {

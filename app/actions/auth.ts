@@ -137,12 +137,40 @@ export async function signInAction(
   redirect('/dashboard');
 }
 
+/**
+ * What to say when the provider refused a sign-up. `null` means the address already has
+ * an account, which must not be confirmed: that person gets the usual "check your inbox".
+ *
+ * Everything else means no account was created and no mail is on its way. Answering those
+ * with "check your inbox" as well left people waiting for a mail that was never sent.
+ */
+function signUpRefusal(
+  code: string | undefined,
+  { auth }: ReturnType<typeof getDictionary>,
+): string | null {
+  switch (code) {
+    case 'user_already_exists':
+    case 'email_exists':
+      return null;
+    case 'weak_password':
+      return auth.errors.passwordWeak;
+    case 'email_address_invalid':
+      return auth.errors.invalidEmail;
+    // Also the answer to signing up twice within a minute, when the first mail did go out.
+    case 'over_email_send_rate_limit':
+      return auth.errors.signupMailLimit;
+    default:
+      return auth.errors.signupFailed;
+  }
+}
+
 export async function signUpAction(
   _previous: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
   const locale = localeOf(formData);
-  const { auth } = getDictionary(locale);
+  const dictionary = getDictionary(locale);
+  const { auth } = dictionary;
   const email = formData.get('email');
   const password = formData.get('password');
 
@@ -174,9 +202,11 @@ export async function signUpAction(
   });
 
   if (error) {
-    // Registering an existing address must not confirm that it exists, so the copy
-    // below is true either way: check your inbox.
-    return { status: 'sent', message: auth.sent.signupMaybe, email };
+    const refusal = signUpRefusal(error.code, dictionary);
+    if (refusal === null) return { status: 'sent', message: auth.sent.signup, email };
+    // The code only: the provider's own message can carry the address.
+    console.error('sign-up refused', { code: error.code, status: error.status });
+    return { status: 'error', message: refusal, email };
   }
 
   /**
@@ -184,9 +214,12 @@ export async function signUpAction(
    * Redirecting to /dashboard here sent the user to a page the middleware immediately
    * bounced back to /login — the account had been created and the screen said nothing
    * about it. Branch on the session rather than on the absence of an error.
+   *
+   * An address that already has an account gets this same answer and no mail, so the copy
+   * has to be true for both.
    */
   if (data.session === null) {
-    return { status: 'sent', message: auth.sent.signupConfirm, email };
+    return { status: 'sent', message: auth.sent.signup, email };
   }
 
   revalidatePath('/', 'layout');
@@ -215,7 +248,7 @@ export async function requestPasswordResetAction(
   if (refused !== null) return { status: 'error', message: refused, email };
 
   const supabase = await createUserClient();
-  await supabase.auth.resetPasswordForEmail(email, {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
     // Through the exchange route, not straight at /reset-password. The mail carries a
     // one-time code that has to be spent for a session to exist; a link that landed
     // on the form directly left the user on a page that could not save anything. Both
@@ -223,7 +256,10 @@ export async function requestPasswordResetAction(
     redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? ''}${localePath(locale, '/auth/callback')}?next=${localePath(locale, '/reset-password')}`,
   });
 
-  // The provider error, if any, is deliberately not surfaced.
+  // Only an address with an account can fail here, so the error is logged and not shown.
+  if (error) {
+    console.error('password reset mail not sent', { code: error.code, status: error.status });
+  }
   return { status: 'sent', message: auth.sent.resetLink };
 }
 

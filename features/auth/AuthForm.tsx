@@ -86,6 +86,9 @@ export function AuthForm({ action, mode, locale = defaultLocale }: AuthFormProps
         </span>
         <h1 className="text-h2 text-primary font-bold">{auth.checkInbox}</h1>
         <p className="text-muted-foreground mt-3 leading-relaxed">{state.message}</p>
+        <p className="text-muted-foreground mt-4 text-sm leading-relaxed">
+          {mode === 'signUp' ? auth.sent.signupHelp : auth.sent.resetHelp}
+        </p>
         <Rule draw="load" className="my-7" />
         <Link
           href={localePath(locale, '/login')}
