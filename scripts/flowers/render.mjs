@@ -100,6 +100,8 @@ const jobs = [
     height: 1160,
     low: 0.5,
     seed: 6,
+    // The largest thing in a phone's first screen, so its weight is what a visitor waits for.
+    quality: 0.55,
     widths: [900],
   },
   {
@@ -127,7 +129,6 @@ async function paint({ job, quality }) {
     const bunch = document.createElement('canvas');
     bunch.width = bunch.height = 1100;
     corner(bunch.getContext('2d', { willReadFrequently: true }), theme, 1100, job.seed);
-    granulate(bunch);
     c.fillStyle = '#fff';
     c.fillRect(0, 0, job.width, job.height);
     c.imageSmoothingQuality = 'high';
@@ -135,7 +136,18 @@ async function paint({ job, quality }) {
     c.translate(430, job.height);
     c.rotate(Math.PI);
     c.drawImage(bunch, 0, 0, 430, 430);
-    return [{ width: job.width, url: canvas.toDataURL('image/jpeg', 0.8) }];
+    /*
+     * The finished share picture is a PNG, whose size is the cost of its finest detail,
+     * and WhatsApp is known to drop pictures of more than about 300 KB. So these have no
+     * paper grain and 32 levels a channel, which halves the file and does not show at the
+     * size of a link preview.
+     */
+    const flat = c.getImageData(0, 0, job.width, job.height);
+    for (let i = 0; i < flat.data.length; i += 1) {
+      if (i % 4 !== 3) flat.data[i] = 255 - Math.round((255 - flat.data[i]) / 8) * 8;
+    }
+    c.putImageData(flat, 0, 0);
+    return [{ width: job.width, url: canvas.toDataURL('image/png') }];
   }
   if (job.kind === 'corner') corner(c, theme, job.width, job.seed);
   else if (job.kind === 'sprig') sprig(c, theme, job.width, job.seed, { mirrored: job.mirrored });
@@ -249,11 +261,11 @@ await page.goto(ORIGIN);
 mkdirSync(OUT, { recursive: true });
 mkdirSync(SHARE_OUT, { recursive: true });
 for (const job of jobs.filter(({ name }) => name.includes(only))) {
-  for (const { width, url } of await page.evaluate(paint, { job, quality: QUALITY })) {
+  for (const { width, url } of await page.evaluate(paint, { job, quality: job.quality ?? QUALITY })) {
     const data = Buffer.from(url.split(',')[1], 'base64');
     const file =
       job.kind === 'share'
-        ? new URL(`${job.theme}.jpg`, SHARE_OUT)
+        ? new URL(`${job.theme}.png`, SHARE_OUT)
         : new URL(`${job.name}-${width}.webp`, OUT);
     writeFileSync(file, data);
     console.warn(

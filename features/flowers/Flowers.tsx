@@ -146,6 +146,8 @@ export function Meadow({
         aria-hidden="true"
         decoding="async"
         loading={loading(eager)}
+        // The largest thing in the first screen of a phone, so it goes ahead of the scripts.
+        fetchPriority={eager && layer === 'back' ? 'high' : undefined}
         className={cn(
           'pointer-events-none absolute inset-x-0 bottom-0 w-full max-w-none object-cover object-bottom select-none print:hidden',
           className,

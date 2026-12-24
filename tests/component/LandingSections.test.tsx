@@ -65,7 +65,7 @@ describe.each(locales)('feature tiles (%s)', (locale) => {
   it('hides every drawing from assistive technology', () => {
     const { container } = render(<FeatureBento locale={locale} />);
 
-    const drawings = container.querySelectorAll('.bento-art');
+    const drawings = container.querySelectorAll('.wet-wash');
     expect(drawings).toHaveLength(7);
     for (const drawing of drawings) expect(drawing).toHaveAttribute('aria-hidden', 'true');
   });

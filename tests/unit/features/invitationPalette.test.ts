@@ -130,7 +130,7 @@ describe('invitationLook', () => {
         `public/flowers/sprig-${bouquet}-240.webp`,
         `public/flowers/sprig-${bouquet}-480.webp`,
         `public/flowers/strip-${bouquet}-1400.webp`,
-        `assets/og/${bouquet}.jpg`,
+        `assets/og/${bouquet}.png`,
       ]) {
         expect(existsSync(join(process.cwd(), file)), file).toBe(true);
       }

@@ -77,8 +77,8 @@ const SHEET_DIR = join(process.cwd(), 'assets', 'og');
 
 /** The painted sheet for a bouquet, in the only form Satori takes a local picture. */
 export async function loadOgSheet(bouquet: Bouquet): Promise<string> {
-  const data = await readFile(join(SHEET_DIR, `${bouquet}.jpg`));
-  return `data:image/jpeg;base64,${data.toString('base64')}`;
+  const data = await readFile(join(SHEET_DIR, `${bouquet}.png`));
+  return `data:image/png;base64,${data.toString('base64')}`;
 }
 
 /**

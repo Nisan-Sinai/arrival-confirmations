@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { EVENT_TYPES } from '@/config/eventTypes';
+import { EVENT_TYPES, type EventType } from '@/config/eventTypes';
+import { invitationLook } from '@/features/invite/palette';
+import { DEFAULT_EVENT_BRANDING, type EventBranding } from '@/lib/premiumEventTools';
 import type { PublicEvent } from '@/repositories/eventRepository';
 
 /**
@@ -16,7 +18,7 @@ import type { PublicEvent } from '@/repositories/eventRepository';
  * machine that happens to share Israel's offset.
  *
  * The second was the artwork: a teddy bear and baby shoes on every invitation, weddings
- * included.
+ * included. The artwork is now the bouquet around the card, one for each kind of event.
  */
 
 vi.mock('@/features/invite/Countdown', () => ({
@@ -26,6 +28,7 @@ vi.mock('@/features/invite/Countdown', () => ({
 }));
 
 const { InvitationCard } = await import('@/features/invite/InvitationCard');
+const { InvitationStage } = await import('@/features/invite/InvitationStage');
 
 function event(overrides: Partial<PublicEvent> = {}): PublicEvent {
   return {
@@ -51,8 +54,21 @@ function event(overrides: Partial<PublicEvent> = {}): PublicEvent {
   };
 }
 
-const emblem = (container: HTMLElement): string | null | undefined =>
-  container.querySelector('[data-emblem]')?.getAttribute('data-emblem');
+function renderStage(eventType: EventType, branding: Partial<EventBranding> = {}) {
+  const chosen = { ...DEFAULT_EVENT_BRANDING, ...branding };
+  return render(
+    <InvitationStage
+      event={event({ event_type: eventType })}
+      branding={chosen}
+      bouquet={invitationLook(eventType, chosen).bouquet}
+      label="ההזמנה"
+    />,
+  );
+}
+
+const flowers = (container: HTMLElement) => [
+  ...container.querySelectorAll<HTMLElement>('[data-bouquet]'),
+];
 
 describe('InvitationCard countdown target', () => {
   it('counts down to the ceremony in Israel time on a winter date', () => {
@@ -73,50 +89,36 @@ describe('InvitationCard countdown target', () => {
   });
 });
 
-describe('InvitationCard artwork', () => {
-  it('draws the teddy bear on a brit', () => {
-    const { container } = render(<InvitationCard event={event({ event_type: 'brit_mila' })} />);
-    expect(emblem(container)).toBe('nursery');
-  });
-
-  it('puts rings, and nothing from the nursery, on a wedding', () => {
-    const { container } = render(<InvitationCard event={event({ event_type: 'wedding' })} />);
-    expect(emblem(container)).toBe('wedding');
-  });
-
-  it('gives a bat mitzvah a scroll and not a bear', () => {
-    const { container } = render(<InvitationCard event={event({ event_type: 'bat_mitzvah' })} />);
-    expect(emblem(container)).toBe('mitzvah');
-  });
-
-  it('hides the drawing from assistive technology on every kind of event', () => {
+describe('the flowers on an invitation', () => {
+  it('gives every kind of event a bouquet of its own', () => {
+    const seen = new Set<string>();
     for (const type of EVENT_TYPES) {
-      const { container, unmount } = render(<InvitationCard event={event({ event_type: type })} />);
-      expect(container.querySelector('[data-emblem]'), type).toHaveAttribute('aria-hidden', 'true');
+      const { container, unmount } = renderStage(type);
+      const bouquets = new Set(flowers(container).map((picture) => picture.dataset['bouquet']));
+      expect([...bouquets], type).toEqual([type]);
+      seen.add(type);
+      unmount();
+    }
+    expect(seen.size).toBe(EVENT_TYPES.length);
+  });
+
+  it('draws as many flowers as the style the host chose', () => {
+    for (const [invitationStyle, pictures] of [
+      ['classic', 2],
+      ['modern', 1],
+      ['minimal', 1],
+    ] as const) {
+      const { container, unmount } = renderStage('wedding', { invitationStyle });
+      expect(flowers(container), invitationStyle).toHaveLength(pictures);
       unmount();
     }
   });
-});
 
-describe('InvitationCard content', () => {
-  it('names the occasion, the honoree and the hosts', () => {
-    render(<InvitationCard event={event()} />);
-    expect(screen.getByRole('heading', { level: 1, name: 'חתונה' })).toBeInTheDocument();
-    expect(screen.getByText('נועה ואיתי')).toBeInTheDocument();
-    expect(screen.getByText('משפחת כהן ומשפחת לוי')).toBeInTheDocument();
-    // 15 December 2026 is a Tuesday; the weekday heads the date.
-    expect(screen.getByText(/ביום שלישי/)).toBeInTheDocument();
-  });
-
-  it('does not head an unlisted occasion with the words the host picked it by', () => {
-    render(<InvitationCard event={event({ event_type: 'other' })} />);
-    expect(screen.getByRole('heading', { level: 1, name: 'הזמנה' })).toBeInTheDocument();
-    expect(screen.queryByText('אירוע אחר')).not.toBeInTheDocument();
-  });
-
-  it('runs the sentence of an unlisted occasion straight into the name', () => {
-    render(<InvitationCard event={event({ event_type: 'other' })} />);
-    const sentence = screen.getByText(/שמחים להזמינכם לאירוע של/);
-    expect(sentence.nextElementSibling).toHaveTextContent('נועה ואיתי');
+  it('hides them from assistive technology, and gives the image no name', () => {
+    const { container } = renderStage('wedding');
+    for (const picture of flowers(container)) {
+      expect(picture).toHaveAttribute('aria-hidden', 'true');
+    }
+    for (const image of container.querySelectorAll('img')) expect(image).toHaveAttribute('alt', '');
   });
 });

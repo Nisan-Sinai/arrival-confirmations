@@ -57,12 +57,9 @@ export function Hero({ locale }: { locale: Locale }) {
     <section className="relative isolate overflow-clip">
       <Container width="wide" className="pt-6 text-center sm:pt-12">
         <p className="text-accent-strong text-sm font-semibold sm:text-lg">{hero.eyebrow}</p>
+        {/* The English lines are longer, and each should stay on one line on a phone. */}
         <h1
-          className={cn(
-            'text-display text-primary mt-2 sm:mt-3',
-            // The English lines are longer, and each should stay on one line on a phone.
-            locale === 'en' && 'max-sm:text-[1.75rem]',
-          )}
+          className={`text-display text-primary mt-2 sm:mt-3 ${locale === 'en' ? 'max-sm:text-[1.75rem]' : ''}`}
         >
           <span className="block">{hero.titleLead} </span>
           <span className="block">{hero.titleAccent}</span>

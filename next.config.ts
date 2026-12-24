@@ -120,8 +120,8 @@ const nextConfig: NextConfig = {
    * here is what puts them in the bundle.
    */
   outputFileTracingIncludes: {
-    '/opengraph-image': ['./assets/fonts/*.ttf', './assets/og/*.jpg'],
-    '/e/[publicId]/opengraph-image': ['./assets/fonts/*.ttf', './assets/og/*.jpg'],
+    '/opengraph-image': ['./assets/fonts/*.ttf', './assets/og/*.png'],
+    '/e/[publicId]/opengraph-image': ['./assets/fonts/*.ttf', './assets/og/*.png'],
   },
   async headers() {
     const publicPolicy = contentSecurityPolicy
