@@ -186,7 +186,12 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar, bouquet }:
         </div>
         {/* §9: aria-live so a screen reader announces the outcome after submission. */}
         <div aria-live="polite">
-          <h2 ref={successHeading} tabIndex={-1} className="text-h2 text-primary mt-6">
+          {/* The scroll margin keeps the flowers and the tick above it in view as well. */}
+          <h2
+            ref={successHeading}
+            tabIndex={-1}
+            className="text-h2 text-primary mt-6 scroll-mt-80 scroll-mb-40"
+          >
             {UI_MESSAGES.rsvp.successTitle}
           </h2>
           <p className="text-muted-foreground mt-3 leading-relaxed">{state.message}</p>
