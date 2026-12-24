@@ -169,7 +169,11 @@ export function InteractiveRsvpDemo({ locale }: { locale: Locale }) {
             </div>
             <div className="mt-7">
               <h4 className="text-primary text-center text-lg font-bold">{copy.rsvpQuestion}</h4>
-              <div className="mt-5 grid gap-2 sm:grid-cols-3" aria-label={copy.rsvpQuestion}>
+              <div
+                role="group"
+                className="mt-5 grid gap-2 sm:grid-cols-3"
+                aria-label={copy.rsvpQuestion}
+              >
                 {RESPONSES.map(({ answer: item, icon }) => (
                   <button
                     key={item}

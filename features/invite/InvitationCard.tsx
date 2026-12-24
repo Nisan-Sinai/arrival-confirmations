@@ -3,7 +3,7 @@ import { HDate } from '@hebcal/core';
 
 import { buttonClass } from '@/components/ui/button';
 import { EVENT_TIMEZONE } from '@/config/event.config';
-import { getEventTypePreset } from '@/config/eventTypes';
+import { calendarTitle, getEventTypePreset, invitationHeading } from '@/config/eventTypes';
 import { UI_MESSAGES } from '@/config/messages';
 import { AddToCalendar } from '@/features/invite/AddToCalendar';
 import { Countdown } from '@/features/invite/Countdown';
@@ -159,6 +159,15 @@ export function InvitationCard({
   showRsvpAction?: boolean;
 }) {
   const preset = getEventTypePreset(event.event_type);
+  // An unlisted occasion has no name of its own to stand between "you are invited to the
+  // event of" and the person. There the sentence runs straight into the name, and the
+  // heading goes above it.
+  const headingFirst = preset.value === 'other';
+  const heading = (
+    <h1 className="text-primary mt-6 text-center font-[family-name:var(--font-display)] text-[2.6rem] leading-[1.05] font-bold tracking-tight drop-shadow-sm sm:text-6xl">
+      {invitationHeading(preset)}
+    </h1>
+  );
   const { weekday, date } = formatGregorian(event.event_date!);
   const ceremonyTime = formatTime(event.ceremony_time);
   const receptionTime = formatTime(event.reception_time);
@@ -183,15 +192,14 @@ export function InvitationCard({
           <div className="relative z-10">
             <p className="text-muted-foreground text-center text-sm">ב״ה</p>
 
+            {headingFirst && heading}
             <p className="text-foreground mt-8 text-center text-base leading-relaxed sm:text-lg">
               {preset.blessingLine}
               <br />
               {preset.invitationLine}
             </p>
 
-            <h1 className="text-primary mt-6 text-center font-[family-name:var(--font-display)] text-[2.6rem] leading-[1.05] font-bold tracking-tight drop-shadow-sm sm:text-6xl">
-              {preset.label}
-            </h1>
+            {!headingFirst && heading}
 
             {/*
               The standalone "של" that used to sit here was a duplicate. Every
@@ -328,7 +336,7 @@ export function InvitationCard({
             <div className="mt-4">
               <AddToCalendar
                 uid={event.public_id!}
-                title={`${preset.label} — ${event.honoree_display_name}`}
+                title={calendarTitle(preset, event.honoree_display_name)}
                 date={event.event_date!}
                 time={event.ceremony_time}
                 venueName={event.venue_name!}

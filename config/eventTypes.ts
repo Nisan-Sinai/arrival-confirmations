@@ -185,6 +185,27 @@ export function getEventTypePreset(value: unknown): EventTypePreset {
   return isEventType(value) ? EVENT_TYPE_PRESETS[value] : EVENT_TYPE_PRESETS[DEFAULT_EVENT_TYPE];
 }
 
+/**
+ * What an invitation of this kind is headed with, for a guest to read.
+ *
+ * The preset's label is written for the host choosing from a list, and one of them only
+ * works there: a guest opening an invitation titled "another event" is reading the form.
+ */
+export function invitationHeading(preset: EventTypePreset): string {
+  return preset.value === 'other' ? 'הזמנה' : preset.label;
+}
+
+/**
+ * What the guest's calendar calls the event.
+ *
+ * It is read months later, between a dentist and a meeting, so an event of no listed kind
+ * is "an event" there and not "an invitation". The host's own title would say more, but the
+ * form promises that guests never see it.
+ */
+export function calendarTitle(preset: EventTypePreset, honoree: string | null): string {
+  return `${preset.value === 'other' ? 'אירוע' : preset.label} — ${honoree}`;
+}
+
 export function listEventTypePresets(): readonly EventTypePreset[] {
   return EVENT_TYPES.map((type) => EVENT_TYPE_PRESETS[type]);
 }
