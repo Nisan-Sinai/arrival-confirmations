@@ -268,6 +268,8 @@ export function AccessibilityWidget({ locale }: Readonly<{ locale: Locale }>) {
           --border-strong: #222222;
           --input: #333333;
           --ring: #000000;
+          --accent-strong: #000000;
+          --accent-foreground: #000000;
         }
 
         html[data-a11y-grayscale='true'] {

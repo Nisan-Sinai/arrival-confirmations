@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import { getEventTypePreset } from '@/config/eventTypes';
+import { calendarTitle, getEventTypePreset, invitationHeading } from '@/config/eventTypes';
 import { GiftLink } from '@/features/invite/GiftLink';
 import { InvitationCard } from '@/features/invite/InvitationCard';
 import { RsvpJumpLink } from '@/features/invite/RsvpJumpLink';
@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: EventPageProps): Promise<Meta
   if (event === null) return { robots: { index: false, follow: false } };
 
   const preset = getEventTypePreset(event.event_type);
-  const title = `${preset.label} · ${event.hosts_names}`;
+  const title = `${invitationHeading(preset)} · ${event.hosts_names}`;
   // This becomes the WhatsApp link preview, so it names the occasion, not the product.
   const description = `${preset.invitationLine} ${event.honoree_display_name}`;
 
@@ -155,7 +155,7 @@ export default async function EventPage({ params }: EventPageProps) {
           sideBLabel={event.side_b_label ?? preset.defaultSideBLabel}
           calendar={{
             uid: event.public_id!,
-            title: `${preset.label} — ${event.honoree_display_name}`,
+            title: calendarTitle(preset, event.honoree_display_name),
             date: event.event_date!,
             time: event.ceremony_time,
             venueName: event.venue_name!,

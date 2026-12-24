@@ -4,7 +4,9 @@ import {
   DEFAULT_EVENT_TYPE,
   EVENT_TYPES,
   EVENT_TYPE_PRESETS,
+  calendarTitle,
   getEventTypePreset,
+  invitationHeading,
   isEventType,
   listEventTypePresets,
 } from '@/config/eventTypes';
@@ -62,5 +64,17 @@ describe('event type presets', () => {
       EVENT_TYPE_PRESETS[DEFAULT_EVENT_TYPE],
     );
     expect(getEventTypePreset(undefined)).toBe(EVENT_TYPE_PRESETS[DEFAULT_EVENT_TYPE]);
+  });
+});
+
+describe('what a guest reads', () => {
+  it('names a listed occasion as the host chose it', () => {
+    expect(invitationHeading(EVENT_TYPE_PRESETS.wedding)).toBe('חתונה');
+    expect(calendarTitle(EVENT_TYPE_PRESETS.wedding, 'נועה ואיתי')).toBe('חתונה — נועה ואיתי');
+  });
+
+  it('never says "another event", which only means something in the list', () => {
+    expect(invitationHeading(EVENT_TYPE_PRESETS.other)).toBe('הזמנה');
+    expect(calendarTitle(EVENT_TYPE_PRESETS.other, 'עידו לוי')).toBe('אירוע — עידו לוי');
   });
 });

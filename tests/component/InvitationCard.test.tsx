@@ -75,6 +75,10 @@ const ornaments = (container: HTMLElement): string[] =>
     .map((node) => node.getAttribute('data-ornament')!)
     .filter((name) => name !== 'WatercolourWash' && name !== 'CornerFiligree');
 
+/** The whole card as text, with what the calendar links carry in their address decoded. */
+const readable = (container: HTMLElement): string =>
+  decodeURIComponent(container.innerHTML.replaceAll('+', ' '));
+
 describe('InvitationCard countdown target', () => {
   it('counts down to the ceremony in Israel time on a winter date', () => {
     render(<InvitationCard event={event()} />);
@@ -141,5 +145,28 @@ describe('InvitationCard content', () => {
     expect(screen.getByText('משפחת כהן ומשפחת לוי')).toBeInTheDocument();
     // 15 December 2026 is a Tuesday; the weekday shares its medallion with the date.
     expect(screen.getByText(/ביום שלישי/)).toBeInTheDocument();
+  });
+
+  it('never shows a guest the label the host picked an unlisted occasion by', () => {
+    const { container } = render(<InvitationCard event={event({ event_type: 'other' })} />);
+    expect(screen.getByRole('heading', { level: 1, name: 'הזמנה' })).toBeInTheDocument();
+    expect(readable(container)).not.toContain('אירוע אחר');
+    expect(readable(container)).toContain('אירוע — נועה ואיתי');
+  });
+
+  it('runs the sentence of an unlisted occasion straight into the name', () => {
+    render(<InvitationCard event={event({ event_type: 'other' })} />);
+    const sentence = screen.getByText(/שמחים להזמינכם לאירוע של/);
+    expect(sentence.nextElementSibling).toHaveTextContent('נועה ואיתי');
+  });
+
+  it('keeps the title the host was told guests never see out of the invitation', () => {
+    for (const type of ['wedding', 'other'] as const) {
+      const { container, unmount } = render(
+        <InvitationCard event={event({ event_type: type, title: 'כותרת לעצמי' })} />,
+      );
+      expect(readable(container), type).not.toContain('כותרת לעצמי');
+      unmount();
+    }
   });
 });
