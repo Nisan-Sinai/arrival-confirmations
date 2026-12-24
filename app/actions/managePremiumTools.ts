@@ -4,16 +4,31 @@ import { revalidatePath } from 'next/cache';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { getEventLicense } from '@/app/_lib/eventLicenses';
+import { guestCandidate } from '@/app/_lib/guestContacts';
 import { isMonetizedEvent } from '@/app/_lib/plans';
-import { GuestImportError, importGuestsFromFile } from '@/lib/guestImport';
-import { normalizeIsraeliPhone, PhoneNormalizationError } from '@/lib/phone';
+import { updateGuestsEach, withSeatingTables, type GuestChange } from '@/app/_lib/seatingWrites';
+import {
+  GUEST_FILE_MAX_BYTES,
+  GuestImportError,
+  importedGuestDetails,
+  importGuestsFromFile,
+} from '@/lib/guestImport';
+import { toGuestRows } from '@/lib/guestRows';
 import { isHexColor, isInvitationStyle, normalizeHttpsUrl } from '@/lib/premiumEventTools';
+import { fetchAllRows } from '@/lib/server/allRows';
 import { createUserClient } from '@/lib/server/supabase';
 
 export interface PremiumToolState {
   readonly status: 'idle' | 'success' | 'error';
   readonly message: string;
   readonly details?: readonly string[];
+  /** What was typed into a branding form that was refused, for the form to come back with. */
+  readonly branding?: {
+    readonly primaryColor: string;
+    readonly accentColor: string;
+    readonly logoUrl: string;
+    readonly invitationStyle: string;
+  };
 }
 
 interface OwnedEvent {
@@ -77,61 +92,46 @@ export async function importGuestsAction(
   if (!(file instanceof File) || file.size === 0) {
     return { status: 'error', message: 'יש לבחור קובץ XLSX, CSV או TSV.' };
   }
-  if (file.size > 5_000_000) {
-    return { status: 'error', message: 'הקובץ גדול מדי. הגודל המרבי הוא 5MB.' };
+  if (file.size > GUEST_FILE_MAX_BYTES) {
+    return { status: 'error', message: 'הקובץ גדול מדי. הגודל המרבי הוא 4MB.' };
   }
 
   try {
     const parsed = importGuestsFromFile(new Uint8Array(await file.arrayBuffer()), file.name);
-    const invalid: string[] = [];
-    const unique = new Map<string, Record<string, unknown>>();
+    const { rows, refused, repeated } = toGuestRows(
+      context.event.id,
+      parsed.rows.map((guest) =>
+        guestCandidate(guest.fullName, guest.phone, importedGuestDetails(guest, parsed.columns)),
+      ),
+      parsed.source,
+    );
+    const left = [...parsed.skipped, ...refused];
 
-    for (const guest of parsed.rows) {
-      try {
-        const normalized = normalizeIsraeliPhone(guest.phone);
-        unique.set(normalized, {
-          event_id: context.event.id,
-          full_name: guest.fullName,
-          phone: guest.phone,
-          phone_normalized: normalized,
-          email: guest.email,
-          family_side: guest.familySide,
-          party_size: guest.partySize,
-          table_name: guest.tableName,
-          seat_number: guest.seatNumber,
-          import_source: parsed.source,
-          notes: guest.notes,
-          is_active: true,
-        });
-      } catch (error) {
-        if (error instanceof PhoneNormalizationError) {
-          invalid.push(`${guest.fullName}: ${guest.phone}`);
-        } else {
-          throw error;
-        }
-      }
-    }
-
-    if (unique.size === 0) {
+    if (rows.length === 0) {
       return {
         status: 'error',
         message: 'לא נמצא אף מספר טלפון ישראלי תקין בקובץ.',
-        details: invalid.slice(0, 10),
+        details: left.slice(0, 10),
       };
     }
 
-    const { error } = await context.db.from('guests').upsert([...unique.values()], {
-      onConflict: 'event_id,phone_normalized',
-      ignoreDuplicates: false,
-    });
+    const { error } = await context.db
+      .from('guests')
+      .upsert(await withSeatingTables(context.db, context.event.id, rows), {
+        onConflict: 'event_id,phone_normalized',
+        ignoreDuplicates: false,
+      });
     if (error) return { status: 'error', message: 'שמירת המוזמנים נכשלה. נסו שוב.' };
 
     revalidatePath(`/dashboard/events/${eventId}`);
     revalidatePath(`/dashboard/events/${eventId}/guests`);
     return {
       status: 'success',
-      message: `יובאו ${unique.size} מוזמנים בהצלחה${invalid.length > 0 ? `; ${invalid.length} שורות דולגו` : ''}.`,
-      details: invalid.slice(0, 10),
+      message:
+        `יובאו ${rows.length} מוזמנים בהצלחה.` +
+        (left.length > 0 ? ` ${left.length} שורות ללא שם או טלפון תקין לא יובאו.` : '') +
+        (repeated > 0 ? ` ${repeated} שורות עם מספר שחוזר בקובץ אוחדו.` : ''),
+      details: left.slice(0, 10),
     };
   } catch (error) {
     if (error instanceof GuestImportError) {
@@ -155,14 +155,18 @@ export async function saveBrandingAction(
   const invitationStyle = text(formData, 'invitationStyle');
   const logoUrl = normalizeHttpsUrl(logoInput);
 
+  const refused = {
+    status: 'error',
+    branding: { primaryColor, accentColor, logoUrl: logoInput, invitationStyle },
+  } as const;
   if (!isHexColor(primaryColor) || !isHexColor(accentColor)) {
-    return { status: 'error', message: 'יש לבחור צבעים תקינים בפורמט HEX.' };
+    return { ...refused, message: 'יש לבחור צבעים תקינים בפורמט HEX.' };
   }
   if (logoInput !== '' && logoUrl === null) {
-    return { status: 'error', message: 'כתובת הלוגו חייבת להיות כתובת HTTPS תקינה.' };
+    return { ...refused, message: 'כתובת הלוגו חייבת להיות כתובת HTTPS תקינה.' };
   }
   if (!isInvitationStyle(invitationStyle)) {
-    return { status: 'error', message: 'סגנון ההזמנה אינו תקין.' };
+    return { ...refused, message: 'סגנון ההזמנה אינו תקין.' };
   }
 
   const { error } = await context.db
@@ -174,7 +178,7 @@ export async function saveBrandingAction(
       invitation_style: invitationStyle,
     })
     .eq('id', eventId);
-  if (error) return { status: 'error', message: 'שמירת המיתוג נכשלה.' };
+  if (error) return { ...refused, message: 'שמירת המיתוג נכשלה.' };
 
   revalidatePath(`/dashboard/events/${eventId}/guests`);
   revalidatePath('/e', 'layout');
@@ -196,6 +200,22 @@ export async function saveSeatingAction(
     return { status: 'error', message: 'נתוני ההושבה אינם תקינים.' };
   }
 
+  const seats = new Map(
+    (
+      await fetchAllRows<{ id: string; table_name: string | null; seat_number: string | null }>(
+        'guests',
+        (from, to) =>
+          context.db
+            .from('guests')
+            .select('id, table_name, seat_number')
+            .eq('event_id', eventId)
+            .eq('is_active', true)
+            .order('id')
+            .range(from, to),
+      )
+    ).map((guest) => [guest.id, guest]),
+  );
+  const changes: GuestChange[] = [];
   for (let index = 0; index < guestIds.length; index += 1) {
     const guestId = guestIds[index];
     const tableName = tableNames[index];
@@ -207,16 +227,18 @@ export async function saveSeatingAction(
     ) {
       return { status: 'error', message: 'נתוני ההושבה אינם תקינים.' };
     }
-
-    const { error } = await context.db
-      .from('guests')
-      .update({
-        table_name: tableName.trim() || null,
-        seat_number: seatNumber.trim() || null,
-      })
-      .eq('event_id', eventId)
-      .eq('id', guestId);
-    if (error) return { status: 'error', message: 'שמירת ההושבה נכשלה.' };
+    const guest = seats.get(guestId);
+    if (guest === undefined) continue;
+    const values = {
+      table_name: tableName.trim().slice(0, 100) || null,
+      seat_number: seatNumber.trim().slice(0, 50) || null,
+    };
+    if (guest.table_name !== values.table_name || guest.seat_number !== values.seat_number) {
+      changes.push({ id: guestId, values });
+    }
+  }
+  if (!(await updateGuestsEach(context.db, eventId, changes))) {
+    return { status: 'error', message: 'שמירת ההושבה נכשלה.' };
   }
 
   revalidatePath(`/dashboard/events/${eventId}/guests`);

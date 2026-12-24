@@ -54,6 +54,7 @@ export type Dictionary = {
     attendanceRequired: string;
     countNegative: string;
     countTooLarge: string;
+    attendeesRequired: string;
     consentRequired: string;
     notesTooLong: string;
     dietaryTooLong: string;
@@ -180,15 +181,27 @@ export type Dictionary = {
       passwordTooShort: string;
       passwordsMismatch: string;
       linkExpired: string;
+      passwordReused: string;
+      passwordWeak: string;
+      tooManyAttempts: string;
+      /** No account was created and no mail was sent. */
+      signupFailed: string;
+      /** The mail service will not send another mail just now. */
+      signupMailLimit: string;
     };
-    /** Server-action "we sent a mail" acknowledgements, deliberately non-committal. */
+    /**
+     * Server-action "we sent a mail" acknowledgements, deliberately non-committal, and what
+     * to do when no mail arrives.
+     */
     sent: {
-      signupMaybe: string;
-      signupConfirm: string;
+      signup: string;
+      signupHelp: string;
       resetLink: string;
+      resetHelp: string;
     };
-    /** The alerts the sign-in page raises from an `?error=` the callback appended. */
+    /** The alerts the sign-in page raises from what the callback appended to its address. */
     loginNotice: {
+      confirmed: string;
       expiredLead: string;
       expiredLink: string;
       authFailed: string;

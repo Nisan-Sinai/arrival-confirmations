@@ -2,6 +2,7 @@
 import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 
+import { findGuestReply } from '@/app/_lib/guestReply';
 import { Card } from '@/components/ui/card';
 import { InvitationCard } from '@/features/invite/InvitationCard';
 import { RsvpJumpLink } from '@/features/invite/RsvpJumpLink';
@@ -54,13 +55,7 @@ export default async function PersonalInvitePage() {
     );
   }
 
-  const privileged = createPrivilegedClient();
-  const { data: existingRsvp } = await privileged
-    .from('rsvps')
-    .select('attendance_status, adults_count')
-    .eq('event_id', context.event.id)
-    .eq('guest_id', context.guest.id)
-    .maybeSingle();
+  const { reply } = await findGuestReply(createPrivilegedClient(), context.event.id, context.guest);
 
   const style = {
     ...brandingCssVariables(branding),
@@ -119,10 +114,8 @@ export default async function PersonalInvitePage() {
         <PersonalRsvpButtons
           guestName={context.guest.fullName}
           partySize={context.guest.partySize}
-          currentStatus={existingRsvp?.attendance_status ?? null}
-          currentAttendeeCount={
-            existingRsvp?.attendance_status === 'attending' ? existingRsvp.adults_count : null
-          }
+          currentStatus={reply?.status ?? null}
+          currentAttendeeCount={reply?.status === 'attending' ? reply.total : null}
         />
 
         <GiftLink url={context.event.giftUrl} />

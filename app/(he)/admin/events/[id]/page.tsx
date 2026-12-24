@@ -18,7 +18,9 @@ import { GuestManagementPanel } from '@/features/admin/GuestManagementPanel';
 import { GuestQuickNav } from '@/features/admin/GuestQuickNav';
 import { PersonalInviteSendList } from '@/features/admin/PersonalInviteSendList';
 import { formatEventDate, formatEventWeekday } from '@/lib/eventDate';
+import { fetchAllRows } from '@/lib/server/allRows';
 import { createPrivilegedClient } from '@/lib/server/supabase';
+import { linkRepliesToGuests } from '@/services/rsvpStats';
 
 export const metadata: Metadata = {
   title: 'ניהול אירוע לקוח',
@@ -85,31 +87,33 @@ export default async function AdminCustomerEventPage({
     .maybeSingle();
   if (eventError || event === null) notFound();
 
-  const [
-    { data: guests, error: guestsError },
-    { data: rsvps, error: rsvpsError },
-    { data: usersData, error: usersError },
-  ] = await Promise.all([
-    privileged
-      .from('guests')
-      .select(
-        'id, full_name, phone, email, party_size, table_name, seat_number, notes, checked_in_at, invite_link_issued_at, invite_first_opened_at, invite_last_opened_at, invite_open_count, invite_last_response_at, invite_last_response_status',
-      )
-      .eq('event_id', id)
-      .eq('is_active', true)
-      .order('full_name'),
-    privileged
-      .from('rsvps')
-      .select(
-        'id, full_name, phone, attendance_status, adults_count, children_count, babies_count, dietary_requirements, notes, submitted_at',
-      )
-      .eq('event_id', id)
-      .order('submitted_at', { ascending: false }),
+  const [guests, rsvpRows, { data: usersData, error: usersError }] = await Promise.all([
+    fetchAllRows('guests', (from, to) =>
+      privileged
+        .from('guests')
+        .select(
+          'id, full_name, phone, phone_normalized, email, party_size, table_name, seat_number, notes, checked_in_at, invite_link_issued_at, invite_first_opened_at, invite_last_opened_at, invite_open_count',
+        )
+        .eq('event_id', id)
+        .eq('is_active', true)
+        .order('full_name')
+        .order('id')
+        .range(from, to),
+    ),
+    fetchAllRows('replies', (from, to) =>
+      privileged
+        .from('rsvps')
+        .select(
+          'id, guest_id, full_name, phone, phone_normalized, attendance_status, adults_count, children_count, babies_count, dietary_requirements, notes, submitted_at, updated_at',
+        )
+        .eq('event_id', id)
+        .order('submitted_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    ),
     privileged.auth.admin.listUsers({ page: 1, perPage: 1_000 }),
   ]);
-  if (guestsError || rsvpsError || usersError) {
-    throw new Error('Admin event data failed to load');
-  }
+  if (usersError) throw new Error('Admin event data failed to load');
 
   const registeredUsers = (usersData.users ?? [])
     .filter(
@@ -126,7 +130,10 @@ export default async function AdminCustomerEventPage({
       : (usersData.users.find((user) => user.id === event.owner_user_id)?.email ??
         event.owner_user_id);
 
-  const guestRows = (guests ?? []).map((guest) => ({
+  const replyByGuest = new Map(
+    linkRepliesToGuests(rsvpRows, guests).map((reply) => [reply.guest_id, reply]),
+  );
+  const guestRows = guests.map((guest) => ({
     id: guest.id,
     fullName: guest.full_name,
     phone: guest.phone,
@@ -140,10 +147,9 @@ export default async function AdminCustomerEventPage({
     inviteFirstOpenedAt: guest.invite_first_opened_at,
     inviteLastOpenedAt: guest.invite_last_opened_at,
     inviteOpenCount: guest.invite_open_count,
-    inviteLastResponseAt: guest.invite_last_response_at,
-    inviteLastResponseStatus: guest.invite_last_response_status,
+    inviteLastResponseAt: replyByGuest.get(guest.id)?.updated_at ?? null,
+    inviteLastResponseStatus: replyByGuest.get(guest.id)?.attendance_status ?? null,
   }));
-  const rsvpRows = rsvps ?? [];
   const attendingReplies = rsvpRows.filter(
     (response) => response.attendance_status === 'attending',
   ).length;

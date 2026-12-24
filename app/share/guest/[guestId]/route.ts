@@ -49,6 +49,23 @@ export async function GET(
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
+  const guestListUrl = (error: string) =>
+    new URL(
+      isPlatformOwner
+        ? `/admin/events/${event.id}?error=${error}`
+        : `/dashboard/events/${event.id}/guests?error=${error}`,
+      request.url,
+    );
+  const asJson = new URL(request.url).searchParams.get('format') === 'json';
+
+  // A personal link into a draft opens on "not available", so it is refused before the
+  // message that carries it reaches the guest.
+  if (!event.is_active) {
+    return asJson
+      ? NextResponse.json({ error: 'event_unpublished' }, { status: 409 })
+      : NextResponse.redirect(guestListUrl('event-draft'));
+  }
+
   const invite = issueToken(TOKEN_PURPOSES.invite);
   const expiresAt = new Date(
     Date.now() + appConfig.inviteTokenTtlDays * 24 * 60 * 60 * 1000,
@@ -66,14 +83,7 @@ export async function GET(
     .eq('id', guest.id)
     .eq('event_id', event.id);
   if (updateError) {
-    return NextResponse.redirect(
-      new URL(
-        isPlatformOwner
-          ? `/admin/events/${event.id}?error=invite-link`
-          : `/dashboard/events/${event.id}/guests?error=invite-link`,
-        request.url,
-      ),
-    );
+    return NextResponse.redirect(guestListUrl('invite-link'));
   }
 
   await privileged
@@ -121,7 +131,7 @@ export async function GET(
   // The send centre fetches the prepared URL before launching WhatsApp. This keeps the
   // dashboard mounted underneath the native app, so returning from WhatsApp resumes the
   // host's filtered list and bulk-send progress instead of leaving an about:blank tab.
-  if (requestUrl.searchParams.get('format') === 'json') {
+  if (asJson) {
     return NextResponse.json({ whatsappUrl });
   }
 

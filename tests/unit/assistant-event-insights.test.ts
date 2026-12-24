@@ -30,8 +30,8 @@ describe('private host answers', () => {
     eventRead.mockReset().mockResolvedValue({ data: { id: eventId }, error: null });
     guestRead.mockReset().mockResolvedValue({
       data: [
-        { id: 'one', full_name: 'אורחת א' },
-        { id: 'two', full_name: 'אורח ב' },
+        { id: 'one', full_name: 'אורחת א', phone_normalized: '+972501111111' },
+        { id: 'two', full_name: 'אורח ב', phone_normalized: '+972502222222' },
       ],
       error: null,
     });
@@ -39,6 +39,7 @@ describe('private host answers', () => {
       data: [
         {
           guest_id: 'one',
+          phone_normalized: '+972501111111',
           full_name: 'אורחת א',
           attendance_status: 'attending',
           adults_count: 2,
@@ -57,6 +58,26 @@ describe('private host answers', () => {
     expect(result?.answer).toContain('הזמנות האישיות');
     expect(result?.links[0]?.href).toBe(`/dashboard/events/${eventId}/guests`);
     expect(eventRead).toHaveBeenCalledOnce();
+  });
+
+  it('does not name a guest who answered through the public link', async () => {
+    replyRead.mockResolvedValue({
+      data: [
+        {
+          guest_id: null,
+          phone_normalized: '+972502222222',
+          full_name: 'ב',
+          attendance_status: 'attending',
+          adults_count: 1,
+          children_count: 0,
+          babies_count: 0,
+        },
+      ],
+      error: null,
+    });
+    const result = await ask('מי טרם ענה?');
+    expect(result?.answer).toContain('אורחת א');
+    expect(result?.answer).not.toContain('אורח ב');
   });
 
   it('returns accurate RSVP counts without sending guest data to a model', async () => {

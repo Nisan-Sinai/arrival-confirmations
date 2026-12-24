@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   autoAssignGuests,
   buildSeatingCsv,
+  familySideLabel,
   getSeatingAnalytics,
   type ProSeatingGuest,
   type ProSeatingTable,
@@ -51,6 +52,11 @@ function guest(
 }
 
 describe('Pro seating', () => {
+  it('writes a family side as the host reads it, and a group by the name it was given', () => {
+    expect(familySideLabel('side_a')).not.toContain('side');
+    expect(familySideLabel('חברים מהצבא')).toBe('חברים מהצבא');
+  });
+
   it('calculates repeat occupancy, locked seats, unknown tables and name tie sorting', () => {
     const sameOrderTables = [table('table-b', 'ב', 5, 0), table('table-a', 'א', 5, 0)];
     const result = getSeatingAnalytics(sameOrderTables, [

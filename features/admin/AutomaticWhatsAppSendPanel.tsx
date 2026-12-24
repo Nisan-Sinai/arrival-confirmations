@@ -10,6 +10,8 @@ import { Icon } from '@/components/ui/icons';
 import { StatCard } from '@/components/ui/stat';
 import { formatStoredPhoneForDisplay } from '@/lib/phone';
 import {
+  EVENT_DRAFT_REFUSED,
+  PERSONAL_INVITE_NOTE_MAX,
   filterPremiumCampaignGuests,
   normalizeWhatsAppPhone,
   type PremiumAttendanceStatus,
@@ -154,6 +156,7 @@ export function AutomaticWhatsAppSendPanel({
           }
           if (payload?.error === 'premium_required') throw new Error('premium_required');
           if (payload?.error === 'rate_limited') throw new Error('rate_limited');
+          if (payload?.error === 'event_unpublished') throw new Error('event_unpublished');
           throw new Error('batch_failed');
         }
 
@@ -188,7 +191,9 @@ export function AutomaticWhatsAppSendPanel({
             ? 'שליחה אוטומטית זמינה רק באירוע עם חבילת Premium או Pro פעילה.'
             : code === 'rate_limited'
               ? 'בוצעו הרבה שליחות בזמן קצר. נסו שוב בעוד שעה.'
-              : 'השליחה נעצרה באמצע. לחיצה נוספת על "שליחה" תמשיך מאותה נקודה — מי שכבר קיבל הודעה לא יקבל אותה שוב.',
+              : code === 'event_unpublished'
+                ? EVENT_DRAFT_REFUSED
+                : 'השליחה נעצרה באמצע. לחיצה נוספת על "שליחה" תמשיך מאותה נקודה — מי שכבר קיבל הודעה לא יקבל אותה שוב.',
       );
     } finally {
       setSending(false);
@@ -295,9 +300,9 @@ export function AutomaticWhatsAppSendPanel({
               >
                 <Textarea
                   value={note}
+                  maxLength={PERSONAL_INVITE_NOTE_MAX}
                   onChange={(event) => setNote(event.target.value)}
                   rows={2}
-                  maxLength={500}
                   disabled={sending}
                   placeholder="לדוגמה: האולם עבר לרחוב הרצל 4"
                 />

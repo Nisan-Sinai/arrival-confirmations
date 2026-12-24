@@ -4,12 +4,18 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { guestCandidate } from '@/app/_lib/guestContacts';
 import { assertPlatformOwner } from '@/app/_lib/platformAdmin';
-import { GuestImportError, importGuestsFromFile } from '@/lib/guestImport';
-import type { GuestImportSource } from '@/lib/guestImport';
-import { normalizeIsraeliPhone, PhoneNormalizationError } from '@/lib/phone';
+import { withSeatingTables } from '@/app/_lib/seatingWrites';
+import {
+  GUEST_FILE_MAX_BYTES,
+  GuestImportError,
+  importedGuestDetails,
+  importGuestsFromFile,
+  type GuestImportResult,
+} from '@/lib/guestImport';
+import { toGuestRows } from '@/lib/guestRows';
 import { createPrivilegedClient } from '@/lib/server/supabase';
-import type { GuestInsert } from '@/types/guestDatabase.types';
 
 function value(formData: FormData, key: string): string {
   const entry = formData.get(key);
@@ -37,46 +43,30 @@ export async function adminImportGuestFileAction(formData: FormData): Promise<vo
   if (!(file instanceof File) || file.size === 0) {
     redirect(path(eventId, { error: 'file-empty' }));
   }
-  if (file.size > 5_000_000) redirect(path(eventId, { error: 'file-large' }));
+  if (file.size > GUEST_FILE_MAX_BYTES) redirect(path(eventId, { error: 'file-large' }));
 
-  const rows = new Map<string, GuestInsert>();
-  let source: GuestImportSource;
+  let parsed: GuestImportResult;
   try {
-    const parsed = importGuestsFromFile(new Uint8Array(await file.arrayBuffer()), file.name);
-    source = parsed.source;
-    for (const guest of parsed.rows) {
-      try {
-        const normalized = normalizeIsraeliPhone(guest.phone);
-        rows.set(normalized, {
-          event_id: eventId,
-          full_name: guest.fullName.slice(0, 200),
-          phone: guest.phone.slice(0, 40),
-          phone_normalized: normalized,
-          email: guest.email,
-          family_side: guest.familySide,
-          party_size: guest.partySize,
-          table_name: guest.tableName,
-          seat_number: guest.seatNumber,
-          notes: guest.notes,
-          import_source: `admin_${parsed.source}`,
-          is_active: true,
-        });
-      } catch (error) {
-        if (!(error instanceof PhoneNormalizationError)) throw error;
-      }
-    }
+    parsed = importGuestsFromFile(new Uint8Array(await file.arrayBuffer()), file.name);
   } catch (error) {
-    if (error instanceof GuestImportError) {
-      redirect(path(eventId, { error: 'file-format' }));
-    }
-    redirect(path(eventId, { error: 'contacts-save' }));
+    const reason = error instanceof GuestImportError ? error.reason : 'format';
+    redirect(path(eventId, { error: `file-${reason}` }));
   }
 
-  if (rows.size === 0) redirect(path(eventId, { error: 'contacts-invalid' }));
-  const { error } = await privileged.from('guests').upsert([...rows.values()], {
-    onConflict: 'event_id,phone_normalized',
-    ignoreDuplicates: false,
-  });
+  const { rows, refused, repeated } = toGuestRows(
+    eventId,
+    parsed.rows.map((guest) =>
+      guestCandidate(guest.fullName, guest.phone, importedGuestDetails(guest, parsed.columns)),
+    ),
+    `admin_${parsed.source}`,
+  );
+  if (rows.length === 0) redirect(path(eventId, { error: 'contacts-invalid' }));
+  const { error } = await privileged
+    .from('guests')
+    .upsert(await withSeatingTables(privileged, eventId, rows), {
+      onConflict: 'event_id,phone_normalized',
+      ignoreDuplicates: false,
+    });
   if (error) redirect(path(eventId, { error: 'contacts-save' }));
 
   await privileged.from('audit_logs').insert({
@@ -84,12 +74,18 @@ export async function adminImportGuestFileAction(formData: FormData): Promise<vo
     action: 'admin_guests_imported',
     entity_type: 'event',
     entity_id: eventId,
-    metadata: { count: rows.size, source },
+    metadata: { count: rows.length, source: parsed.source },
   });
 
   revalidatePath(`/admin/events/${eventId}`);
   revalidatePath(`/dashboard/events/${eventId}`);
   revalidatePath(`/dashboard/events/${eventId}/guests`);
-  revalidatePath(`/dashboard/events/${eventId}/guests`);
-  redirect(path(eventId, { saved: 'file', count: String(rows.size) }));
+  const skipped = parsed.skipped.length + refused.length + repeated;
+  redirect(
+    path(eventId, {
+      saved: 'file',
+      count: String(rows.length),
+      ...(skipped > 0 ? { skipped: String(skipped) } : {}),
+    }),
+  );
 }

@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 export default async function EnglishLoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; confirmed?: string }>;
 }) {
-  const { error } = await searchParams;
-  return <SignInPageBody locale="en" error={error} />;
+  const { error, confirmed } = await searchParams;
+  return <SignInPageBody locale="en" error={error} confirmed={confirmed === '1'} />;
 }

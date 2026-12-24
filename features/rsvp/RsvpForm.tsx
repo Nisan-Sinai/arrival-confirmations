@@ -214,7 +214,8 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
         <Rule draw="load" className="mt-8" />
 
         <p className="text-muted-foreground mt-5 text-sm leading-relaxed">
-          התוכניות השתנו? פותחים שוב את הקישור ושולחים את הטופס עם אותו מספר טלפון, והתשובה מתעדכנת.
+          התוכניות השתנו? פותחים שוב את הקישור מאותו מכשיר ושולחים את הטופס עם אותו מספר טלפון,
+          והתשובה מתעדכנת. ממכשיר אחר, או אם כבר עניתם בעבר ממקום אחר, פנו לבעלי האירוע.
         </p>
       </Card>
     );

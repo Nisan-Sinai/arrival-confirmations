@@ -194,4 +194,65 @@ describe('WhatsAppSendCenter', () => {
     expect(screen.queryByRole('link', { name: /^שליחה/ })).toBeNull();
     expect(screen.getByText('מספר הטלפון אינו תקין')).toBeInTheDocument();
   });
+
+  describe('one after another, on a computer', () => {
+    const list = [guest(), guest({ id: 'g2', fullName: 'שרה כהן', phone: '050-7654321' })];
+    const tab = { opener: {} as unknown, location: { replace: vi.fn() }, close: vi.fn() };
+
+    beforeEach(() => {
+      vi.clearAllMocks();
+      vi.stubGlobal(
+        'open',
+        vi.fn(() => tab),
+      );
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => Response.json({ whatsappUrl: 'https://api.whatsapp.com/send?phone=1' })),
+      );
+    });
+
+    it('opens WhatsApp beside the list, and goes on from there after a reload', async () => {
+      const page = <WhatsAppSendCenter eventId="e1" eventTitle="הברית" guests={list} premium />;
+      const { unmount } = render(page);
+      await userEvent.click(screen.getByRole('button', { name: 'התחלת שליחה לכולם (2)' }));
+
+      await screen.findByRole('button', { name: 'פתיחת המוזמן הבא (2 מתוך 2)' });
+      expect(tab.location.replace).toHaveBeenCalledWith('https://api.whatsapp.com/send?phone=1');
+      expect(tab.opener).toBeNull();
+
+      unmount();
+      render(page);
+      await userEvent.click(screen.getByRole('button', { name: 'התחלת שליחה לכולם (1)' }));
+      expect(fetch).toHaveBeenLastCalledWith(
+        '/share/guest/g2?kind=invitation&format=json',
+        expect.anything(),
+      );
+    });
+
+    it('passes over a guest who was taken off the list meanwhile', async () => {
+      const { rerender } = render(
+        <WhatsAppSendCenter eventId="e1" eventTitle="הברית" guests={list} premium />,
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'התחלת שליחה לכולם (2)' }));
+      rerender(
+        <WhatsAppSendCenter eventId="e1" eventTitle="הברית" guests={list.slice(0, 1)} premium />,
+      );
+      await userEvent.click(screen.getByRole('button', { name: /פתיחת המוזמן הבא/ }));
+
+      expect(await screen.findByText('כל המוזמנים בתור נפתחו')).toBeInTheDocument();
+      expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('says why nothing was sent for a draft, and leaves no empty tab behind', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => Response.json({ error: 'event_unpublished' }, { status: 409 })),
+      );
+      render(<WhatsAppSendCenter eventId="e1" eventTitle="הברית" guests={list} premium />);
+      await userEvent.click(screen.getByRole('button', { name: 'התחלת שליחה לכולם (2)' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('ההזמנה עדיין בטיוטה');
+      expect(tab.close).toHaveBeenCalled();
+    });
+  });
 });

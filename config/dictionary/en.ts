@@ -48,6 +48,7 @@ export const en: Dictionary = {
     attendanceRequired: 'Please choose whether you are coming',
     countNegative: 'This cannot be a negative number',
     countTooLarge: 'That number is too high',
+    attendeesRequired: 'Please choose at least one person who is coming',
     consentRequired: 'Please agree to your details being used before sending',
     notesTooLong: 'That note is too long',
     dietaryTooLong: 'That is too long',
@@ -181,15 +182,26 @@ export const en: Dictionary = {
       passwordTooShort: 'The password must be at least {min} characters',
       passwordsMismatch: 'The two passwords do not match',
       linkExpired: 'The link has expired. Request a new reset link.',
+      passwordReused: 'That is your current password. Choose a new one.',
+      passwordWeak: 'That password is too easy to guess. Choose another.',
+      tooManyAttempts: 'Too many attempts. Please try again later.',
+      signupFailed:
+        'Your sign-up was not completed and no confirmation email was sent. Continue with Google, or try again later.',
+      signupMailLimit:
+        'We cannot send another confirmation email right now. If one has already reached you, open the link in it. Otherwise continue with Google, or try again in an hour.',
     },
     sent: {
-      signupMaybe:
-        'If the address is available, we have sent it a confirmation email. Check your inbox.',
-      signupConfirm:
-        'We have sent a confirmation email to the address you entered. Confirm it to sign in.',
+      signup:
+        'If this address is not registered yet, we have sent it a confirmation email. Open the link in it to finish signing up.',
+      signupHelp:
+        'No email after a few minutes? Check your spam folder. If you already have an account, sign in or reset your password.',
       resetLink: 'If an account exists for this address, we have sent it a password-reset link.',
+      resetHelp:
+        'No email after a few minutes? Check your spam folder. If this address belongs to a Google account, you can sign in with Google without a password.',
     },
     loginNotice: {
+      confirmed:
+        'Your email address is confirmed and your sign-up is complete. Sign in with the email and password you chose.',
       expiredLead:
         'This link has expired or has already been used. Reset links work once and only for a limited time —',
       expiredLink: 'request a new one',
@@ -331,7 +343,7 @@ export const en: Dictionary = {
         {
           question: 'Can a guest change a reply they already sent?',
           answer:
-            'Yes. A guest who opens the link again and submits the form with the same phone number updates their earlier reply, and the dashboard follows.',
+            'Yes, and the dashboard follows. A personal link changes the reply from any device. With the general link, the guest opens it again on the same device and submits the form with the same phone number.',
         },
         {
           question: 'Can I print a QR code on a paper invitation?',

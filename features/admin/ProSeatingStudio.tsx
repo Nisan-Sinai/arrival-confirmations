@@ -16,6 +16,7 @@ import { Field, Input, Select } from '@/components/ui/field';
 import { Alert } from '@/components/ui/feedback';
 import {
   buildSeatingCsv,
+  familySideLabel,
   getSeatingAnalytics,
   TABLE_SHAPE_LABELS,
   TABLE_SHAPES,
@@ -32,6 +33,35 @@ const INITIAL: ProSeatingState = { status: 'idle', message: '' };
  */
 export const PHONE_ROW =
   'border-border border-t max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-3 max-sm:px-3';
+
+/**
+ * How many guests the editing table holds at a time.
+ *
+ * Each row carries a list of every table in the hall. With 1,500 guests and a hundred
+ * tables that was a page of 150,000 options, and every save froze the browser for twenty
+ * seconds while it drew them again.
+ */
+const GUESTS_PER_PAGE = 50;
+
+/**
+ * Everything a row's fields start from. As a key it gives the row fresh fields when the
+ * server's answer differs from what they show. Without it the row kept saying "no table"
+ * after an automatic seating, and saving the form then took everyone's seat away.
+ */
+const guestVersion = (guest: ProSeatingGuest): string =>
+  [
+    guest.id,
+    guest.tableId,
+    guest.seatNumber,
+    guest.seatingGroup,
+    guest.mealPreference,
+    guest.accessibilityNeeds,
+    guest.priority,
+    guest.seatLocked,
+  ].join('|');
+
+const tableVersion = (table: ProSeatingTable): string =>
+  [table.id, table.name, table.shape, table.capacity, table.zone, table.notes].join('|');
 
 function Result({ state }: { state: ProSeatingState }) {
   if (state.status === 'idle') return null;
@@ -83,6 +113,7 @@ export function ProSeatingStudio({
   );
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'unassigned' | 'locked' | 'accessibility'>('all');
+  const [requestedPage, setRequestedPage] = useState(0);
 
   const analytics = useMemo(() => getSeatingAnalytics(tables, guests), [tables, guests]);
   const tableById = useMemo(
@@ -106,6 +137,10 @@ export function ProSeatingStudio({
       return true;
     });
   }, [filter, guests, query]);
+  const pageCount = Math.max(1, Math.ceil(visibleGuests.length / GUESTS_PER_PAGE));
+  const page = Math.min(requestedPage, pageCount - 1);
+  const firstOnPage = page * GUESTS_PER_PAGE;
+  const pageGuests = visibleGuests.slice(firstOnPage, firstOnPage + GUESTS_PER_PAGE);
   const csvHref = `data:text/csv;charset=utf-8,${encodeURIComponent(buildSeatingCsv(guests, tables))}`;
 
   return (
@@ -167,7 +202,8 @@ export function ProSeatingStudio({
           <form action={autoAction} className="space-y-3">
             <input type="hidden" name="eventId" value={eventId} />
             <p className="text-muted-foreground text-sm leading-relaxed">
-              משבץ לפי קבוצות, צד, גודל משפחה ועדיפות. מקומות נעולים נשמרים.
+              משבץ לפי קבוצות, צד, גודל משפחה ועדיפות. מקומות נעולים נשמרים, ומי שהשיב שלא יגיע לא
+              משובץ.
             </p>
             <Button type="submit" disabled={autoSeating || tables.length === 0}>
               {autoSeating ? 'מחשב הושבה…' : 'הושבה חכמה אוטומטית'}
@@ -259,7 +295,10 @@ export function ProSeatingStudio({
               </thead>
               <tbody>
                 {[...tables, null].map((table, index) => (
-                  <tr key={table?.id ?? 'new-table'} className={PHONE_ROW}>
+                  <tr
+                    key={table === null ? `new-table-${tables.length}` : tableVersion(table)}
+                    className={PHONE_ROW}
+                  >
                     <td data-label="שם שולחן" className="px-3 py-2 max-sm:px-0">
                       <input type="hidden" name="tableId" value={table?.id ?? ''} />
                       <Input
@@ -328,8 +367,8 @@ export function ProSeatingStudio({
           <div>
             <p className="text-eyebrow text-accent-strong font-semibold">מוזמנים</p>
             <h3 className="text-h3 text-primary mt-2 font-semibold">שיבוץ והעדפות</h3>
-            <p className="text-muted-foreground mt-2 text-sm">
-              מוצגים {visibleGuests.length} מתוך {guests.length} מוזמנים.
+            <p className="text-muted-foreground mt-2 text-sm print:hidden">
+              {visibleGuests.length} מתוך {guests.length} מוזמנים.
             </p>
           </div>
           <div className="grid gap-3 max-sm:w-full sm:grid-cols-2 print:hidden">
@@ -337,7 +376,10 @@ export function ProSeatingStudio({
               <span className="sr-only">חיפוש מוזמן, קבוצה או שולחן</span>
               <Input
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setRequestedPage(0);
+                }}
                 placeholder="חיפוש מוזמן, קבוצה או שולחן"
               />
             </label>
@@ -345,9 +387,12 @@ export function ProSeatingStudio({
               <span className="sr-only">סינון מוזמנים</span>
               <Select
                 value={filter}
-                onChange={(event) =>
-                  setFilter(event.target.value as 'all' | 'unassigned' | 'locked' | 'accessibility')
-                }
+                onChange={(event) => {
+                  setFilter(
+                    event.target.value as 'all' | 'unassigned' | 'locked' | 'accessibility',
+                  );
+                  setRequestedPage(0);
+                }}
               >
                 <option value="all">כל המוזמנים</option>
                 <option value="unassigned">ללא שולחן</option>
@@ -363,7 +408,7 @@ export function ProSeatingStudio({
         ) : visibleGuests.length === 0 ? (
           <p className="text-muted-foreground mt-6">לא נמצאו מוזמנים לפי החיפוש והסינון.</p>
         ) : (
-          <form action={guestAction} className="mt-6 space-y-4">
+          <form action={guestAction} className="mt-6 space-y-4 print:hidden">
             <input type="hidden" name="eventId" value={eventId} />
             <div className="border-border overflow-x-auto rounded-xl border">
               <table className="stack-table w-full min-w-[1500px] text-sm">
@@ -381,16 +426,16 @@ export function ProSeatingStudio({
                   </tr>
                 </thead>
                 <tbody>
-                  {visibleGuests.map((guest) => {
+                  {pageGuests.map((guest) => {
                     const assignedTable =
                       guest.tableId === null ? undefined : tableById.get(guest.tableId);
                     return (
-                      <tr key={guest.id} className={cn(PHONE_ROW, 'align-top')}>
+                      <tr key={guestVersion(guest)} className={cn(PHONE_ROW, 'align-top')}>
                         <td className="px-3 py-3 font-medium max-sm:px-0">
                           {guest.fullName}
                           <input type="hidden" name="guestId" value={guest.id} />
                           <p className="text-muted-foreground mt-1 text-xs">
-                            {guest.familySide ?? 'ללא צד'}
+                            {familySideLabel(guest.familySide ?? 'ללא צד')}
                             {assignedTable?.zone === undefined
                               ? ''
                               : ` · ${assignedTable.zone ?? 'ללא אזור'}`}
@@ -481,12 +526,68 @@ export function ProSeatingStudio({
                 </tbody>
               </table>
             </div>
-            <Button type="submit" disabled={savingGuests} className="print:hidden">
-              {savingGuests ? 'שומר הושבה…' : `שמירת ${visibleGuests.length} המוזמנים המוצגים`}
-            </Button>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Button type="submit" disabled={savingGuests}>
+                {savingGuests ? 'שומר הושבה…' : `שמירת ${pageGuests.length} המוזמנים המוצגים`}
+              </Button>
+              {pageCount > 1 && (
+                <nav aria-label="עמודי המוזמנים" className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page === 0}
+                    onClick={() => setRequestedPage(page - 1)}
+                  >
+                    הקודמים
+                  </Button>
+                  <span aria-live="polite" className="text-muted-foreground text-sm tabular-nums">
+                    {firstOnPage + 1} עד {firstOnPage + pageGuests.length} מתוך{' '}
+                    {visibleGuests.length}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page === pageCount - 1}
+                    onClick={() => setRequestedPage(page + 1)}
+                  >
+                    הבאים
+                  </Button>
+                </nav>
+              )}
+            </div>
+            {pageCount > 1 && (
+              <p className="text-muted-foreground text-xs">
+                שומרים לפני שעוברים לעמוד אחר. שינוי שלא נשמר לא עובר איתכם.
+              </p>
+            )}
             <Result state={guestState} />
           </form>
         )}
+
+        {/* What the hall is handed: everyone, as text, whatever the form above is showing. */}
+        <table className="mt-6 hidden w-full text-sm print:table">
+          <thead>
+            <tr>
+              {['מוזמן', 'כמות', 'שולחן', 'מושב', 'אוכל', 'נגישות'].map((heading) => (
+                <th key={heading} scope="col" className="px-2 py-1 text-start">
+                  {heading}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {guests.map((guest) => (
+              <tr key={guest.id} className="border-border break-inside-avoid border-t">
+                <td className="px-2 py-1 font-medium">{guest.fullName}</td>
+                <td className="px-2 py-1 tabular-nums">{guest.partySize}</td>
+                <td className="px-2 py-1">{guest.tableName ?? 'ללא שולחן'}</td>
+                <td className="px-2 py-1">{guest.seatNumber}</td>
+                <td className="px-2 py-1">{guest.mealPreference}</td>
+                <td className="px-2 py-1">{guest.accessibilityNeeds}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </Card>
     </div>
   );

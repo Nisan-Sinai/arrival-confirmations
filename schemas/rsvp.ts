@@ -145,6 +145,18 @@ export const rsvpSubmissionSchema = z
         message: UI_MESSAGES.validation.countTooLarge,
       });
     }
+    // "We are coming", with nobody coming, used to be thanked and saved: the family was in
+    // the list of those attending and missing from the caterer's number.
+    if (
+      value.attendanceStatus === 'attending' &&
+      value.adultsCount + value.childrenCount + value.babiesCount === 0
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['adultsCount'],
+        message: UI_MESSAGES.validation.attendeesRequired,
+      });
+    }
   });
 
 export type RsvpSubmission = z.infer<typeof rsvpSubmissionSchema>;

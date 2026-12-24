@@ -141,6 +141,24 @@ describe('EventForm', () => {
     });
 
     /** §9: bound to the input, not left as a loose paragraph beneath it. */
+    it('leaves a field empty that the host emptied', async () => {
+      const user = userEvent.setup();
+      renderForm(
+        {
+          status: 'error',
+          message: '',
+          fieldErrors: { venueName: 'שדה חובה' },
+          values: { title: 'החתונה', waze_url: null } as EventFormState['values'],
+        },
+        { title: 'החתונה', waze_url: 'https://waze.com/ul/old' },
+      );
+      expect(screen.getByLabelText(/Waze/)).toHaveValue('https://waze.com/ul/old');
+
+      await user.click(submit());
+
+      await waitFor(() => expect(screen.getByLabelText(/Waze/)).toHaveValue(''));
+    });
+
     it('binds the message to the field it is about', async () => {
       const user = userEvent.setup();
       renderForm({

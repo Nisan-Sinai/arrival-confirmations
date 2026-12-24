@@ -169,7 +169,7 @@ const CONTENT: Record<Locale, LegalContent> = {
           {
             kind: 'p',
             runs: [
-              'אורחים שממלאים אישור הגעה דרך קישור האירוע אינם נדרשים להיכנס לחשבון, ולא נשמרת אצלם עוגיית פרסום או מעקב.',
+              'אורחים שממלאים אישור הגעה דרך קישור האירוע אינם נדרשים להיכנס לחשבון, ולא נשמרת אצלם עוגיית פרסום או מעקב. נשמרת עוגייה טכנית אחת, למשך 60 יום לכל היותר, שמאפשרת לשנות את התשובה מאותו מכשיר ואינה מכילה פרטים אישיים.',
             ],
           },
         ],
@@ -335,7 +335,7 @@ const CONTENT: Record<Locale, LegalContent> = {
           {
             kind: 'p',
             runs: [
-              'Guests who fill in an RSVP through the event link are not required to sign in, and no advertising or tracking cookie is stored on their device.',
+              'Guests who fill in an RSVP through the event link are not required to sign in, and no advertising or tracking cookie is stored on their device. One technical cookie is stored for up to 60 days. It lets the same device change the reply and holds no personal details.',
             ],
           },
         ],

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 
+import { UI_MESSAGES } from '@/config/messages';
 import { createUserClient } from '@/lib/server/supabase';
 
 /**
@@ -30,10 +31,10 @@ export interface ManageRsvpState {
 
 const ATTENDANCE = new Set(['attending', 'not_attending', 'maybe']);
 
-function toCount(value: FormDataEntryValue | null): number {
+/** A head count, or null for one the column would refuse. An empty field is nobody. */
+function toCount(value: FormDataEntryValue | null): number | null {
   const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 30) return 0;
-  return parsed;
+  return Number.isInteger(parsed) && parsed >= 0 && parsed <= 30 ? parsed : null;
 }
 
 export async function updateRsvpAction(
@@ -59,15 +60,25 @@ export async function updateRsvpAction(
   // anyway, but a rejected update reads as a server error rather than as the rule
   // it actually is.
   const zeroed = status === 'not_attending';
+  if (!zeroed) {
+    // Saving nought in place of a number that was mistyped told the host it was saved and
+    // took the family off the caterer's count.
+    if (adults === null || children === null || babies === null) {
+      return { status: 'error', message: 'כל כמות צריכה להיות מספר שלם בין 0 ל-30.' };
+    }
+    if (status === 'attending' && adults + children + babies === 0) {
+      return { status: 'error', message: UI_MESSAGES.validation.attendeesRequired };
+    }
+  }
 
   const supabase = await createUserClient();
   const { data: updated, error } = await supabase
     .from('rsvps')
     .update({
       attendance_status: status as 'attending' | 'not_attending' | 'maybe',
-      adults_count: zeroed ? 0 : adults,
-      children_count: zeroed ? 0 : children,
-      babies_count: zeroed ? 0 : babies,
+      adults_count: zeroed ? 0 : (adults ?? 0),
+      children_count: zeroed ? 0 : (children ?? 0),
+      babies_count: zeroed ? 0 : (babies ?? 0),
     })
     .eq('id', rsvpId)
     .select('id');

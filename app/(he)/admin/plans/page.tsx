@@ -235,7 +235,17 @@ export default async function AdminPlansPage({ searchParams }: AdminPlansPagePro
                         סכום אחר.
                       </p>
 
+                      {/* Keyed by what is saved, so that a change is what the form shows next.
+                          Its selects otherwise return to the plan and status they were first
+                          drawn with, and the next save quietly put those back. */}
                       <form
+                        key={[
+                          formPlan,
+                          currentStatus,
+                          defaultPrice,
+                          license?.paymentMethod,
+                          license?.paymentReference,
+                        ].join('|')}
                         action={updateEventLicenseAction}
                         className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 lg:grid-cols-6 lg:gap-x-4"
                       >
