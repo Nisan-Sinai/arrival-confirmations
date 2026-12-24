@@ -157,7 +157,8 @@ function SampleInvitation({
   facts: readonly { readonly k: string; readonly v: string }[];
 }) {
   return (
-    <div className="bg-card shadow-overlay h-[calc(100%-3.5rem)] rounded-lg px-5 pt-7 text-center sm:px-8 sm:pt-11">
+    // Its shadow falls to the sides and not under its foot, which is lost in the grass.
+    <div className="bg-card shadow-overlay h-[calc(100%-3.5rem)] rounded-lg px-5 pt-7 text-center [clip-path:inset(-6rem_-6rem_0)] sm:px-8 sm:pt-11">
       <p className="text-muted-foreground text-sm">{blessing}</p>
       <p className="text-foreground mt-3 text-sm leading-6 sm:mt-4 sm:text-base sm:leading-7">
         {intro[0]}
