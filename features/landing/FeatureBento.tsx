@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Icon, type IconName } from '@/components/ui/icons';
 import { Container } from '@/components/ui/layout';
 import { getDictionary } from '@/config/dictionary';
+import { MoreOnPhone } from '@/features/landing/MoreOnPhone';
 import { WrittenHeading } from '@/features/landing/WrittenHeading';
 import { localePath, type Locale } from '@/lib/i18n';
 import { encodeQr, qrSvgPath, qrViewBoxSize } from '@/lib/qr';
@@ -40,6 +41,8 @@ type BentoCopy = {
   readonly lists: TileCopy;
   readonly privacy: { readonly title: string; readonly points: readonly [string, string, string] };
   readonly everyPlan: string;
+  readonly more: string;
+  readonly fewer: string;
   /** Words inside the drawings. Decorative, but translated — never Hebrew on an English page. */
   readonly art: {
     readonly sent: string;
@@ -92,6 +95,8 @@ const COPY: Record<Locale, BentoCopy> = {
       ],
     },
     everyPlan: 'בכל המסלולים',
+    more: 'עוד 3 יכולות',
+    fewer: 'הצגה מקוצרת',
     art: {
       sent: 'נשלח',
       inviteLine: 'שמחים להזמינכם לחתונה של',
@@ -145,6 +150,8 @@ const COPY: Record<Locale, BentoCopy> = {
       ],
     },
     everyPlan: 'Every plan',
+    more: '3 more features',
+    fewer: 'Show fewer',
     art: {
       sent: 'Sent',
       inviteLine: 'We joyfully invite you to the wedding of',
@@ -497,11 +504,11 @@ function HebrewArt({ art }: { art: BentoCopy['art'] }) {
 }
 
 /**
- * The drawings a phone leaves out.
+ * A phone leaves the drawings out.
  *
- * In one column seven drawings are seven near-identical banners, and the section alone was
- * four screens of scrolling. The first two (the invitation, and what the host sees) are the
- * ones that explain the product; the rest keep their heading, their text and their plan.
+ * In one column seven drawings are seven near-identical banners. The two that explain the
+ * product, the invitation and what the host sees, are what the live demo further up the
+ * page has just shown working. Every tile keeps its heading, its text and its plan.
  */
 const WIDE_ONLY = 'max-sm:hidden';
 
@@ -527,7 +534,7 @@ export function FeatureBento({ locale }: { locale: Locale }) {
             body={invitation.body}
             plan={copy.everyPlan}
             className="sm:col-span-2 lg:col-span-4"
-            artClassName="h-52 sm:h-56"
+            artClassName={cn(WIDE_ONLY, 'sm:h-56')}
           >
             <InvitationArt art={copy.art} />
           </Tile>
@@ -537,7 +544,7 @@ export function FeatureBento({ locale }: { locale: Locale }) {
             body={dashboard.body}
             plan={copy.everyPlan}
             className="lg:col-span-2"
-            artClassName="h-52 sm:h-56"
+            artClassName={cn(WIDE_ONLY, 'sm:h-56')}
           >
             <DashboardArt art={copy.art} />
           </Tile>
@@ -548,28 +555,30 @@ export function FeatureBento({ locale }: { locale: Locale }) {
           <Tile icon="qr" {...copy.qr} className="lg:col-span-2" artClassName={WIDE_ONLY}>
             <QrArt locale={locale} caption={copy.art.scan} />
           </Tile>
-          <Tile icon="table" {...copy.seating} className="lg:col-span-2" artClassName={WIDE_ONLY}>
-            <SeatingArt label={copy.art.table} />
-          </Tile>
+          <MoreOnPhone moreLabel={copy.more} fewerLabel={copy.fewer}>
+            <Tile icon="table" {...copy.seating} className="lg:col-span-2" artClassName={WIDE_ONLY}>
+              <SeatingArt label={copy.art.table} />
+            </Tile>
 
-          <Tile
-            icon="file-spreadsheet"
-            {...copy.lists}
-            className="lg:col-span-3"
-            artClassName={WIDE_ONLY}
-          >
-            <ListsArt art={copy.art} />
-          </Tile>
-          <Tile
-            icon="globe"
-            title={hebrew.title}
-            body={hebrew.body}
-            plan={copy.everyPlan}
-            className="lg:col-span-3"
-            artClassName={WIDE_ONLY}
-          >
-            <HebrewArt art={copy.art} />
-          </Tile>
+            <Tile
+              icon="file-spreadsheet"
+              {...copy.lists}
+              className="lg:col-span-3"
+              artClassName={WIDE_ONLY}
+            >
+              <ListsArt art={copy.art} />
+            </Tile>
+            <Tile
+              icon="globe"
+              title={hebrew.title}
+              body={hebrew.body}
+              plan={copy.everyPlan}
+              className="lg:col-span-3"
+              artClassName={WIDE_ONLY}
+            >
+              <HebrewArt art={copy.art} />
+            </Tile>
+          </MoreOnPhone>
 
           {/* The one dark tile, closing the grid: what the product will not do with the list. */}
           <article className="reveal bg-surface-ink text-primary-foreground relative overflow-clip rounded-3xl border border-white/10 p-7 sm:col-span-2 sm:p-9 lg:col-span-6">

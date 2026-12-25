@@ -260,8 +260,9 @@ export function InteractiveRsvpDemo({ locale }: { locale: Locale }) {
               ))}
             </div>
             <div className="mt-7 rounded-2xl border border-white/10 bg-white/[0.05] p-5 sm:p-6">
-              <p className="text-sm font-semibold">{copy.dashboardTitle}</p>
-              <div className="mt-6 space-y-5">
+              {/* A phone has the three figures right above; the same three as bars wait for room. */}
+              <p className="text-sm font-semibold max-sm:hidden">{copy.dashboardTitle}</p>
+              <div className="mt-6 space-y-5 max-sm:hidden">
                 {stats.map((stat) => (
                   <div key={stat.key}>
                     <div className="mb-2 flex items-center justify-between text-sm">
@@ -281,7 +282,7 @@ export function InteractiveRsvpDemo({ locale }: { locale: Locale }) {
                   </div>
                 ))}
               </div>
-              <div className="mt-7 flex items-center justify-between gap-4 rounded-xl border border-[#e0bd83]/30 bg-[#e0bd83]/10 px-4 py-3">
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-[#e0bd83]/30 bg-[#e0bd83]/10 px-4 py-3 sm:mt-7">
                 <span className="text-xs text-white/70">{copy.selected}</span>
                 <span className="text-sm font-bold text-[#f2d6a5]" aria-live="polite">
                   {selectedLabel}

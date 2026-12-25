@@ -69,13 +69,17 @@ test.describe('the landing page', () => {
     await expect(first.locator('.faq-body')).toBeVisible();
   });
 
-  test('compares the old way with the new, four rows of two', async ({ page }) => {
+  test('keeps three features behind a button on a phone, and shows all seven beside it', async ({
+    page,
+  }) => {
+    const seating = page.locator('#features').getByRole('heading', { name: 'סידורי הושבה' });
     await page.goto('/');
+    await expect(seating).toBeVisible();
 
-    const heading = page.getByRole('heading', { level: 2, name: 'אותו אירוע, בלי הרדיפה' });
-    await heading.scrollIntoViewIfNeeded();
-    const rows = heading.locator('xpath=ancestor::section').getByRole('listitem');
-    await expect(rows).toHaveCount(4);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(seating).toBeHidden();
+    await page.getByRole('button', { name: 'עוד 3 יכולות' }).click();
+    await expect(seating).toBeVisible();
   });
 
   for (const path of ['/', '/en']) {
