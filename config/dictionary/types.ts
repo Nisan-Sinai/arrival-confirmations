@@ -24,6 +24,7 @@ export type Dictionary = {
     successAttending: string;
     successNotAttending: string;
     successMaybe: string;
+    otherDeviceNote: string;
     updated: string;
     genericAcknowledgement: string;
     networkError: string;
@@ -183,6 +184,7 @@ export type Dictionary = {
       linkExpired: string;
       passwordReused: string;
       passwordWeak: string;
+      passwordBreached: string;
       tooManyAttempts: string;
       /** No account was created and no mail was sent. */
       signupFailed: string;
