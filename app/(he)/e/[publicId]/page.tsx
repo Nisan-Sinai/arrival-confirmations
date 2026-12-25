@@ -25,9 +25,12 @@ interface EventPageProps {
 }
 
 // Rendered on demand rather than at build time: hosts create events after the
-// deployment exists, so there is no set of pages to enumerate ahead of time.
+// deployment exists, so there is no set of pages to enumerate ahead of time. The empty
+// list is still needed. Without one the page is built anew for every visit, and the
+// minute below is never used.
 export const revalidate = 60;
 export const dynamicParams = true;
+export const generateStaticParams = () => [];
 
 /**
  * §12 requires noindex on invitation routes. An invitation reaching a search index

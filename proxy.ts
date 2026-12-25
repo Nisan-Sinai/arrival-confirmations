@@ -49,6 +49,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Static assets and images never need a session refresh.
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
+  // Static assets and images never need a session refresh, and neither does an invitation:
+  // its guests have no account, and it is the page that has to open fast.
+  matcher: ['/((?!e/|_next/static|_next/image|favicon.ico|.*\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
 };

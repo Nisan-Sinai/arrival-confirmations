@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { refreshInvitations } from '@/app/_lib/invitationCache';
 import { readEventLinks } from '@/app/_lib/eventLinks';
 import { findGuestByPhone, guestFormColumns, readGuestForm } from '@/app/_lib/guestForm';
 import { assertPlatformOwner } from '@/app/_lib/platformAdmin';
@@ -161,7 +162,7 @@ export async function adminUpdateCustomerEventAction(
   revalidatePath(`/admin/events/${eventId}/edit`);
   revalidatePath('/dashboard');
   revalidatePath(`/dashboard/events/${eventId}`);
-  revalidatePath('/e', 'layout');
+  refreshInvitations();
   redirect(adminEventPath(eventId, { saved: 'event' }));
 }
 
