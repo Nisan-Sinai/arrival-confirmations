@@ -128,7 +128,7 @@ export function EventForm({ action, submitLabel, defaults = {} }: EventFormProps
    * offering "ריק = צד א׳" — the wording of a type they had already changed away from,
    * beside a dropdown that no longer agreed with it either.
    */
-  const [eventType, setEventType] = useState(() => value('event_type') || 'other');
+  const [eventType, setEventType] = useState(() => value('event_type'));
   const [submissionKey, setSubmissionKey] = useState(0);
   const [seenSubmission, setSeenSubmission] = useState<EventFormState['values']>(undefined);
   if (state.values !== seenSubmission) {
@@ -163,6 +163,13 @@ export function EventForm({ action, submitLabel, defaults = {} }: EventFormProps
             defaultValue={eventType}
             onChange={(event) => setEventType(event.target.value)}
           >
+            {/* Nothing is chosen for the host: a wedding saved as "another event" greeted
+                every guest with the wrong words. */}
+            {defaults.event_type === undefined && (
+              <option value="" disabled>
+                בחרו סוג אירוע
+              </option>
+            )}
             {presets.map((p) => (
               <option key={p.value} value={p.value}>
                 {p.label}

@@ -7,6 +7,7 @@ const updateUser = vi.fn();
 const signInWithPassword = vi.fn();
 const signUp = vi.fn();
 const resetPasswordForEmail = vi.fn();
+const isBreachedPassword = vi.fn();
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }));
@@ -15,6 +16,7 @@ vi.mock('next/navigation', () => ({
     throw new Error(`redirect:${path}`);
   },
 }));
+vi.mock('@/lib/server/breachedPassword', () => ({ isBreachedPassword }));
 vi.mock('@/lib/server/supabase', () => ({
   createPrivilegedClient: () => ({ rpc: limiter }),
   createUserClient: () =>
@@ -38,6 +40,7 @@ const PASSWORD = 'a-long-password';
 beforeEach(() => {
   vi.clearAllMocks();
   limiter.mockResolvedValue({ data: [{ allowed: true }], error: null });
+  isBreachedPassword.mockResolvedValue(false);
 });
 
 describe('signing in', () => {
@@ -154,5 +157,26 @@ describe('choosing a new password', () => {
     const form = formOf({ password: PASSWORD, passwordConfirmation: PASSWORD });
 
     expect(await updatePasswordAction(IDLE, form)).toEqual({ status: 'error', message });
+  });
+});
+
+describe('a password from the public lists of leaked ones', () => {
+  beforeEach(() => void isBreachedPassword.mockResolvedValue(true));
+
+  it('opens no account and replaces no password', async () => {
+    const joined = await signUpAction(
+      IDLE,
+      formOf({ email: 'dana@example.com', password: PASSWORD, locale: 'he' }),
+    );
+    const changed = await updatePasswordAction(
+      IDLE,
+      formOf({ password: PASSWORD, passwordConfirmation: PASSWORD, locale: 'en' }),
+    );
+
+    expect(joined).toMatchObject({ status: 'error', email: 'dana@example.com' });
+    expect(joined.message).toContain('שדלפו');
+    expect(changed.message).toContain('leaked');
+    expect(signUp).not.toHaveBeenCalled();
+    expect(updateUser).not.toHaveBeenCalled();
   });
 });

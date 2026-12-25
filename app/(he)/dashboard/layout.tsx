@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import { PLATFORM_OWNER_EMAIL } from '@/app/_lib/platformAdmin';
+import { isPlatformOwner } from '@/app/_lib/platformAdmin';
 import { signOutAction } from '@/app/actions/auth';
 import { ConsoleHeader } from '@/features/layout/ConsoleHeader';
 import { createUserClient } from '@/lib/server/supabase';
@@ -25,7 +25,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     <>
       <ConsoleHeader
         email={user.email ?? null}
-        isPlatformOwner={user.email?.toLowerCase() === PLATFORM_OWNER_EMAIL}
+        isPlatformOwner={isPlatformOwner(user)}
         signOut={signOutAction}
       />
       <div className="console-grid flex flex-1 flex-col">{children}</div>

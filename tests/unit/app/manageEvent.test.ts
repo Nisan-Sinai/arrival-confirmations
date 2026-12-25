@@ -78,3 +78,19 @@ describe('links on the event form', () => {
     );
   });
 });
+
+describe('the date and the type of a new event', () => {
+  beforeEach(() => insert.mockClear());
+
+  it.each([
+    ['eventDate', { eventDate: '2020-02-08' }, 'כבר עבר'],
+    ['eventDate', { eventDate: '' }, 'יש לבחור תאריך'],
+    ['eventType', { eventType: '' }, 'יש לבחור סוג אירוע'],
+  ])('asks again for %s', async (field, given, message) => {
+    const state = await createEventAction(IDLE, eventForm(given));
+
+    expect(state.fieldErrors[field]).toContain(message);
+    expect(insert).not.toHaveBeenCalled();
+    if (field === 'eventType') expect(state.values).not.toHaveProperty('event_type');
+  });
+});
