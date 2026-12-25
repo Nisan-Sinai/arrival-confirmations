@@ -1,20 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  MONETIZATION_LAUNCH_AT,
   PLAN_CATALOG,
   PLAN_CODES,
   formatPlanPrice,
   getPlanCatalog,
   getPlanDefinition,
   getPlanLabel,
-  isMonetizedEvent,
   type PlanCode,
 } from '@/app/_lib/plans';
 
 describe('event plans', () => {
   it('keeps the trial and paid plan codes stable', () => {
-    expect([...PLAN_CODES]).toEqual(['trial', 'basic', 'premium', 'pro', 'legacy']);
+    expect([...PLAN_CODES]).toEqual(['trial', 'basic', 'premium', 'pro']);
   });
 
   it('charges 99, 199 and 349 shekels once per event', () => {
@@ -37,21 +35,14 @@ describe('event plans', () => {
     );
   });
 
-  it('handles legacy and unknown plan definitions safely', () => {
-    expect(getPlanDefinition('legacy')).toBeNull();
+  it('handles unknown plan definitions safely', () => {
     expect(getPlanDefinition('unknown' as PlanCode)).toBeNull();
   });
 
-  it('returns readable labels for active, legacy and unexpected values', () => {
+  it('returns readable labels for known and unexpected values', () => {
     expect(getPlanLabel('basic')).toBe('Basic');
     expect(getPlanLabel('pro')).toBe('Pro');
-    expect(getPlanLabel('legacy')).toBe('אירוע קיים — ללא חיוב');
     expect(getPlanLabel('unknown' as PlanCode)).toBe('לא ידוע');
-  });
-
-  it('grandfathers events created before monetization', () => {
-    expect(isMonetizedEvent('2026-07-31T10:40:59.999Z')).toBe(false);
-    expect(isMonetizedEvent(MONETIZATION_LAUNCH_AT)).toBe(true);
   });
 
   it('serves the Hebrew catalogue itself and an English overlay of the same shape', () => {

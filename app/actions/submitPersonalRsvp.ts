@@ -11,7 +11,6 @@ import {
   forgetDeletedReply,
   splitAttendees,
 } from '@/app/_lib/guestReply';
-import { isMonetizedEvent } from '@/app/_lib/plans';
 import { appConfig } from '@/config/event.config';
 import { resolveClientIpHash } from '@/lib/server/ip';
 import { getActiveInviteContext } from '@/lib/server/currentInvite';
@@ -82,7 +81,7 @@ export async function submitPersonalRsvpAction(
   const privileged = createPrivilegedClient();
   const { data: eventRow, error: eventError } = await privileged
     .from('events')
-    .select('id, created_at')
+    .select('id')
     .eq('id', context.event.id)
     .eq('is_active', true)
     .maybeSingle();
@@ -90,9 +89,8 @@ export async function submitPersonalRsvpAction(
     return { status: 'error', message: 'האירוע אינו זמין כרגע.', selected };
   }
 
-  const fallback = isMonetizedEvent(eventRow.created_at) ? 'trial' : 'legacy';
   const [license, countResult, { reply, failed: replyFailed }] = await Promise.all([
-    getEventLicense(eventRow.id, fallback),
+    getEventLicense(eventRow.id),
     privileged
       .from('rsvps')
       .select('id', { count: 'exact', head: true })

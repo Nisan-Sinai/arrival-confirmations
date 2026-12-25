@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
+import { refreshInvitations } from '@/app/_lib/invitationCache';
 import { normalizeLicenseChange } from '@/app/_lib/licenseChange';
 import { assertPlatformOwner } from '@/app/_lib/platformAdmin';
 import {
@@ -20,7 +21,7 @@ function optionalText(value: FormDataEntryValue | null): string | null {
   return text === '' ? null : text.slice(0, 500);
 }
 
-function planValue(value: FormDataEntryValue | null): Exclude<PlanCode, 'legacy'> | null {
+function planValue(value: FormDataEntryValue | null): PlanCode | null {
   return value === 'trial' || value === 'basic' || value === 'premium' || value === 'pro'
     ? value
     : null;
@@ -92,7 +93,7 @@ export async function updateEventLicenseAction(formData: FormData): Promise<void
   revalidatePath('/dashboard');
   revalidatePath(`/dashboard/events/${eventId}`);
   revalidatePath(`/dashboard/events/${eventId}/guests`);
-  revalidatePath('/e', 'layout');
+  refreshInvitations();
 
   redirect(successRedirectPath(eventId, optionalText(formData.get('q'))));
 }

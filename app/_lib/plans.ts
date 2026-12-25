@@ -1,6 +1,6 @@
 import { type Locale } from '@/lib/i18n';
 
-export const PLAN_CODES = ['trial', 'basic', 'premium', 'pro', 'legacy'] as const;
+export const PLAN_CODES = ['trial', 'basic', 'premium', 'pro'] as const;
 export type PlanCode = (typeof PLAN_CODES)[number];
 
 export const LICENSE_STATUSES = [
@@ -12,11 +12,8 @@ export const LICENSE_STATUSES = [
 ] as const;
 export type LicenseStatus = (typeof LICENSE_STATUSES)[number];
 
-/** Existing events stay active without charge; events created after this point start in trial. */
-export const MONETIZATION_LAUNCH_AT = '2026-07-31T10:41:00.000Z' as const;
-
 export interface PlanDefinition {
-  readonly code: Exclude<PlanCode, 'legacy'>;
+  readonly code: PlanCode;
   readonly name: string;
   readonly priceAgorot: number;
   readonly attendeeLimit: number;
@@ -103,7 +100,7 @@ export const PLAN_CATALOG: readonly PlanDefinition[] = [
  */
 type PlanCopy = Pick<PlanDefinition, 'name' | 'description' | 'features'>;
 
-const PLAN_COPY_EN: Record<Exclude<PlanCode, 'legacy'>, PlanCopy> = {
+const PLAN_COPY_EN: Record<PlanCode, PlanCopy> = {
   trial: {
     name: 'Free trial',
     description: 'Build an event, design it and try it before you decide.',
@@ -185,15 +182,9 @@ export function formatPlanPrice(priceAgorot: number): string {
 }
 
 export function getPlanDefinition(code: PlanCode): PlanDefinition | null {
-  if (code === 'legacy') return null;
   return PLAN_CATALOG.find((plan) => plan.code === code) ?? null;
 }
 
 export function getPlanLabel(code: PlanCode): string {
-  if (code === 'legacy') return 'אירוע קיים — ללא חיוב';
   return getPlanDefinition(code)?.name ?? 'לא ידוע';
-}
-
-export function isMonetizedEvent(createdAt: string): boolean {
-  return createdAt >= MONETIZATION_LAUNCH_AT;
 }

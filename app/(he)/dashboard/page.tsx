@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
-import { getEventLicenses, trialEventLicense } from '@/app/_lib/eventLicenses';
-import { getPlanLabel, isMonetizedEvent, type PlanCode } from '@/app/_lib/plans';
+import { getEventLicenses, replyQuota } from '@/app/_lib/eventLicenses';
+import { getPlanLabel } from '@/app/_lib/plans';
 import { buttonClass } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge, EmptyState } from '@/components/ui/feedback';
@@ -11,10 +11,10 @@ import { Icon } from '@/components/ui/icons';
 import { Container } from '@/components/ui/layout';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatCard } from '@/components/ui/stat';
-import { UI_MESSAGES } from '@/config/messages';
 import { getEventTypePreset } from '@/config/eventTypes';
 import { DateTile } from '@/features/admin/DateTile';
 import { EventManagementActions } from '@/features/admin/EventManagementActions';
+import { PlanButtons, ReplyQuotaAlert } from '@/features/admin/PlanActivation';
 import {
   daysUntilEvent,
   describeTimeUntilEvent,
@@ -23,7 +23,6 @@ import {
 } from '@/lib/eventDate';
 import { resolveRequestOrigin } from '@/lib/server/origin';
 import { createUserClient } from '@/lib/server/supabase';
-import { supportWhatsAppUrl } from '@/lib/supportContact';
 
 export const metadata: Metadata = {
   title: 'האירועים שלי',
@@ -33,17 +32,11 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 function licenseTone(status: string): 'success' | 'warning' | 'danger' | 'gold' | 'neutral' {
-  if (status === 'active' || status === 'legacy') return 'success';
+  if (status === 'active') return 'success';
   if (status === 'trial') return 'gold';
   if (status === 'pending_payment') return 'warning';
   if (status === 'cancelled' || status === 'refunded') return 'danger';
   return 'neutral';
-}
-
-/** An event from before the paid plans has nothing to say about a plan but that it is free. */
-function licenseLabel(plan: PlanCode, status: string): string {
-  if (plan === 'legacy') return 'ללא חיוב';
-  return `${getPlanLabel(plan)} · ${licenseStatusLabel(status)}`;
 }
 
 function licenseStatusLabel(status: string): string {
@@ -52,7 +45,7 @@ function licenseStatusLabel(status: string): string {
   if (status === 'pending_payment') return 'ממתין לתשלום';
   if (status === 'cancelled') return 'בוטל';
   if (status === 'refunded') return 'הוחזר';
-  return 'פעיל ללא חיוב';
+  return status;
 }
 
 export default async function DashboardPage() {
@@ -64,22 +57,13 @@ export default async function DashboardPage() {
 
   const { data: events } = await supabase
     .from('events')
-    .select('id, public_id, title, event_type, event_date, venue_name, is_active, created_at')
+    .select('id, public_id, title, event_type, event_date, venue_name, is_active')
     .order('event_date', { ascending: true });
 
   const rows = events ?? [];
   const licenses = await getEventLicenses(rows.map((event) => event.id));
-  for (const event of rows) {
-    const current = licenses.get(event.id);
-    if (current?.changedAt === null && isMonetizedEvent(event.created_at)) {
-      licenses.set(event.id, trialEventLicense(event.id));
-    }
-  }
 
   const origin = await resolveRequestOrigin();
-  const whatsappUrl = supportWhatsAppUrl(
-    'שלום ניסן, אני רוצה להפעיל מסלול לאירוע שיצרתי במערכת אישורי הגעה.',
-  );
 
   const published = rows.filter((event) => event.is_active).length;
   // The query is oldest first, so an account with a past event opened on it. What a host
@@ -89,6 +73,17 @@ export default async function DashboardPage() {
   const upcoming = rows.filter((event) => !isPast(event));
   const past = rows.filter(isPast).reverse();
   const next = upcoming.find((event) => daysUntilEvent(event.event_date) !== null);
+  const replyCounts = new Map(
+    await Promise.all(
+      upcoming.map(async (event) => {
+        const { count } = await supabase
+          .from('rsvps')
+          .select('id', { count: 'exact', head: true })
+          .eq('event_id', event.id);
+        return [event.id, count ?? 0] as const;
+      }),
+    ),
+  );
 
   return (
     <main id="main" className="flex-1 py-8 sm:py-12">
@@ -151,10 +146,14 @@ export default async function DashboardPage() {
         ) : (
           <ul className="mt-6 grid grid-cols-1 gap-4 sm:mt-8 lg:grid-cols-2">
             {upcoming.map((event) => {
-              const license = licenses.get(event.id);
-              const plan = license?.plan ?? 'legacy';
-              const status = license?.status ?? 'legacy';
-              const needsActivation = status === 'trial' || status === 'pending_payment';
+              const license = licenses.get(event.id)!;
+              const quota = replyQuota(license, replyCounts.get(event.id) ?? 0);
+              const activation = {
+                eventTitle: event.title,
+                publicId: event.public_id,
+                accountEmail: user.email,
+                license,
+              };
 
               return (
                 <li key={event.id} className="min-w-0">
@@ -166,7 +165,9 @@ export default async function DashboardPage() {
                           <Badge tone={event.is_active ? 'success' : 'warning'} dot>
                             {event.is_active ? 'מפורסם' : 'טיוטה'}
                           </Badge>
-                          <Badge tone={licenseTone(status)}>{licenseLabel(plan, status)}</Badge>
+                          <Badge tone={licenseTone(license.status)}>
+                            {getPlanLabel(license.plan)} · {licenseStatusLabel(license.status)}
+                          </Badge>
                         </div>
                         <h2 className="text-primary mt-2 text-xl leading-snug font-bold">
                           <Link
@@ -205,34 +206,20 @@ export default async function DashboardPage() {
                       </div>
                     </dl>
 
-                    {needsActivation && (
-                      <div className="border-accent-strong/25 bg-warning-soft/70 mt-4 flex flex-col gap-3 rounded-xl border p-3.5 text-sm sm:flex-row sm:items-center sm:justify-between">
+                    <ReplyQuotaAlert quota={quota} className="mt-4" {...activation} />
+                    {quota.state === 'open' && license.status === 'trial' && (
+                      <div className="border-accent-strong/25 bg-warning-soft/70 mt-4 flex flex-col gap-3 rounded-xl border p-3.5 text-sm">
                         <div className="min-w-0">
-                          <p className="text-accent-foreground font-semibold">
-                            {status === 'trial' ? 'האירוע במצב בדיקה' : 'ממתין להפעלת מסלול'}
-                          </p>
+                          <p className="text-accent-foreground font-semibold">האירוע במצב בדיקה</p>
                           <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">
-                            בדיקה חינמית מוגבלת ל-10 אישורי הגעה. להפעלה מלאה בחרו מסלול וצרו קשר.
+                            בדיקה חינמית מוגבלת ל-10 אישורי הגעה. להפעלה מלאה בוחרים מסלול ושולחים
+                            את ההודעה שמוכנה בו.{' '}
+                            <Link href="/pricing" className="font-semibold underline">
+                              מה כל מסלול כולל
+                            </Link>
                           </p>
                         </div>
-                        <div className="flex shrink-0 flex-wrap gap-2">
-                          <Link
-                            href="/pricing"
-                            className={buttonClass({ variant: 'outline', size: 'sm' })}
-                          >
-                            מסלולים
-                          </Link>
-                          <a
-                            href={whatsappUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={buttonClass({ variant: 'gold', size: 'sm' })}
-                          >
-                            <Icon name="whatsapp" />
-                            הפעלה
-                            <span className="sr-only">({UI_MESSAGES.a11y.externalLink})</span>
-                          </a>
-                        </div>
+                        <PlanButtons {...activation} />
                       </div>
                     )}
 
