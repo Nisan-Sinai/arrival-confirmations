@@ -88,6 +88,25 @@ export function linkRepliesToGuests<Reply extends Pick<Rsvp, 'guest_id' | 'phone
   }));
 }
 
+/** How long before the event a host is told who has not answered: the caterer asks soon after. */
+const REMINDER_WINDOW_DAYS = 21;
+
+/**
+ * How many guests are worth reminding now, and zero when it is too early or too late.
+ *
+ * `replies` must already carry their guests (see `linkRepliesToGuests`), or whoever
+ * answered through the public link is reminded of what they have done.
+ */
+export function guestsToRemind(
+  daysLeft: number | null,
+  guests: readonly { readonly id: string; readonly is_active: boolean }[],
+  replies: readonly Pick<Rsvp, 'guest_id'>[],
+): number {
+  if (daysLeft === null || daysLeft < 0 || daysLeft > REMINDER_WINDOW_DAYS) return 0;
+  const answered = new Set(replies.map((reply) => reply.guest_id));
+  return guests.filter((guest) => guest.is_active && !answered.has(guest.id)).length;
+}
+
 /**
  * How many chairs a guest's record takes.
  *

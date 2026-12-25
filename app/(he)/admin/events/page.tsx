@@ -78,6 +78,13 @@ export default async function AdminEventsPage({
                 הגדרות WhatsApp
               </Link>
               <Link
+                href="/admin/settings/two-step"
+                className={buttonClass({ variant: 'outline', size: 'sm' })}
+              >
+                <Icon name="shield" />
+                אימות דו-שלבי
+              </Link>
+              <Link
                 href="/admin/assistant"
                 className={buttonClass({ variant: 'outline', size: 'sm' })}
               >

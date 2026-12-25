@@ -9,7 +9,6 @@ import { Container, Rule } from '@/components/ui/layout';
 import { getDictionary } from '@/config/dictionary';
 import { AuthFragmentNotice } from '@/features/auth/AuthFragmentNotice';
 import { Candlelight } from '@/features/landing/Candlelight';
-import { Comparison } from '@/features/landing/Comparison';
 import { FeatureBento } from '@/features/landing/FeatureBento';
 import { InteractiveRsvpDemo } from '@/features/landing/InteractiveRsvpDemo';
 import { WrittenHeading } from '@/features/landing/WrittenHeading';
@@ -321,8 +320,6 @@ export function LandingPage({ locale }: { locale: Locale }) {
 
         <FeatureBento locale={locale} />
 
-        <Comparison locale={locale} />
-
         {/*
           `reveal` sits on the content under each heading and never on the section. A
           scroll-driven heading measures its own position in the viewport, and an ancestor
@@ -397,8 +394,11 @@ export function LandingPage({ locale }: { locale: Locale }) {
                   ))}
                 </div>
 
-                <h3 className="text-primary mt-10 text-lg font-semibold">{copy.guidesHeading}</h3>
-                <GuideLinks locale={locale} />
+                {/* On a phone the footer, one short section below, lists the same guides. */}
+                <div className="max-sm:hidden">
+                  <h3 className="text-primary mt-10 text-lg font-semibold">{copy.guidesHeading}</h3>
+                  <GuideLinks locale={locale} />
+                </div>
               </div>
             </div>
           </Container>

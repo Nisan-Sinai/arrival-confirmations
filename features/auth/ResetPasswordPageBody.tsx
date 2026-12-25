@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 
+import { owesSecondStep } from '@/app/_lib/secondStep';
 import { updatePasswordAction } from '@/app/actions/auth';
 import { buttonClass } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -41,6 +43,10 @@ export async function ResetPasswordPageBody({ locale }: { locale: Locale }) {
       </AuthShell>
     );
   }
+
+  // The auth server refuses a new password from a session that still owes its code, and the
+  // refusal would read here as an expired link.
+  if (await owesSecondStep(supabase, user)) redirect('/two-step?next=reset');
 
   return (
     <AuthShell locale={locale}>

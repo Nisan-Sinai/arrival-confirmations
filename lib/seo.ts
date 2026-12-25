@@ -20,6 +20,7 @@ export const DISALLOWED_PATHS = [
   '/signup',
   '/forgot-password',
   '/reset-password',
+  '/two-step',
   '/auth/',
 ] as const;
 

@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Icon } from '@/components/ui/icons';
@@ -6,7 +7,6 @@ import { getDictionary } from '@/config/dictionary';
 import { guideContent } from '@/features/guide/content';
 import { GuideLinks } from '@/features/guide/GuidePage';
 import { topicPaths, topics } from '@/features/guide/topics';
-import { Comparison } from '@/features/landing/Comparison';
 import { FeatureBento } from '@/features/landing/FeatureBento';
 import { SiteFooter } from '@/features/layout/SiteFooter';
 import { SiteHeader } from '@/features/layout/SiteHeader';
@@ -54,6 +54,19 @@ describe.each(locales)('feature tiles (%s)', (locale) => {
     }
   });
 
+  it('keeps three tiles behind a button on a phone, and in the page all along', async () => {
+    render(<FeatureBento locale={locale} />);
+
+    const button = screen.getByRole('button', { expanded: false });
+    expect(button).toHaveTextContent('3');
+    const extra = screen.getAllByRole('article').filter((tile) => tile.closest('.max-sm\\:hidden'));
+    expect(extra).toHaveLength(3);
+
+    await userEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(extra[0]!.closest('.max-sm\\:hidden')).toBeNull();
+  });
+
   it('says which plans carry a feature that is not in all of them', () => {
     render(<FeatureBento locale={locale} />);
 
@@ -81,34 +94,6 @@ describe.each(locales)('feature tiles (%s)', (locale) => {
 describe('feature tiles in English', () => {
   it('leaves no Hebrew anywhere, including inside the drawings', () => {
     const { container } = render(<FeatureBento locale="en" />);
-    expect(container.textContent).not.toMatch(HEBREW);
-  });
-});
-
-describe.each(locales)('before and after (%s)', (locale) => {
-  it('pairs each old way with its replacement, labelled for a screen reader', () => {
-    render(<Comparison locale={locale} />);
-
-    const rows = screen.getAllByRole('listitem');
-    expect(rows).toHaveLength(4);
-    for (const row of rows) {
-      // Two statements per row, each prefixed with which side it belongs to.
-      expect(row.querySelectorAll('p')).toHaveLength(2);
-      expect(row.querySelectorAll('.sr-only')).toHaveLength(2);
-    }
-  });
-
-  it('ends on the sign-up call to action in the same language', () => {
-    render(<Comparison locale={locale} />);
-
-    const cta = within(screen.getByRole('list').parentElement!).getByRole('link');
-    expect(cta).toHaveAttribute('href', locale === 'he' ? '/signup' : '/en/signup');
-  });
-});
-
-describe('before and after in English', () => {
-  it('leaves no Hebrew', () => {
-    const { container } = render(<Comparison locale="en" />);
     expect(container.textContent).not.toMatch(HEBREW);
   });
 });
