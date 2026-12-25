@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { Button, buttonClass } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -81,14 +81,17 @@ export function WhatsAppSendCenter({
   eventTitle,
   guests,
   premium,
+  initialKind = 'invitation',
 }: {
   eventId: string;
   eventTitle: string;
   guests: readonly SendCenterGuest[];
+  /** What the page was opened for: the event page links here with the reminder chosen. */
+  initialKind?: 'invitation' | 'reminder';
   /** Premium/Pro unlock templates, filtering and bulk progress. */
   premium: boolean;
 }) {
-  const [kind, setKind] = useState<PremiumMessageKind>('invitation');
+  const [kind, setKind] = useState<PremiumMessageKind>(initialKind);
   const [scope, setScope] = useState<PremiumCampaignScope>('unanswered');
   const [note, setNote] = useState('');
   const [query, setQuery] = useState('');
@@ -97,6 +100,14 @@ export function WhatsAppSendCenter({
   const [sendError, setSendError] = useState<string | null>(null);
   const [bulkGuestIds, setBulkGuestIds] = useState<readonly string[]>([]);
   const [bulkIndex, setBulkIndex] = useState(-1);
+
+  // The page streams in behind its skeleton, so a `#` link has nothing to land on when the
+  // browser looks for it and the host is left at the top of the guest list.
+  useEffect(() => {
+    if (initialKind === 'reminder') {
+      document.getElementById('whatsapp-send-center')?.scrollIntoView();
+    }
+  }, [initialKind]);
 
   const selectKind = (next: PremiumMessageKind) => {
     setKind(next);

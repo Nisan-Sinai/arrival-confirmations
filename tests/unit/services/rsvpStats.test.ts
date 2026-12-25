@@ -4,6 +4,7 @@ import {
   computeReplyTrend,
   computeResponseRate,
   computeRsvpStats,
+  guestsToRemind,
   linkRepliesToGuests,
   seatsNeeded,
 } from '@/services/rsvpStats';
@@ -413,5 +414,24 @@ describe('seatsNeeded', () => {
     expect(seatsNeeded(family, undefined)).toBe(6);
     expect(seatsNeeded(family, said('maybe'))).toBe(6);
     expect(seatsNeeded({ ...family, seatLocked: true }, said('not_attending'))).toBe(6);
+  });
+});
+
+describe('guestsToRemind', () => {
+  const guests = [
+    { id: 'g1', is_active: true },
+    { id: 'g2', is_active: true },
+    { id: 'g3', is_active: false },
+  ];
+
+  it('counts who is on the list and has not answered', () => {
+    expect(guestsToRemind(10, guests, [{ guest_id: 'g1' }, { guest_id: null }])).toBe(1);
+    expect(guestsToRemind(10, guests, [{ guest_id: 'g1' }, { guest_id: 'g2' }])).toBe(0);
+  });
+
+  it('speaks up in the last three weeks, up to the day itself', () => {
+    expect([22, 21, 0, -1, null].map((days) => guestsToRemind(days, guests, []))).toEqual([
+      0, 2, 2, 0, 0,
+    ]);
   });
 });

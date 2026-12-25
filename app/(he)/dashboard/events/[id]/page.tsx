@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
-import { getEventLicense, replyQuota } from '@/app/_lib/eventLicenses';
+import { getEventLicense, hasPremiumTools, replyQuota } from '@/app/_lib/eventLicenses';
 import { buttonClass } from '@/components/ui/button';
-import { Badge, EmptyState } from '@/components/ui/feedback';
+import { Alert, Badge, EmptyState } from '@/components/ui/feedback';
 import { Icon } from '@/components/ui/icons';
 import { Container } from '@/components/ui/layout';
 import { BackLink, MetaItem, PageHeader } from '@/components/ui/page-header';
@@ -16,7 +16,12 @@ import { ReplyTrendCard } from '@/features/admin/ReplyTrendCard';
 import { ResponseRateTile } from '@/features/admin/ResponseRateTile';
 import { RsvpList } from '@/features/admin/RsvpList';
 import { ShareInvitation } from '@/features/admin/ShareInvitation';
-import { describeTimeUntilEvent, formatEventDate, formatEventWeekday } from '@/lib/eventDate';
+import {
+  daysUntilEvent,
+  describeTimeUntilEvent,
+  formatEventDate,
+  formatEventWeekday,
+} from '@/lib/eventDate';
 import { fetchAllRows } from '@/lib/server/allRows';
 import { resolveRequestOrigin } from '@/lib/server/origin';
 import { createUserClient } from '@/lib/server/supabase';
@@ -24,6 +29,7 @@ import {
   computeReplyTrend,
   computeResponseRate,
   computeRsvpStats,
+  guestsToRemind,
   linkRepliesToGuests,
 } from '@/services/rsvpStats';
 
@@ -117,11 +123,13 @@ export default async function EventRsvpsPage({ params }: { params: Promise<{ id:
   const stats = computeRsvpStats(rows);
   // The host's own figure is the denominator when there are no per-guest rows, which
   // in this product is always — the tile read "not available" on every event until now.
-  const rate = computeResponseRate(
-    guests,
-    linkRepliesToGuests(rows, guests),
-    event.expected_guests,
-  );
+  const replies = linkRepliesToGuests(rows, guests);
+  const rate = computeResponseRate(guests, replies, event.expected_guests);
+  // The reminder text and the list of who has not answered belong to the paid send centre.
+  const toRemind =
+    event.is_active && hasPremiumTools(license)
+      ? guestsToRemind(daysUntilEvent(event.event_date), guests, replies)
+      : 0;
   const preset = getEventTypePreset(event.event_type);
   const trend = computeReplyTrend(rows);
 
@@ -213,6 +221,26 @@ export default async function EventRsvpsPage({ params }: { params: Promise<{ id:
           accountEmail={user.email}
           className="mt-6"
         />
+
+        {toRemind > 0 && (
+          <Alert
+            tone="info"
+            title={toRemind === 1 ? 'מוזמן אחד עדיין לא ענה' : `${toRemind} מוזמנים עדיין לא ענו`}
+            className="mt-6 print:hidden"
+          >
+            <p>
+              תזכורת קצרה ב-WhatsApp שלכם מחכה מוכנה לכל אחד מהם. פותחים, לוחצים על שליחה ועוברים
+              לבא בתור.
+            </p>
+            <Link
+              href={`/dashboard/events/${event.id}/guests?send=reminder`}
+              className={buttonClass({ variant: 'outline', size: 'sm', className: 'mt-3' })}
+            >
+              <Icon name="whatsapp" />
+              שליחת תזכורות
+            </Link>
+          </Alert>
+        )}
 
         {rows.length === 0 && share}
 

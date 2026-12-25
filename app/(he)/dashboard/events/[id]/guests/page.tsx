@@ -40,6 +40,7 @@ interface GuestPageProps {
     guest?: string;
     count?: string;
     skipped?: string;
+    send?: string;
   }>;
 }
 
@@ -113,7 +114,7 @@ async function automaticWhatsAppReady(): Promise<boolean> {
 
 export default async function GuestPage({ params, searchParams }: GuestPageProps) {
   const { id } = await params;
-  const { saved = '', error = '', guest = '', count = '', skipped = '' } = await searchParams;
+  const { saved = '', error = '', guest = '', count = '', skipped = '', send } = await searchParams;
   const supabase = await createUserClient();
   const {
     data: { user },
@@ -350,6 +351,7 @@ export default async function GuestPage({ params, searchParams }: GuestPageProps
               eventTitle={event.title}
               guests={sendCenterGuests}
               premium={toolsEnabled}
+              initialKind={send === 'reminder' ? 'reminder' : 'invitation'}
             />
           )}
           <PremiumToolsPanel

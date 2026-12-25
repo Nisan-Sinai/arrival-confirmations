@@ -59,6 +59,25 @@ describe('WhatsAppSendCenter', () => {
     expect(screen.getByRole('button', { name: 'התחלת שליחה לכולם (1)' })).toBeInTheDocument();
   });
 
+  it('opens on the reminder, for those who have not answered, when linked to for that', () => {
+    // jsdom has no layout, so it has no scrollIntoView either.
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    render(
+      <WhatsAppSendCenter
+        eventId="e1"
+        eventTitle="הברית"
+        guests={[guest(), guest({ id: 'g2', fullName: 'שרה כהן', attendanceStatus: 'attending' })]}
+        premium
+        initialKind="reminder"
+      />,
+    );
+
+    expect(sendLink()).toHaveAttribute('href', '/share/guest/g1?kind=reminder');
+    expect(screen.getByRole('button', { name: 'התחלת שליחה לכולם (1)' })).toBeInTheDocument();
+    expect(scrolled).toHaveBeenCalledOnce();
+  });
+
   it('builds the bulk-send queue from the currently filtered unsent guests', async () => {
     window.localStorage.setItem('whatsapp-send-progress:e1:invitation', JSON.stringify(['g1']));
     render(
