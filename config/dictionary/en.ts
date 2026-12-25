@@ -16,6 +16,8 @@ export const en: Dictionary = {
     successAttending: "Your reply is in. We can't wait to see you!",
     successNotAttending: "You've let us know you can't make it. Thank you for telling us.",
     successMaybe: "We've got your reply. Let us know once you're sure.",
+    otherDeviceNote:
+      'Already replied from another device? A reply can only be changed from the device that sent it, or by the hosts.',
     updated: 'Your update has been saved.',
     genericAcknowledgement: 'Your reply has been received. Thank you!',
     networkError: "The request didn't go through because of a network problem. You can try again.",
@@ -184,6 +186,8 @@ export const en: Dictionary = {
       linkExpired: 'The link has expired. Request a new reset link.',
       passwordReused: 'That is your current password. Choose a new one.',
       passwordWeak: 'That password is too easy to guess. Choose another.',
+      passwordBreached:
+        'That password appears in public lists of passwords leaked from other sites. Choose another.',
       tooManyAttempts: 'Too many attempts. Please try again later.',
       signupFailed:
         'Your sign-up was not completed and no confirmation email was sent. Continue with Google, or try again later.',

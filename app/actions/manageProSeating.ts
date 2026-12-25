@@ -4,7 +4,6 @@ import { revalidatePath } from 'next/cache';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { getEventLicense } from '@/app/_lib/eventLicenses';
-import { isMonetizedEvent } from '@/app/_lib/plans';
 import { updateGuestsEach, updateGuestsTogether, type GuestChange } from '@/app/_lib/seatingWrites';
 import {
   autoAssignGuests,
@@ -16,7 +15,7 @@ import {
 } from '@/lib/proSeating';
 import { fetchAllRows } from '@/lib/server/allRows';
 import { createUserClient } from '@/lib/server/supabase';
-import { linkRepliesToGuests } from '@/services/rsvpStats';
+import { linkRepliesToGuests, seatsNeeded } from '@/services/rsvpStats';
 
 export interface ProSeatingState {
   readonly status: 'idle' | 'success' | 'error';
@@ -63,15 +62,10 @@ async function requireOwnedProEvent(eventId: string): Promise<OwnedProContext | 
   if (user === null) return null;
 
   const db = supabase as unknown as SupabaseClient;
-  const { data: event } = await db
-    .from('events')
-    .select('id, created_at')
-    .eq('id', eventId)
-    .maybeSingle();
+  const { data: event } = await db.from('events').select('id').eq('id', eventId).maybeSingle();
   if (event === null) return null;
 
-  const createdAt = (event as { created_at: string }).created_at;
-  const license = await getEventLicense(eventId, isMonetizedEvent(createdAt) ? 'trial' : 'legacy');
+  const license = await getEventLicense(eventId);
   if (license.plan !== 'pro' || license.status !== 'active') return null;
 
   return { db, eventId, userId: user.id };
@@ -332,23 +326,23 @@ export async function autoSeatGuestsAction(
     fetchAllRows('replies', (from, to) =>
       context.db
         .from('rsvps')
-        .select('id, guest_id, phone_normalized, attendance_status')
+        .select(
+          'id, guest_id, phone_normalized, attendance_status, adults_count, children_count, babies_count',
+        )
         .eq('event_id', eventId)
         .order('id')
         .range(from, to),
     ),
   ]);
   if (tablesError) return { status: 'error', message: 'טעינת נתוני ההושבה נכשלה.' };
-  const declined = new Set(
+  const replyByGuest = new Map(
     linkRepliesToGuests(
       replies,
       rawGuests.map((row) => ({
         id: String(row['id']),
         phone_normalized: String(row['phone_normalized']),
       })),
-    )
-      .filter((reply) => reply.attendance_status === 'not_attending')
-      .map((reply) => reply.guest_id),
+    ).map((reply) => [reply.guest_id, reply]),
   );
 
   const tables = ((rawTables ?? []) as Record<string, unknown>[]).map(
@@ -372,7 +366,10 @@ export async function autoSeatGuestsAction(
       ({
         id: String(row['id']),
         fullName: String(row['full_name']),
-        partySize: Number(row['party_size']),
+        partySize: seatsNeeded(
+          { partySize: Number(row['party_size']), seatLocked: row['seat_locked'] === true },
+          replyByGuest.get(String(row['id'])),
+        ),
         tableId: typeof row['table_id'] === 'string' ? row['table_id'] : null,
         tableName: typeof row['table_name'] === 'string' ? row['table_name'] : null,
         seatNumber: typeof row['seat_number'] === 'string' ? row['seat_number'] : null,
@@ -387,7 +384,7 @@ export async function autoSeatGuestsAction(
   );
   // A chair kept for a family that said it is not coming is one somebody else is missing.
   // A place the host locked is the host's decision, whatever the reply.
-  const invited = guests.filter((guest) => guest.seatLocked || !declined.has(guest.id));
+  const invited = guests.filter((guest) => guest.partySize > 0);
   const result = autoAssignGuests(tables, invited);
 
   // Seated first and cleared after, so that a failure half way leaves people at a table
@@ -455,6 +452,43 @@ export async function clearUnlockedSeatingAction(
   return { status: 'success', message: 'כל המקומות שאינם נעולים אופסו.' };
 }
 
+const SNAPSHOT_TABLE_COLUMNS = 'id, name, shape, capacity, zone, notes, sort_order';
+
+/** What a restore puts back, and no more: names and phone numbers stay in the guest list. */
+const SNAPSHOT_GUEST_COLUMNS = ['id', 'table_id', 'table_name', 'seat_number', 'seat_locked'];
+
+async function writeSnapshot(context: OwnedProContext, label: string): Promise<boolean> {
+  const [{ data: tables, error: tablesError }, guests] = await Promise.all([
+    context.db
+      .from('event_seating_tables')
+      .select(SNAPSHOT_TABLE_COLUMNS)
+      .eq('event_id', context.eventId)
+      .order('sort_order'),
+    readSeatingGuests(context),
+  ]);
+  if (tablesError) return false;
+
+  const { error } = await context.db.from('event_seating_snapshots').insert({
+    event_id: context.eventId,
+    label,
+    created_by: context.userId,
+    layout: {
+      tables: tables ?? [],
+      guests: guests.map((guest) =>
+        Object.fromEntries(SNAPSHOT_GUEST_COLUMNS.map((column) => [column, guest[column]])),
+      ),
+    },
+  });
+  return error === null;
+}
+
+const snapshotTime = () =>
+  new Intl.DateTimeFormat('he-IL', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone: 'Asia/Jerusalem',
+  }).format(new Date());
+
 export async function saveSeatingSnapshotAction(
   _previous: ProSeatingState,
   formData: FormData,
@@ -463,27 +497,130 @@ export async function saveSeatingSnapshotAction(
   const context = await requireOwnedProEvent(eventId);
   if (context === null) return denied();
 
-  const label =
-    boundedText(text(formData, 'snapshotLabel'), 120) ??
-    `סידור ${new Intl.DateTimeFormat('he-IL', { dateStyle: 'short', timeStyle: 'short' }).format(new Date())}`;
-  const [{ data: tables, error: tablesError }, guests] = await Promise.all([
-    context.db
-      .from('event_seating_tables')
-      .select('id, name, shape, capacity, zone, notes, sort_order')
-      .eq('event_id', eventId)
-      .order('sort_order'),
-    readSeatingGuests(context),
-  ]);
-  if (tablesError) return { status: 'error', message: 'יצירת נקודת השחזור נכשלה.' };
-
-  const { error } = await context.db.from('event_seating_snapshots').insert({
-    event_id: eventId,
-    label,
-    created_by: context.userId,
-    layout: { tables: tables ?? [], guests },
-  });
-  if (error) return { status: 'error', message: 'שמירת נקודת השחזור נכשלה.' };
+  const label = boundedText(text(formData, 'snapshotLabel'), 120) ?? `סידור ${snapshotTime()}`;
+  if (!(await writeSnapshot(context, label))) {
+    return { status: 'error', message: 'שמירת נקודת השחזור נכשלה.' };
+  }
 
   revalidate(eventId);
   return { status: 'success', message: `נקודת השחזור „${label}” נשמרה.` };
+}
+
+/** Puts the tables and the places back the way a restore point kept them. */
+export async function restoreSeatingSnapshotAction(
+  _previous: ProSeatingState,
+  formData: FormData,
+): Promise<ProSeatingState> {
+  const eventId = text(formData, 'eventId');
+  const context = await requireOwnedProEvent(eventId);
+  if (context === null) return denied();
+  const { db } = context;
+
+  const [{ data: snapshot }, { data: currentTables, error: tablesError }, currentGuests] =
+    await Promise.all([
+      db
+        .from('event_seating_snapshots')
+        .select('label, layout')
+        .eq('event_id', eventId)
+        .eq('id', text(formData, 'snapshotId'))
+        .maybeSingle(),
+      db.from('event_seating_tables').select('id, name').eq('event_id', eventId),
+      readSeatingGuests(context),
+    ]);
+  if (snapshot === null || tablesError) {
+    return { status: 'error', message: 'נקודת השחזור לא נמצאה.' };
+  }
+
+  // The way back from the way back, taken before anything is touched.
+  if (!(await writeSnapshot(context, `לפני שחזור ${snapshotTime()}`))) {
+    return { status: 'error', message: 'שמירת המצב הנוכחי נכשלה, ולכן דבר לא שונה.' };
+  }
+  const interrupted: ProSeatingState = {
+    status: 'error',
+    message: 'השחזור נעצר באמצע. המצב הקודם שמור בנקודת השחזור „לפני שחזור”, ואפשר לחזור אליו.',
+  };
+
+  const { tables, guests } = snapshot.layout as {
+    readonly tables: readonly { readonly id: string; readonly name: string }[];
+    readonly guests: readonly Record<string, unknown>[];
+  };
+  const savedTables = new Map(tables.map((table) => [table.id, table]));
+  const nowTables = currentTables as { id: string; name: string }[];
+
+  const added = nowTables.filter(({ id }) => !savedTables.has(id)).map(({ id }) => id);
+  if (added.length > 0) {
+    const { error: freeError } = await db
+      .from('guests')
+      .update({ table_id: null, table_name: null, seat_number: null })
+      .eq('event_id', eventId)
+      .in('table_id', added);
+    if (freeError) return interrupted;
+    const { error } = await db
+      .from('event_seating_tables')
+      .delete()
+      .eq('event_id', eventId)
+      .in('id', added);
+    if (error) return interrupted;
+  }
+
+  // Two tables that traded names cannot trade them back one at a time, because a name is
+  // taken once in an event. Each one that changed steps aside to a name of its own first.
+  for (const { id, name } of nowTables) {
+    const saved = savedTables.get(id);
+    if (saved === undefined || saved.name === name) continue;
+    const { error } = await db
+      .from('event_seating_tables')
+      .update({ name: id })
+      .eq('event_id', eventId)
+      .eq('id', id);
+    if (error) return interrupted;
+  }
+  if (tables.length > 0) {
+    const { error } = await db.from('event_seating_tables').upsert(
+      tables.map((table) => ({
+        ...table,
+        event_id: eventId,
+        updated_at: new Date().toISOString(),
+      })),
+      { onConflict: 'id' },
+    );
+    if (error) return interrupted;
+  }
+
+  const savedGuests = new Map(guests.map((guest) => [guest['id'], guest]));
+  const changes: GuestChange[] = [];
+  let newer = 0;
+  for (const guest of currentGuests) {
+    const saved = savedGuests.get(guest['id']);
+    if (saved === undefined) {
+      newer += 1;
+      continue;
+    }
+    const values = {
+      table_id: saved['table_id'],
+      table_name: saved['table_name'],
+      seat_number: saved['seat_number'],
+      seat_locked: saved['seat_locked'],
+    };
+    // Compared with nothing for a table that was removed just now, along with its guests.
+    const freed = added.includes(String(guest['table_id']));
+    const differs = Object.entries(values).some(
+      ([key, value]) => (freed && key !== 'seat_locked' ? null : guest[key]) !== value,
+    );
+    if (differs) changes.push({ id: String(guest['id']), values });
+  }
+  if (!(await updateGuestsEach(db, eventId, changes))) return interrupted;
+
+  revalidate(eventId);
+  return {
+    status: 'success',
+    message: `הסידור „${snapshot.label}” שוחזר. המצב שלפני השחזור נשמר גם הוא.`,
+    ...(newer > 0 && {
+      details: [
+        newer === 1
+          ? 'מוזמן אחד נוסף לרשימה אחרי שהסידור נשמר, ולכן מקומו לא שונה.'
+          : `${newer} מוזמנים נוספו לרשימה אחרי שהסידור נשמר, ולכן מקומם לא שונה.`,
+      ],
+    }),
+  };
 }

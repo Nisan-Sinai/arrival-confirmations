@@ -3,8 +3,10 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
+import { refreshInvitations } from '@/app/_lib/invitationCache';
 import { readEventLinks } from '@/app/_lib/eventLinks';
 import { isEventType } from '@/config/eventTypes';
+import { daysUntilEvent } from '@/lib/eventDate';
 import { createUserClient } from '@/lib/server/supabase';
 import { generateRawToken } from '@/lib/server/tokens';
 import type { Database } from '@/types/database.types';
@@ -89,7 +91,8 @@ function parseEventForm(formData: FormData): ParsedEvent {
       hosts_names: hostsNames ?? '',
       honoree_display_name: honoree ?? '',
       event_date: eventDate ?? '',
-      event_type: isEventType(eventType) ? eventType : 'other',
+      // Left out rather than guessed, so that the form comes back still asking for it.
+      ...(isEventType(eventType) && { event_type: eventType }),
       venue_name: venueName ?? '',
       address: address ?? '',
       ceremony_time: optional(formData.get('ceremonyTime')),
@@ -162,6 +165,11 @@ export async function createEventAction(
   formData: FormData,
 ): Promise<EventFormState> {
   const { values, errors } = parseEventForm(formData);
+  // Last year's date is a slip that nobody sees until a guest opens the invitation. Only
+  // for a new event: one that has taken place can still be corrected.
+  if (!('eventDate' in errors) && (daysUntilEvent(values.event_date ?? null) ?? 0) < 0) {
+    errors['eventDate'] = 'התאריך הזה כבר עבר. בדקו את היום ואת השנה.';
+  }
   if (Object.keys(errors).length > 0) {
     return { status: 'error', message: '', fieldErrors: errors, values };
   }
@@ -239,6 +247,6 @@ export async function updateEventAction(
   // should not have to wait it out.
   revalidatePath('/dashboard');
   revalidatePath(`/dashboard/events/${eventId}`);
-  revalidatePath('/e', 'layout');
+  refreshInvitations();
   redirect(`/dashboard/events/${eventId}`);
 }

@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 
 import { getDictionary } from '@/config/dictionary';
 import { defaultLocale, isLocale, localePath, type Locale } from '@/lib/i18n';
+import { isBreachedPassword } from '@/lib/server/breachedPassword';
 import { resolveClientIpHash } from '@/lib/server/ip';
 import { createPrivilegedClient, createUserClient } from '@/lib/server/supabase';
 import { hashIdentity, TOKEN_PURPOSES } from '@/lib/server/tokens';
@@ -187,6 +188,9 @@ export async function signUpAction(
 
   const refused = await refusedAttempt('sign-up', email, locale);
   if (refused !== null) return { status: 'error', message: refused, email };
+  if (await isBreachedPassword(password)) {
+    return { status: 'error', message: auth.errors.passwordBreached, email };
+  }
 
   const supabase = await createUserClient();
   const { data, error } = await supabase.auth.signUp({
@@ -293,6 +297,9 @@ export async function updatePasswordAction(
   } = await supabase.auth.getUser();
   if (user === null) {
     return { status: 'error', message: auth.errors.linkExpired };
+  }
+  if (await isBreachedPassword(password)) {
+    return { status: 'error', message: auth.errors.passwordBreached };
   }
 
   const { error } = await supabase.auth.updateUser({ password });

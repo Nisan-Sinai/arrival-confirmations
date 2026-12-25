@@ -85,7 +85,7 @@ export function WhatsAppSendCenter({
   eventId: string;
   eventTitle: string;
   guests: readonly SendCenterGuest[];
-  /** Premium/Pro (or a legacy event) unlock templates, filtering and bulk progress. */
+  /** Premium/Pro unlock templates, filtering and bulk progress. */
   premium: boolean;
 }) {
   const [kind, setKind] = useState<PremiumMessageKind>('invitation');

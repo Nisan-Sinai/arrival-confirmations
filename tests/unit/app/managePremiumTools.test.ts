@@ -6,7 +6,8 @@ let db: ReturnType<typeof fakeSupabase>;
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('@/lib/server/supabase', () => ({ createUserClient: () => Promise.resolve(db.client) }));
-vi.mock('@/app/_lib/eventLicenses', () => ({
+vi.mock('@/app/_lib/eventLicenses', async (original) => ({
+  ...(await original<typeof import('@/app/_lib/eventLicenses')>()),
   getEventLicense: () => Promise.resolve({ plan: 'premium', status: 'active' }),
 }));
 

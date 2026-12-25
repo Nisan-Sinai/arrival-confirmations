@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
+import { getEventLicense, replyQuota } from '@/app/_lib/eventLicenses';
 import { buttonClass } from '@/components/ui/button';
 import { Badge, EmptyState } from '@/components/ui/feedback';
 import { Icon } from '@/components/ui/icons';
@@ -9,6 +10,7 @@ import { Container } from '@/components/ui/layout';
 import { BackLink, MetaItem, PageHeader } from '@/components/ui/page-header';
 import { StatCard } from '@/components/ui/stat';
 import { getEventTypePreset } from '@/config/eventTypes';
+import { ReplyQuotaAlert } from '@/features/admin/PlanActivation';
 import { PrintButton } from '@/features/admin/PrintButton';
 import { ReplyTrendCard } from '@/features/admin/ReplyTrendCard';
 import { ResponseRateTile } from '@/features/admin/ResponseRateTile';
@@ -91,7 +93,8 @@ export default async function EventRsvpsPage({ params }: { params: Promise<{ id:
     .maybeSingle();
   if (event === null) notFound();
 
-  const [rows, guests] = await Promise.all([
+  const [license, rows, guests] = await Promise.all([
+    getEventLicense(id),
     fetchAllRows('replies', (from, to) =>
       supabase
         .from('rsvps')
@@ -170,8 +173,20 @@ export default async function EventRsvpsPage({ params }: { params: Promise<{ id:
           }
           actions={
             <>
-              {/* Printing is only worth offering once there is a list to print. */}
-              {rows.length > 0 && <PrintButton />}
+              {/* Both are only worth offering once there is a list to take away. */}
+              {rows.length > 0 && (
+                <>
+                  <PrintButton />
+                  <a
+                    href={`/dashboard/events/${event.id}/replies.csv`}
+                    download
+                    className={buttonClass({ variant: 'outline' })}
+                  >
+                    <Icon name="download" />
+                    ייצוא ל-Excel
+                  </a>
+                </>
+              )}
               <Link
                 href={`/dashboard/events/${event.id}/guests`}
                 className={buttonClass({ variant: 'outline' })}
@@ -188,6 +203,15 @@ export default async function EventRsvpsPage({ params }: { params: Promise<{ id:
               </Link>
             </>
           }
+        />
+
+        <ReplyQuotaAlert
+          quota={replyQuota(license, rows.length)}
+          license={license}
+          eventTitle={event.title}
+          publicId={event.public_id}
+          accountEmail={user.email}
+          className="mt-6"
         />
 
         {rows.length === 0 && share}

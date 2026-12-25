@@ -12,7 +12,7 @@ import type { Json } from '@/types/database.types';
 export interface EventLicenseSnapshot {
   readonly eventId: string;
   readonly plan: PlanCode;
-  readonly status: LicenseStatus | 'legacy';
+  readonly status: LicenseStatus;
   readonly priceAgorot: number;
   readonly paymentMethod: PaymentMethod | null;
   readonly paymentReference: string | null;
@@ -41,13 +41,7 @@ function numberValue(value: Json | undefined): number | null {
 }
 
 function isPlanCode(value: string | null): value is PlanCode {
-  return (
-    value === 'trial' ||
-    value === 'basic' ||
-    value === 'premium' ||
-    value === 'pro' ||
-    value === 'legacy'
-  );
+  return value === 'trial' || value === 'basic' || value === 'premium' || value === 'pro';
 }
 
 function isLicenseStatus(value: string | null): value is LicenseStatus {
@@ -70,21 +64,8 @@ function isPaymentMethod(value: string | null): value is PaymentMethod {
   );
 }
 
-function legacyEventLicense(eventId: string): EventLicenseSnapshot {
-  return {
-    eventId,
-    plan: 'legacy',
-    status: 'legacy',
-    priceAgorot: 0,
-    paymentMethod: null,
-    paymentReference: null,
-    notes: null,
-    changedAt: null,
-    changedBy: null,
-  };
-}
-
-export function trialEventLicense(eventId: string): EventLicenseSnapshot {
+/** What an event is on until the platform owner records a plan for it, whatever its age. */
+function trialEventLicense(eventId: string): EventLicenseSnapshot {
   return {
     eventId,
     plan: 'trial',
@@ -103,7 +84,7 @@ function parseLicenseRow(row: LicenseAuditRow): EventLicenseSnapshot | null {
 
   const plan = stringValue(row.metadata['plan']);
   const status = stringValue(row.metadata['status']);
-  if (!isPlanCode(plan) || plan === 'legacy' || !isLicenseStatus(status)) return null;
+  if (!isPlanCode(plan) || !isLicenseStatus(status)) return null;
 
   const paymentMethod = stringValue(row.metadata['payment_method']);
 
@@ -122,14 +103,10 @@ function parseLicenseRow(row: LicenseAuditRow): EventLicenseSnapshot | null {
 
 export async function getEventLicenses(
   eventIds: readonly string[],
-  fallback: 'legacy' | 'trial' = 'legacy',
 ): Promise<Map<string, EventLicenseSnapshot>> {
   const result = new Map<string, EventLicenseSnapshot>();
   for (const eventId of eventIds) {
-    result.set(
-      eventId,
-      fallback === 'trial' ? trialEventLicense(eventId) : legacyEventLicense(eventId),
-    );
+    result.set(eventId, trialEventLicense(eventId));
   }
   if (eventIds.length === 0) return result;
 
@@ -146,32 +123,25 @@ export async function getEventLicenses(
     return result;
   }
 
-  for (const row of data ?? []) {
-    if (row.entity_id === null) continue;
-    const current = result.get(row.entity_id);
-    if (current?.changedAt !== null) continue;
+  // Newest first, so the first one that can be read is the one in force.
+  for (const row of data) {
     const parsed = parseLicenseRow(row);
-    if (parsed !== null) result.set(row.entity_id, parsed);
+    if (parsed !== null && result.get(parsed.eventId)!.changedAt === null) {
+      result.set(parsed.eventId, parsed);
+    }
   }
 
   return result;
 }
 
-export async function getEventLicense(
-  eventId: string,
-  fallback: 'legacy' | 'trial' = 'legacy',
-): Promise<EventLicenseSnapshot> {
-  const licenses = await getEventLicenses([eventId], fallback);
-  return (
-    licenses.get(eventId) ??
-    (fallback === 'trial' ? trialEventLicense(eventId) : legacyEventLicense(eventId))
-  );
+export async function getEventLicense(eventId: string): Promise<EventLicenseSnapshot> {
+  return (await getEventLicenses([eventId])).get(eventId)!;
 }
 
 export async function recordEventLicense(input: {
   readonly eventId: string;
   readonly adminUserId: string;
-  readonly plan: Exclude<PlanCode, 'legacy'>;
+  readonly plan: PlanCode;
   readonly status: LicenseStatus;
   readonly priceAgorot: number;
   readonly paymentMethod: PaymentMethod | null;
@@ -198,9 +168,13 @@ export async function recordEventLicense(input: {
   if (error) throw new Error(`event license write failed: ${error.code}`);
 }
 
+/** The send centre, imports, branding and seating: Premium and Pro, while they are paid for. */
+export function hasPremiumTools(license: EventLicenseSnapshot): boolean {
+  return (license.plan === 'premium' || license.plan === 'pro') && license.status === 'active';
+}
+
 function attendeeLimitForLicense(license: EventLicenseSnapshot): number {
-  if (license.plan === 'legacy') return 5_000;
-  return getPlanDefinition(license.plan)?.attendeeLimit ?? 0;
+  return getPlanDefinition(license.plan)!.attendeeLimit;
 }
 
 export function canAcceptRsvp(
@@ -224,4 +198,24 @@ export function canAcceptRsvp(
     return false;
   }
   return alreadyExists || currentRsvpCount < attendeeLimitForLicense(license);
+}
+
+export interface ReplyQuota {
+  readonly used: number;
+  readonly limit: number;
+  /** `closed` is a plan that was cancelled, refunded or not paid for yet: no reply gets in. */
+  readonly state: 'open' | 'near' | 'full' | 'closed';
+}
+
+/**
+ * How close an event is to turning its guests away.
+ *
+ * From four fifths of the limit, because a plan is changed by a person after a message and
+ * not at the press of a button, and a guest who is refused rarely tries twice.
+ */
+export function replyQuota(license: EventLicenseSnapshot, used: number): ReplyQuota {
+  const limit = attendeeLimitForLicense(license);
+  if (!canAcceptRsvp(license, 0, true)) return { used, limit, state: 'closed' };
+  if (used >= limit) return { used, limit, state: 'full' };
+  return { used, limit, state: used >= limit * 0.8 ? 'near' : 'open' };
 }

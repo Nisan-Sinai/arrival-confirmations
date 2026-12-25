@@ -1,12 +1,10 @@
 import { getPlanDefinition, type LicenseStatus, type PlanCode } from '@/app/_lib/plans';
 
-export type EditablePlan = Exclude<PlanCode, 'legacy'>;
-
 interface NormalizeLicenseChangeInput {
-  readonly plan: EditablePlan;
+  readonly plan: PlanCode;
   readonly submittedStatus: LicenseStatus;
   readonly submittedPrice: string | null;
-  readonly previousPlan: EditablePlan | null;
+  readonly previousPlan: PlanCode | null;
   readonly previousPriceAgorot: number | null;
 }
 

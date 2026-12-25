@@ -1,11 +1,9 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
 import { cookies, headers } from 'next/headers';
 
 import { canAcceptRsvp, getEventLicense } from '@/app/_lib/eventLicenses';
 import { forgetDeletedReply } from '@/app/_lib/guestReply';
-import { isMonetizedEvent } from '@/app/_lib/plans';
 import { appConfig } from '@/config/event.config';
 import { UI_MESSAGES } from '@/config/messages';
 import { resolveClientIpHash } from '@/lib/server/ip';
@@ -32,10 +30,20 @@ export interface RsvpFormState {
   readonly message: string;
   readonly fieldErrors: Record<string, string>;
   readonly values?: RsvpFormValues;
+  readonly note?: string;
 }
 
 const RATE_LIMIT_PER_WINDOW = 5;
 const RATE_LIMIT_WINDOW_SECONDS = 300;
+
+/**
+ * What one connection may send to one event, whichever numbers it answers for. Room enough
+ * for a family on one router, and for an office that was invited together.
+ */
+const SOURCE_LIMITS = [
+  { name: 'hour', limit: 60, seconds: 60 * 60 },
+  { name: 'day', limit: 200, seconds: 24 * 60 * 60 },
+] as const;
 
 const raw = (formData: FormData, key: string): string => {
   const value = formData.get(key);
@@ -107,7 +115,7 @@ export async function submitRsvpAction(
 
   const { data: event, error: eventError } = await supabase
     .from('events')
-    .select('id, created_at')
+    .select('id')
     .eq('id', eventId)
     .eq('is_active', true)
     .maybeSingle();
@@ -115,9 +123,8 @@ export async function submitRsvpAction(
     return { status: 'error', message: UI_MESSAGES.errors.genericBody, fieldErrors: {}, values };
   }
 
-  const fallback = isMonetizedEvent(event.created_at) ? 'trial' : 'legacy';
   const [license, countResult, existingResult] = await Promise.all([
-    getEventLicense(event.id, fallback),
+    getEventLicense(event.id),
     supabase.from('rsvps').select('id', { count: 'exact', head: true }).eq('event_id', event.id),
     supabase
       .from('rsvps')
@@ -145,15 +152,22 @@ export async function submitRsvpAction(
   }
 
   const { hash: ipHash } = resolveClientIpHash(await headers());
-  const bucket = `rsvp:${ipHash}:${hashIdentity(submission.phone, TOKEN_PURPOSES.rateLimit)}`;
+  const limits = await Promise.all([
+    supabase.rpc('consume_rate_limit', {
+      p_bucket_key: `rsvp:${ipHash}:${hashIdentity(submission.phone, TOKEN_PURPOSES.rateLimit)}`,
+      p_limit: RATE_LIMIT_PER_WINDOW,
+      p_window_seconds: RATE_LIMIT_WINDOW_SECONDS,
+    }),
+    ...SOURCE_LIMITS.map(({ name, limit, seconds }) =>
+      supabase.rpc('consume_rate_limit', {
+        p_bucket_key: `rsvp-source-${name}:${event.id}:${ipHash}`,
+        p_limit: limit,
+        p_window_seconds: seconds,
+      }),
+    ),
+  ]);
 
-  const { data: limit } = await supabase.rpc('consume_rate_limit', {
-    p_bucket_key: bucket,
-    p_limit: RATE_LIMIT_PER_WINDOW,
-    p_window_seconds: RATE_LIMIT_WINDOW_SECONDS,
-  });
-
-  if (limit?.[0]?.allowed === false) {
+  if (limits.some(({ data }) => data?.[0]?.allowed === false)) {
     return { status: 'error', message: UI_MESSAGES.rsvp.rateLimited, fieldErrors: {}, values };
   }
 
@@ -189,7 +203,8 @@ export async function submitRsvpAction(
   const cookieStore = await cookies();
   const cookieName = replyCookieName(event.id, submission.phone);
   const held = cookieStore.get(cookieName)?.value;
-  const updateToken = isWellFormedRawToken(held)
+  const knownDevice = isWellFormedRawToken(held);
+  const updateToken = knownDevice
     ? { raw: held, hash: hashToken(held, TOKEN_PURPOSES.update) }
     : issueToken(TOKEN_PURPOSES.update);
 
@@ -233,11 +248,13 @@ export async function submitRsvpAction(
     path: '/e',
     maxAge: appConfig.updateTokenTtlDays * 24 * 60 * 60,
   });
-  revalidatePath('/e', 'layout');
 
   return {
     status: 'success',
     message: successMessage(submission.attendanceStatus),
     fieldErrors: {},
+    // Said to everyone who answers from a new device, so that it does not tell a stranger
+    // whether the number had answered before.
+    ...(knownDevice ? {} : { note: UI_MESSAGES.rsvp.otherDeviceNote }),
   };
 }

@@ -21,7 +21,7 @@ const PLAN_SEQUENCE = [
   'pro',
   'trial',
   'basic',
-] as const satisfies readonly Exclude<PlanCode, 'legacy'>[];
+] as const satisfies readonly PlanCode[];
 const EVENT_TYPES = ['wedding', 'bar_mitzvah', 'brit_mila', 'birthday', 'other'] as const;
 const PAYMENT_METHODS = ['phone', 'bit', 'bank_transfer', 'cash', 'other'] as const;
 

@@ -2,9 +2,8 @@ import { NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
-import { getEventLicense } from '@/app/_lib/eventLicenses';
+import { getEventLicense, hasPremiumTools } from '@/app/_lib/eventLicenses';
 import { loadPlatformWhatsAppSettings } from '@/app/_lib/platformWhatsAppSettings';
-import { isMonetizedEvent } from '@/app/_lib/plans';
 import {
   canClaimWhatsAppMessage,
   readWhatsAppCloudConfig,
@@ -45,13 +44,6 @@ interface ExistingMessageRow {
 
 type BatchResultStatus = 'sent' | 'failed' | 'already_sent' | 'in_progress' | 'invalid';
 
-function toolsEnabled(license: Awaited<ReturnType<typeof getEventLicense>>): boolean {
-  return (
-    license.plan === 'legacy' ||
-    ((license.plan === 'premium' || license.plan === 'pro') && license.status === 'active')
-  );
-}
-
 function safeErrorCode(error: unknown): string {
   if (!(error instanceof Error)) return 'send_failed';
   return /^[a-z0-9_]+$/i.test(error.message) ? error.message.slice(0, 200) : 'send_failed';
@@ -76,7 +68,7 @@ export async function POST(
   const userDb = userClient as unknown as SupabaseClient;
   const { data: event, error: eventError } = await userDb
     .from('events')
-    .select('id, title, created_at, is_active')
+    .select('id, title, is_active')
     .eq('id', eventId)
     .maybeSingle();
 
@@ -84,11 +76,7 @@ export async function POST(
     return NextResponse.json({ error: 'event_not_found' }, { status: 404 });
   }
 
-  const license = await getEventLicense(
-    event.id,
-    isMonetizedEvent(event.created_at) ? 'trial' : 'legacy',
-  );
-  if (!toolsEnabled(license)) {
+  if (!hasPremiumTools(await getEventLicense(event.id))) {
     return NextResponse.json({ error: 'premium_required' }, { status: 403 });
   }
 

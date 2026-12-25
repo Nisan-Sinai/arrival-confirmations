@@ -31,11 +31,19 @@ function renderForm(result: EventFormState = IDLE, defaults = {}) {
 const submit = (label = 'יצירת אירוע') => screen.getByRole('button', { name: label });
 
 describe('EventForm', () => {
-  it('defaults to the neutral event type', () => {
+  it('leaves the event type for the host to choose, in neutral words until then', () => {
     renderForm();
 
-    expect(screen.getByLabelText(/סוג האירוע/)).toHaveValue('other');
+    expect(screen.getByLabelText(/סוג האירוע/)).toHaveValue('');
+    expect(screen.getByRole('option', { name: 'בחרו סוג אירוע' })).toBeDisabled();
     expect(screen.getByLabelText(/שם החוגג/)).toBeInTheDocument();
+  });
+
+  it('does not offer "nothing" for an event that has a type', () => {
+    renderForm(IDLE, { event_type: 'wedding' });
+
+    expect(screen.getByLabelText(/סוג האירוע/)).toHaveValue('wedding');
+    expect(screen.queryByRole('option', { name: 'בחרו סוג אירוע' })).not.toBeInTheDocument();
   });
 
   /** The preset supplies wording only; every concrete value still lives on the row. */

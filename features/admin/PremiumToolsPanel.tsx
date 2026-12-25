@@ -17,7 +17,7 @@ import { DisclosureSection } from '@/features/admin/DisclosureSection';
 import { PHONE_ROW, ProSeatingStudio } from '@/features/admin/ProSeatingStudio';
 import { VisualSeatingFloor } from '@/features/admin/VisualSeatingFloor';
 import { seatingSummary } from '@/lib/premiumEventTools';
-import type { ProSeatingGuest, ProSeatingTable } from '@/lib/proSeating';
+import type { ProSeatingGuest, ProSeatingTable, SeatingSnapshot } from '@/lib/proSeating';
 import type { PremiumAttendanceStatus } from '@/lib/premiumWhatsApp';
 
 const INITIAL: PremiumToolState = { status: 'idle', message: '' };
@@ -63,7 +63,7 @@ export function PremiumToolsPanel({
   isPro,
   attendeeLimit,
   seatingTables,
-  snapshotCount,
+  snapshots,
   locked = false,
 }: {
   eventId: string;
@@ -72,7 +72,7 @@ export function PremiumToolsPanel({
   isPro: boolean;
   attendeeLimit: number;
   seatingTables: readonly ProSeatingTable[];
-  snapshotCount: number;
+  snapshots: readonly SeatingSnapshot[];
   /** A host without an active paid plan sees the whole suite, greyed and inert, above a
    * single upgrade prompt — the product behind glass rather than a feature list. */
   readonly locked?: boolean;
@@ -193,7 +193,7 @@ export function PremiumToolsPanel({
             eventId={eventId}
             guests={guests}
             tables={seatingTables}
-            snapshotCount={snapshotCount}
+            snapshots={snapshots}
           />
         </>
       ) : (

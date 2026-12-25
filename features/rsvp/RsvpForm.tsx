@@ -179,6 +179,9 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
             {UI_MESSAGES.rsvp.successTitle}
           </h2>
           <p className="text-muted-foreground mt-3 leading-relaxed">{state.message}</p>
+          {state.note !== undefined && (
+            <p className="text-muted-foreground mt-3 text-sm leading-relaxed">{state.note}</p>
+          )}
         </div>
 
         {/*
@@ -215,7 +218,7 @@ export function RsvpForm({ eventId, sideALabel, sideBLabel, calendar }: RsvpForm
 
         <p className="text-muted-foreground mt-5 text-sm leading-relaxed">
           התוכניות השתנו? פותחים שוב את הקישור מאותו מכשיר ושולחים את הטופס עם אותו מספר טלפון,
-          והתשובה מתעדכנת. ממכשיר אחר, או אם כבר עניתם בעבר ממקום אחר, פנו לבעלי האירוע.
+          והתשובה מתעדכנת.
         </p>
       </Card>
     );

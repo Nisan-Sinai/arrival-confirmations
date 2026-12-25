@@ -1,3 +1,5 @@
+import { buildCsv } from '@/lib/csv';
+
 export const TABLE_SHAPES = ['round', 'rectangle', 'square', 'banquet'] as const;
 export type TableShape = (typeof TABLE_SHAPES)[number];
 
@@ -27,6 +29,12 @@ export interface ProSeatingTable {
   readonly zone: string | null;
   readonly notes: string | null;
   readonly sortOrder: number;
+}
+
+/** A saved arrangement, as the host picks it from a list. */
+export interface SeatingSnapshot {
+  readonly id: string;
+  readonly label: string;
 }
 
 export interface ProSeatingGuest {
@@ -243,12 +251,6 @@ export function autoAssignGuests(
   };
 }
 
-function csvCell(value: string | number): string {
-  const text = String(value);
-  if (!/[",\n\r]/.test(text)) return text;
-  return `"${text.replaceAll('"', '""')}"`;
-}
-
 export function buildSeatingCsv(
   guests: readonly ProSeatingGuest[],
   tables: readonly ProSeatingTable[],
@@ -288,5 +290,5 @@ export function buildSeatingCsv(
       }),
   ];
 
-  return `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
+  return buildCsv(rows);
 }

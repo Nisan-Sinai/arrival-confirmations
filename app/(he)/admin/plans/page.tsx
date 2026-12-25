@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { updateEventLicenseAction } from '@/app/actions/manageLicense';
-import { getEventLicenses, trialEventLicense } from '@/app/_lib/eventLicenses';
+import { getEventLicenses } from '@/app/_lib/eventLicenses';
 import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_METHODS,
@@ -10,7 +10,6 @@ import {
   formatPlanPrice,
   getPlanDefinition,
   getPlanLabel,
-  isMonetizedEvent,
   type LicenseStatus,
 } from '@/app/_lib/plans';
 import { Button } from '@/components/ui/button';
@@ -37,11 +36,11 @@ function statusLabel(status: string): string {
   if (status === 'active') return 'פעיל';
   if (status === 'cancelled') return 'בוטל';
   if (status === 'refunded') return 'הוחזר';
-  return 'אירוע קיים';
+  return status;
 }
 
 function statusTone(status: string): 'neutral' | 'success' | 'warning' | 'danger' | 'gold' {
-  if (status === 'active' || status === 'legacy') return 'success';
+  if (status === 'active') return 'success';
   if (status === 'trial') return 'gold';
   if (status === 'pending_payment') return 'warning';
   if (status === 'cancelled' || status === 'refunded') return 'danger';
@@ -74,12 +73,6 @@ export default async function AdminPlansPage({ searchParams }: AdminPlansPagePro
   );
   const eventRows = events ?? [];
   const licenses = await getEventLicenses(eventRows.map((event) => event.id));
-  for (const event of eventRows) {
-    const current = licenses.get(event.id);
-    if (current?.changedAt === null && isMonetizedEvent(event.created_at)) {
-      licenses.set(event.id, trialEventLicense(event.id));
-    }
-  }
 
   const updatedEvent = updated === '' ? undefined : eventRows.find((event) => event.id === updated);
   const updatedLicense = updatedEvent === undefined ? undefined : licenses.get(updatedEvent.id);
@@ -157,11 +150,10 @@ export default async function AdminPlansPage({ searchParams }: AdminPlansPagePro
           <ul className="mt-5 space-y-3">
             {filtered.map((event) => {
               const license = licenses.get(event.id);
-              const currentPlan = license?.plan ?? 'legacy';
-              const currentStatus = license?.status ?? 'legacy';
-              const formPlan = currentPlan === 'legacy' ? 'basic' : currentPlan;
+              const currentPlan = license?.plan ?? 'trial';
+              const currentStatus = license?.status ?? 'trial';
               const defaultPrice =
-                license?.priceAgorot ?? getPlanDefinition(formPlan)?.priceAgorot ?? 0;
+                license?.priceAgorot ?? getPlanDefinition(currentPlan)?.priceAgorot ?? 0;
               const ownerEmail =
                 event.owner_user_id === null
                   ? 'ללא בעלים'
@@ -191,25 +183,14 @@ export default async function AdminPlansPage({ searchParams }: AdminPlansPagePro
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
-                        {currentPlan === 'legacy' ? (
-                          <Badge tone="success">ללא חיוב</Badge>
-                        ) : (
-                          <>
-                            <Badge
-                              tone={
-                                currentPlan === 'premium' || currentPlan === 'pro'
-                                  ? 'gold'
-                                  : 'neutral'
-                              }
-                            >
-                              {getPlanLabel(currentPlan)} ·{' '}
-                              {formatPlanPrice(license?.priceAgorot ?? 0)}
-                            </Badge>
-                            <Badge tone={statusTone(currentStatus)}>
-                              {statusLabel(currentStatus)}
-                            </Badge>
-                          </>
-                        )}
+                        <Badge
+                          tone={
+                            currentPlan === 'premium' || currentPlan === 'pro' ? 'gold' : 'neutral'
+                          }
+                        >
+                          {getPlanLabel(currentPlan)} · {formatPlanPrice(license?.priceAgorot ?? 0)}
+                        </Badge>
+                        <Badge tone={statusTone(currentStatus)}>{statusLabel(currentStatus)}</Badge>
                         {!event.is_active && <Badge tone="warning">הזמנה בטיוטה</Badge>}
                       </div>
                     </div>
@@ -240,7 +221,7 @@ export default async function AdminPlansPage({ searchParams }: AdminPlansPagePro
                           drawn with, and the next save quietly put those back. */}
                       <form
                         key={[
-                          formPlan,
+                          currentPlan,
                           currentStatus,
                           defaultPrice,
                           license?.paymentMethod,
@@ -250,7 +231,7 @@ export default async function AdminPlansPage({ searchParams }: AdminPlansPagePro
                         className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 lg:grid-cols-6 lg:gap-x-4"
                       >
                         <input type="hidden" name="eventId" value={event.id} />
-                        <input type="hidden" name="currentPlan" value={formPlan} />
+                        <input type="hidden" name="currentPlan" value={currentPlan} />
                         <input
                           type="hidden"
                           name="currentPriceAgorot"
@@ -259,7 +240,7 @@ export default async function AdminPlansPage({ searchParams }: AdminPlansPagePro
                         <input type="hidden" name="q" value={q} />
 
                         <Field label="מסלול" className="col-span-2">
-                          <Select name="plan" defaultValue={formPlan}>
+                          <Select name="plan" defaultValue={currentPlan}>
                             {PLAN_CATALOG.map((plan) => (
                               <option key={plan.code} value={plan.code}>
                                 {plan.name} — {formatPlanPrice(plan.priceAgorot)}
@@ -269,10 +250,7 @@ export default async function AdminPlansPage({ searchParams }: AdminPlansPagePro
                         </Field>
 
                         <Field label="סטטוס">
-                          <Select
-                            name="status"
-                            defaultValue={currentStatus === 'legacy' ? 'active' : currentStatus}
-                          >
+                          <Select name="status" defaultValue={currentStatus}>
                             {(
                               [
                                 'trial',

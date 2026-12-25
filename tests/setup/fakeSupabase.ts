@@ -65,6 +65,9 @@ export function fakeSupabase(tables: Record<string, Row[]>, user: Row | null = {
     is(column: string, value: unknown) {
       return this.where((row) => (row[column] ?? null) === value);
     }
+    lte(column: string, value: string) {
+      return this.where((row) => String(row[column]) <= value);
+    }
     in(column: string, values: readonly unknown[]) {
       return this.where((row) => values.includes(row[column]));
     }

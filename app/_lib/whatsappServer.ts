@@ -2,10 +2,9 @@ import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { appConfig } from '@/config/event.config';
 import type { PremiumMessageKind } from '@/lib/premiumWhatsApp';
-import { issueToken, TOKEN_PURPOSES } from '@/lib/server/tokens';
 
+import { issueGuestInvite } from './guestInvite';
 import {
   sendWhatsAppTemplate,
   type WhatsAppCloudConfig,
@@ -15,46 +14,13 @@ import {
 export interface WhatsAppGuest {
   readonly id: string;
   readonly fullName: string;
+  /** As `guests.phone_normalized` stores it. */
   readonly phone: string;
 }
 
 export interface WhatsAppEvent {
   readonly id: string;
   readonly title: string;
-}
-
-export async function issueAutomaticInviteUrl(input: {
-  readonly db: SupabaseClient;
-  readonly eventId: string;
-  readonly guestId: string;
-  readonly siteOrigin: string;
-}): Promise<string> {
-  const invite = issueToken(TOKEN_PURPOSES.invite);
-  const now = new Date().toISOString();
-  const expiresAt = new Date(
-    Date.now() + appConfig.inviteTokenTtlDays * 24 * 60 * 60 * 1000,
-  ).toISOString();
-
-  const { error } = await input.db
-    .from('guests')
-    .update({
-      invite_token_hash: invite.hash,
-      token_expires_at: expiresAt,
-      token_revoked_at: null,
-      invite_link_issued_at: now,
-    })
-    .eq('id', input.guestId)
-    .eq('event_id', input.eventId);
-
-  if (error) throw new Error('invite_token_write_failed');
-
-  await input.db
-    .from('invite_sessions')
-    .update({ revoked_at: now })
-    .eq('guest_id', input.guestId)
-    .is('revoked_at', null);
-
-  return `${input.siteOrigin.replace(/\/$/, '')}/invite/${invite.raw}`;
 }
 
 export async function deliverAutomaticWhatsApp(input: {
@@ -66,15 +32,16 @@ export async function deliverAutomaticWhatsApp(input: {
   readonly note?: string;
   readonly siteOrigin: string;
 }): Promise<WhatsAppSendResult> {
-  const invitationUrl =
-    input.kind === 'thanks'
-      ? null
-      : await issueAutomaticInviteUrl({
-          db: input.db,
-          eventId: input.event.id,
-          guestId: input.guest.id,
-          siteOrigin: input.siteOrigin,
-        });
+  let invitationUrl: string | null = null;
+  if (input.kind !== 'thanks') {
+    const invite = await issueGuestInvite(input.db, {
+      id: input.guest.id,
+      eventId: input.event.id,
+      phoneNormalized: input.guest.phone,
+    });
+    if (invite === null) throw new Error('invite_token_write_failed');
+    invitationUrl = `${input.siteOrigin.replace(/\/$/, '')}/invite/${invite.token}`;
+  }
 
   return sendWhatsAppTemplate(input.config, {
     kind: input.kind,

@@ -88,6 +88,27 @@ export function linkRepliesToGuests<Reply extends Pick<Rsvp, 'guest_id' | 'phone
   }));
 }
 
+/**
+ * How many chairs a guest's record takes.
+ *
+ * The hall was filled by the size of the invitation, so a family of six that answered "two
+ * are coming" went on holding six chairs. Whoever has not decided keeps what they were
+ * invited for. So does a place the host locked: that is the host's decision and not the
+ * reply's.
+ */
+export function seatsNeeded(
+  guest: { readonly partySize: number; readonly seatLocked: boolean },
+  reply:
+    | Pick<Rsvp, 'attendance_status' | 'adults_count' | 'children_count' | 'babies_count'>
+    | undefined,
+): number {
+  if (reply?.attendance_status === 'attending') {
+    return reply.adults_count + reply.children_count + reply.babies_count;
+  }
+  if (reply?.attendance_status === 'not_attending' && !guest.seatLocked) return 0;
+  return guest.partySize;
+}
+
 export interface ResponseRate {
   /** Null when there is no guest list — §8.1 forbids inventing a denominator. */
   readonly percentage: number | null;

@@ -95,6 +95,35 @@ describe('the public form', () => {
     expect(otherPhone!['p_update_token_hash']).not.toBe(first!['p_new_update_token_hash']);
   });
 
+  it('tells a new device that a reply sent from another one is not changed by it', async () => {
+    const first = await answer();
+    expect(first.note).toContain('ממכשיר אחר');
+    expect((await answer({ adultsCount: '3' })).note).toBeUndefined();
+
+    // Word for word the same when there was a reply already, so that it gives nothing away.
+    cookieJar.clear();
+    db.rows('rsvps').push(reply());
+    expect(await answer()).toEqual(first);
+  });
+
+  it('counts what one connection sends to an event, whichever numbers it uses', async () => {
+    db.answer('consume_rate_limit', ({ p_bucket_key }) => [
+      { allowed: !String(p_bucket_key).startsWith('rsvp-source-day:e1:') },
+    ]);
+
+    expect((await answer()).status).toBe('error');
+    expect(submissions()).toEqual([]);
+    const buckets = db.calls.map((call) => String(call.args['p_bucket_key']));
+    expect(buckets).toHaveLength(3);
+    expect(buckets.join()).not.toContain('203.0.113.7');
+
+    // The same connection's buckets, for another number.
+    const before = buckets.filter((bucket) => bucket.startsWith('rsvp-source'));
+    await answer({ phone: '052-3334444' });
+    const after = db.calls.slice(3).map((call) => call.args['p_bucket_key']);
+    expect(after).toEqual(expect.arrayContaining(before));
+  });
+
   it('keeps a key for each number, since a phone answers for more than one relative', async () => {
     await answer();
     await answer({ phone: '052-3334444', fullName: 'סבתא' });
