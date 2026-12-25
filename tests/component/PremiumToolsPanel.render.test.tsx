@@ -11,6 +11,7 @@ vi.mock('@/app/actions/manageProSeating', () => ({
   saveProGuestSeatingAction: vi.fn(),
   autoSeatGuestsAction: vi.fn(),
   clearUnlockedSeatingAction: vi.fn(),
+  restoreSeatingSnapshotAction: vi.fn(),
   saveSeatingSnapshotAction: vi.fn(),
 }));
 
@@ -51,7 +52,7 @@ describe('PremiumToolsPanel renders on the guest page', () => {
           isPro
           attendeeLimit={2500}
           seatingTables={[]}
-          snapshotCount={0}
+          snapshots={[]}
         />,
       ),
     ).not.toThrow();
@@ -67,7 +68,7 @@ describe('PremiumToolsPanel renders on the guest page', () => {
           isPro={false}
           attendeeLimit={1000}
           seatingTables={[]}
-          snapshotCount={0}
+          snapshots={[]}
           locked
         />,
       ),
@@ -82,7 +83,7 @@ describe('PremiumToolsPanel renders on the guest page', () => {
       isPro: false,
       attendeeLimit: 1000,
       seatingTables: [],
-      snapshotCount: 0,
+      snapshots: [],
     };
     const open = () =>
       [...document.querySelectorAll<HTMLDetailsElement>('[data-section-disclosure]')].map(
@@ -109,7 +110,7 @@ describe('PremiumToolsPanel renders on the guest page', () => {
       isPro: false,
       attendeeLimit: 1000,
       seatingTables: [],
-      snapshotCount: 0,
+      snapshots: [],
     };
     const rows = () => document.querySelectorAll('#tool-seating input[name="tableName"]').length;
 

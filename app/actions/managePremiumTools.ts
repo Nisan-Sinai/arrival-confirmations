@@ -3,9 +3,9 @@
 import { revalidatePath } from 'next/cache';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { getEventLicense } from '@/app/_lib/eventLicenses';
+import { refreshInvitations } from '@/app/_lib/invitationCache';
+import { getEventLicense, hasPremiumTools } from '@/app/_lib/eventLicenses';
 import { guestCandidate } from '@/app/_lib/guestContacts';
-import { isMonetizedEvent } from '@/app/_lib/plans';
 import { updateGuestsEach, withSeatingTables, type GuestChange } from '@/app/_lib/seatingWrites';
 import {
   GUEST_FILE_MAX_BYTES,
@@ -35,7 +35,6 @@ interface OwnedEvent {
   readonly id: string;
   readonly public_id: string;
   readonly title: string;
-  readonly created_at: string;
 }
 
 interface OwnedPremiumContext {
@@ -58,19 +57,14 @@ async function requireOwnedPremiumEvent(eventId: string): Promise<OwnedPremiumCo
   const db = supabase as unknown as SupabaseClient;
   const { data } = await db
     .from('events')
-    .select('id, public_id, title, created_at')
+    .select('id, public_id, title')
     .eq('id', eventId)
     .maybeSingle();
   if (data === null) return null;
 
   const event = data as OwnedEvent;
-  const license = await getEventLicense(
-    event.id,
-    isMonetizedEvent(event.created_at) ? 'trial' : 'legacy',
-  );
-  const paidTools = license.plan === 'premium' || license.plan === 'pro';
-  const enabled = license.plan === 'legacy' || (paidTools && license.status === 'active');
-  return enabled ? { db, event } : null;
+  const license = await getEventLicense(event.id);
+  return hasPremiumTools(license) ? { db, event } : null;
 }
 
 function denied(): PremiumToolState {
@@ -181,7 +175,7 @@ export async function saveBrandingAction(
   if (error) return { ...refused, message: 'שמירת המיתוג נכשלה.' };
 
   revalidatePath(`/dashboard/events/${eventId}/guests`);
-  revalidatePath('/e', 'layout');
+  refreshInvitations();
   return { status: 'success', message: 'המיתוג נשמר ומופיע בהזמנה.' };
 }
 

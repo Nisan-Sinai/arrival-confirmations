@@ -5,6 +5,7 @@ import {
   computeResponseRate,
   computeRsvpStats,
   linkRepliesToGuests,
+  seatsNeeded,
 } from '@/services/rsvpStats';
 import type { Database } from '@/types/database.types';
 
@@ -391,5 +392,26 @@ describe('linkRepliesToGuests', () => {
     expect(byPhone!.guest_id).toBe('ruth');
     expect(byLink!.guest_id).toBe('gad');
     expect(stranger!.guest_id).toBeNull();
+  });
+});
+
+describe('seatsNeeded', () => {
+  const family = { partySize: 6, seatLocked: false };
+  const said = (attendance_status: 'attending' | 'maybe' | 'not_attending', adults = 0) => ({
+    attendance_status,
+    adults_count: adults,
+    children_count: adults === 0 ? 0 : 1,
+    babies_count: 0,
+  });
+
+  it('counts who is coming, once they have said so', () => {
+    expect(seatsNeeded(family, said('attending', 2))).toBe(3);
+    expect(seatsNeeded(family, said('not_attending'))).toBe(0);
+  });
+
+  it('counts who was invited until then, and in a place the host locked', () => {
+    expect(seatsNeeded(family, undefined)).toBe(6);
+    expect(seatsNeeded(family, said('maybe'))).toBe(6);
+    expect(seatsNeeded({ ...family, seatLocked: true }, said('not_attending'))).toBe(6);
   });
 });

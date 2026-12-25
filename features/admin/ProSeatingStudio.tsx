@@ -5,6 +5,7 @@ import { useActionState, useMemo, useState } from 'react';
 import {
   autoSeatGuestsAction,
   clearUnlockedSeatingAction,
+  restoreSeatingSnapshotAction,
   saveProGuestSeatingAction,
   saveProTablesAction,
   saveSeatingSnapshotAction,
@@ -22,6 +23,7 @@ import {
   TABLE_SHAPES,
   type ProSeatingGuest,
   type ProSeatingTable,
+  type SeatingSnapshot,
 } from '@/lib/proSeating';
 import { cn } from '@/lib/utils';
 
@@ -93,12 +95,12 @@ export function ProSeatingStudio({
   eventId,
   guests,
   tables,
-  snapshotCount,
+  snapshots,
 }: {
   eventId: string;
   guests: readonly ProSeatingGuest[];
   tables: readonly ProSeatingTable[];
-  snapshotCount: number;
+  snapshots: readonly SeatingSnapshot[];
 }) {
   const [tableState, tableAction, savingTables] = useActionState(saveProTablesAction, INITIAL);
   const [guestState, guestAction, savingGuests] = useActionState(
@@ -109,6 +111,10 @@ export function ProSeatingStudio({
   const [clearState, clearAction, clearing] = useActionState(clearUnlockedSeatingAction, INITIAL);
   const [snapshotState, snapshotAction, savingSnapshot] = useActionState(
     saveSeatingSnapshotAction,
+    INITIAL,
+  );
+  const [restoreState, restoreAction, restoring] = useActionState(
+    restoreSeatingSnapshotAction,
     INITIAL,
   );
   const [query, setQuery] = useState('');
@@ -222,16 +228,44 @@ export function ProSeatingStudio({
             <Result state={clearState} />
           </form>
 
-          <form action={snapshotAction} className="space-y-3">
-            <input type="hidden" name="eventId" value={eventId} />
-            <Field label={`נקודת שחזור · נשמרו ${snapshotCount}`}>
-              <Input name="snapshotLabel" placeholder="לדוגמה: גרסה לאישור האולם" maxLength={120} />
-            </Field>
-            <Button type="submit" variant="outline" disabled={savingSnapshot}>
-              {savingSnapshot ? 'שומר…' : 'שמירת מצב נוכחי'}
-            </Button>
-            <Result state={snapshotState} />
-          </form>
+          <div className="space-y-5">
+            <form action={snapshotAction} className="space-y-3">
+              <input type="hidden" name="eventId" value={eventId} />
+              <Field label="נקודת שחזור">
+                <Input
+                  name="snapshotLabel"
+                  placeholder="לדוגמה: גרסה לאישור האולם"
+                  maxLength={120}
+                />
+              </Field>
+              <Button type="submit" variant="outline" disabled={savingSnapshot}>
+                {savingSnapshot ? 'שומר…' : 'שמירת מצב נוכחי'}
+              </Button>
+              <Result state={snapshotState} />
+            </form>
+
+            {snapshots.length > 0 && (
+              <form action={restoreAction} className="space-y-3">
+                <input type="hidden" name="eventId" value={eventId} />
+                <Field
+                  label="חזרה למצב שנשמר"
+                  hint="מחזיר את השולחנות ואת המקומות. המצב של עכשיו נשמר לפני כן."
+                >
+                  <Select name="snapshotId">
+                    {snapshots.map((snapshot) => (
+                      <option key={snapshot.id} value={snapshot.id}>
+                        {snapshot.label}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Button type="submit" variant="outline" disabled={restoring}>
+                  {restoring ? 'משחזר…' : 'שחזור'}
+                </Button>
+                <Result state={restoreState} />
+              </form>
+            )}
+          </div>
         </div>
       </Card>
 

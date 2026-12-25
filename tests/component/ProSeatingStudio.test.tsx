@@ -14,6 +14,7 @@ vi.mock('@/app/actions/manageProSeating', () => ({
   saveProGuestSeatingAction: saveSeating,
   autoSeatGuestsAction: vi.fn(),
   clearUnlockedSeatingAction: vi.fn(),
+  restoreSeatingSnapshotAction: vi.fn(),
   saveSeatingSnapshotAction: vi.fn(),
 }));
 
@@ -51,7 +52,7 @@ function guest(id: string, values: Partial<ProSeatingGuest> = {}): ProSeatingGue
 }
 
 const studio = (guests: readonly ProSeatingGuest[]) => (
-  <ProSeatingStudio eventId="e1" guests={guests} tables={tables} snapshotCount={0} />
+  <ProSeatingStudio eventId="e1" guests={guests} tables={tables} snapshots={[]} />
 );
 
 describe('the guest table of the studio', () => {

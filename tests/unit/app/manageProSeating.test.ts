@@ -10,8 +10,13 @@ vi.mock('@/app/_lib/eventLicenses', () => ({
   getEventLicense: () => Promise.resolve({ plan: 'pro', status: 'active' }),
 }));
 
-const { autoSeatGuestsAction, saveProGuestSeatingAction, saveProTablesAction } =
-  await import('@/app/actions/manageProSeating');
+const {
+  autoSeatGuestsAction,
+  restoreSeatingSnapshotAction,
+  saveProGuestSeatingAction,
+  saveProTablesAction,
+  saveSeatingSnapshotAction,
+} = await import('@/app/actions/manageProSeating');
 
 const IDLE = { status: 'idle', message: '' } as const;
 
@@ -222,6 +227,26 @@ describe('automatic seating', () => {
     expect(guestWrites().length).toBeLessThanOrEqual(24);
   });
 
+  it('gives a family the chairs it answered for, and not the ones it was invited to', async () => {
+    setUp(
+      [table('t1', 'חברים', 4)],
+      [guest('six', { party_size: 6 }), guest('two', { party_size: 2 })],
+    );
+    db.rows('rsvps').push({
+      id: 'r1',
+      event_id: 'e1',
+      guest_id: 'six',
+      phone_normalized: '+9725six',
+      attendance_status: 'attending',
+      adults_count: 2,
+      children_count: 0,
+      babies_count: 0,
+    });
+
+    expect((await seat()).details).toEqual([]);
+    expect(db.rows('guests').map((row) => row['table_id'])).toEqual(['t1', 't1']);
+  });
+
   it('asks for a table first, and reports a refusal', async () => {
     setUp([], [guest('ruth')]);
     expect((await seat()).message).toContain('שולחן אחד');
@@ -229,5 +254,95 @@ describe('automatic seating', () => {
     setUp([table('t1', 'חברים')], [guest('ruth')]);
     db.refuse('update', 'guests');
     expect((await seat()).status).toBe('error');
+  });
+});
+
+describe('restore points', () => {
+  const save = () =>
+    saveSeatingSnapshotAction(IDLE, formOf({ eventId: 'e1', snapshotLabel: 'לאולם' }));
+  const restore = (id = String(db.rows('event_seating_snapshots')[0]!['id'])) =>
+    restoreSeatingSnapshotAction(IDLE, formOf({ eventId: 'e1', snapshotId: id }));
+  const seated = (id: string) => {
+    const row = db.row('guests', id)!;
+    return [row['table_id'], row['table_name'], row['seat_number'], row['seat_locked']];
+  };
+
+  beforeEach(async () => {
+    setUp(
+      [table('t1', 'חברים'), table('t2', 'משפחה')],
+      [
+        guest('ruth', { table_id: 't1', table_name: 'חברים', seat_number: '3', seat_locked: true }),
+        guest('gad', { table_id: 't2', table_name: 'משפחה' }),
+        guest('noa'),
+      ],
+    );
+    await save();
+  });
+
+  it('keep the places and not the people’s details', () => {
+    const layout = JSON.stringify(db.rows('event_seating_snapshots')[0]!['layout']);
+    expect(layout).toContain('"seat_number":"3"');
+    expect(layout).not.toMatch(/full_name|phone/);
+  });
+
+  it('bring back tables that traded names, were removed or were added since', async () => {
+    // t1 took the name of t2, which was removed; t3 is new, and so is one guest.
+    db.rows('event_seating_tables').splice(1, 1, table('t3', 'חדש'));
+    Object.assign(db.row('event_seating_tables', 't1')!, { name: 'משפחה', capacity: 4 });
+    Object.assign(db.row('guests', 'ruth')!, { table_name: 'משפחה', seat_locked: false });
+    Object.assign(db.row('guests', 'gad')!, { table_id: 't3', table_name: 'חדש' });
+    Object.assign(db.row('guests', 'noa')!, { table_id: 't3', table_name: 'חדש' });
+    db.rows('guests').push(guest('late', { table_id: 't1', table_name: 'משפחה' }));
+
+    const result = await restore();
+
+    expect(result.status).toBe('success');
+    expect(result.message).toContain('„לאולם” שוחזר');
+    expect(result.details).toEqual([
+      'מוזמן אחד נוסף לרשימה אחרי שהסידור נשמר, ולכן מקומו לא שונה.',
+    ]);
+    const tables = db.rows('event_seating_tables');
+    expect(tables.map((row) => [row['id'], row['name'], row['capacity']]).sort()).toEqual([
+      ['t1', 'חברים', 10],
+      ['t2', 'משפחה', 10],
+    ]);
+    expect(seated('ruth')).toEqual(['t1', 'חברים', '3', true]);
+    expect(seated('gad')).toEqual(['t2', 'משפחה', null, false]);
+    expect(seated('noa')).toEqual([null, null, null, false]);
+  });
+
+  it('can be undone, because the arrangement of the moment is saved first', async () => {
+    Object.assign(db.row('guests', 'noa')!, { table_id: 't2', table_name: 'משפחה' });
+    await restore();
+    expect(seated('noa')[0]).toBeNull();
+
+    const [, before] = db.rows('event_seating_snapshots');
+    expect(before!['label']).toContain('לפני שחזור');
+    await restore(String(before!['id']));
+    expect(seated('noa')).toEqual(['t2', 'משפחה', null, false]);
+  });
+
+  it('change nothing when there is none by that name, or no way back could be saved', async () => {
+    expect((await restore('someone-elses')).message).toBe('נקודת השחזור לא נמצאה.');
+
+    const writes = db.writes.length;
+    db.refuse('insert', 'event_seating_snapshots');
+    expect((await restore()).message).toContain('דבר לא שונה');
+    expect((await save()).status).toBe('error');
+    expect(db.writes).toHaveLength(writes);
+  });
+
+  it.each([
+    ['update', 'guests'],
+    ['delete', 'event_seating_tables'],
+    ['update', 'event_seating_tables'],
+    ['upsert', 'event_seating_tables'],
+  ] as const)('say so when the %s of %s was refused half way', async (kind, name) => {
+    db.rows('event_seating_tables').push(table('t3', 'חדש'));
+    db.row('event_seating_tables', 't1')!['name'] = 'אחר';
+    db.row('guests', 'noa')!['table_id'] = 't3';
+    db.refuse(kind, name);
+
+    expect((await restore()).message).toContain('השחזור נעצר באמצע');
   });
 });

@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { getEventLicense } from '@/app/_lib/eventLicenses';
-import { getPlanDefinition, isMonetizedEvent } from '@/app/_lib/plans';
+import { getEventLicense, hasPremiumTools } from '@/app/_lib/eventLicenses';
+import { getPlanDefinition } from '@/app/_lib/plans';
 import { loadPlatformWhatsAppSettings } from '@/app/_lib/platformWhatsAppSettings';
 import { readWhatsAppCloudConfig } from '@/app/_lib/whatsappCloud';
 import { buttonClass } from '@/components/ui/button';
@@ -20,10 +20,10 @@ import { PremiumToolsPanel } from '@/features/admin/PremiumToolsPanel';
 import { AutomaticWhatsAppSendPanel } from '@/features/admin/AutomaticWhatsAppSendPanel';
 import { WhatsAppSendCenter } from '@/features/admin/WhatsAppSendCenter';
 import type { PremiumAttendanceStatus } from '@/lib/premiumWhatsApp';
-import type { ProSeatingTable, TableShape } from '@/lib/proSeating';
+import type { ProSeatingTable, SeatingSnapshot, TableShape } from '@/lib/proSeating';
 import { fetchAllRows } from '@/lib/server/allRows';
 import { createPrivilegedClient, createUserClient } from '@/lib/server/supabase';
-import { linkRepliesToGuests } from '@/services/rsvpStats';
+import { linkRepliesToGuests, seatsNeeded } from '@/services/rsvpStats';
 
 export const metadata: Metadata = {
   title: 'ניהול מוזמנים',
@@ -74,6 +74,9 @@ interface RsvpRow {
   readonly guest_id: string | null;
   readonly phone_normalized: string;
   readonly attendance_status: Exclude<PremiumAttendanceStatus, null>;
+  readonly adults_count: number;
+  readonly children_count: number;
+  readonly babies_count: number;
   readonly updated_at: string;
 }
 
@@ -121,30 +124,23 @@ export default async function GuestPage({ params, searchParams }: GuestPageProps
   const { data: event } = await guestDb
     .from('events')
     .select(
-      'id, title, public_id, is_active, created_at, brand_primary_color, brand_accent_color, brand_logo_url, invitation_style',
+      'id, title, public_id, is_active, brand_primary_color, brand_accent_color, brand_logo_url, invitation_style',
     )
     .eq('id', id)
     .maybeSingle();
   if (event === null) notFound();
 
   // The advanced tools live on this page too, so the plan gate is decided here. A licensed
-  // host (or a legacy free event) gets the live suite; everyone else gets it greyed and
+  // host gets the live suite; everyone else gets it greyed and
   // inert, right under their own list — the product behind glass rather than a price list.
-  const license = await getEventLicense(
-    event.id,
-    isMonetizedEvent(event.created_at) ? 'trial' : 'legacy',
-  );
-  const paidTools = license.plan === 'premium' || license.plan === 'pro';
-  const toolsEnabled = license.plan === 'legacy' || (paidTools && license.status === 'active');
+  const license = await getEventLicense(event.id);
+  const toolsEnabled = hasPremiumTools(license);
   const isPro = license.plan === 'pro' && license.status === 'active';
   const automaticSending = toolsEnabled && (await automaticWhatsAppReady());
   // The live limit for a plan that is on; premium's number for the locked preview, so the
   // greyed card shows what the host would get rather than their trial's ten.
-  const attendeeLimit = toolsEnabled
-    ? license.plan === 'legacy'
-      ? 5_000
-      : (getPlanDefinition(license.plan)?.attendeeLimit ?? 1_000)
-    : (getPlanDefinition('premium')?.attendeeLimit ?? 1_000);
+  const attendeeLimit =
+    getPlanDefinition(toolsEnabled ? license.plan : 'premium')?.attendeeLimit ?? 1_000;
 
   const baseGuestColumns =
     'id, full_name, phone, phone_normalized, email, party_size, table_name, seat_number, family_side, notes, checked_in_at, invite_link_issued_at, invite_first_opened_at, invite_last_opened_at, invite_open_count';
@@ -167,7 +163,9 @@ export default async function GuestPage({ params, searchParams }: GuestPageProps
     fetchAllRows<RsvpRow>('replies', (from, to) =>
       guestDb
         .from('rsvps')
-        .select('guest_id, phone_normalized, attendance_status, updated_at')
+        .select(
+          'guest_id, phone_normalized, attendance_status, adults_count, children_count, babies_count, updated_at',
+        )
         .eq('event_id', id)
         .order('id')
         .range(from, to)
@@ -184,9 +182,11 @@ export default async function GuestPage({ params, searchParams }: GuestPageProps
     isPro
       ? guestDb
           .from('event_seating_snapshots')
-          .select('id', { count: 'exact', head: true })
+          .select('id, label')
           .eq('event_id', id)
-      : Promise.resolve({ count: 0 }),
+          .order('created_at', { ascending: false })
+          .limit(20)
+      : Promise.resolve({ data: [] }),
   ]);
 
   // From the replies themselves, not from what the personal link last recorded: a guest who
@@ -222,7 +222,10 @@ export default async function GuestPage({ params, searchParams }: GuestPageProps
     id: guest.id,
     fullName: guest.full_name,
     phone: guest.phone,
-    partySize: guest.party_size,
+    partySize: seatsNeeded(
+      { partySize: guest.party_size, seatLocked: guest.seat_locked ?? false },
+      replyByGuest.get(guest.id),
+    ),
     tableId: guest.table_id ?? null,
     tableName: guest.table_name,
     seatNumber: guest.seat_number,
@@ -245,7 +248,7 @@ export default async function GuestPage({ params, searchParams }: GuestPageProps
     notes: table.notes,
     sortOrder: table.sort_order,
   }));
-  const snapshotCount = 'count' in snapshotResult ? (snapshotResult.count ?? 0) : 0;
+  const snapshots = (snapshotResult.data ?? []) as SeatingSnapshot[];
   const sendCenterGuests = guestRows.map((guest) => ({
     id: guest.id,
     fullName: guest.fullName,
@@ -361,7 +364,7 @@ export default async function GuestPage({ params, searchParams }: GuestPageProps
             isPro={isPro}
             attendeeLimit={attendeeLimit}
             seatingTables={seatingTables}
-            snapshotCount={snapshotCount}
+            snapshots={snapshots}
             locked={!toolsEnabled}
           />
         </div>
