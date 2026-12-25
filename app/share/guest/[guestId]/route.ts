@@ -3,7 +3,7 @@ import { prefixHebrew } from '@/lib/hebrew';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { issueGuestInvite } from '@/app/_lib/guestInvite';
-import { isPlatformOwner } from '@/app/_lib/platformAdmin';
+import { actsAsPlatformOwner } from '@/app/_lib/platformAdmin';
 import {
   buildPremiumWhatsAppMessage,
   parsePremiumMessageKind,
@@ -43,7 +43,7 @@ export async function GET(
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
-  const asPlatformOwner = isPlatformOwner(user);
+  const asPlatformOwner = await actsAsPlatformOwner(userClient, user);
   if (!asPlatformOwner && event.owner_user_id !== user.id) {
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }

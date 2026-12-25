@@ -76,6 +76,7 @@ describe('the crawlable surface', () => {
         '/signup',
         '/forgot-password',
         '/reset-password',
+        '/two-step',
         '/auth/',
       ]),
     );
