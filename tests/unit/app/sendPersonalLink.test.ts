@@ -46,6 +46,37 @@ describe('sending a personal link', () => {
     expect(db.row('guests', 'ruth')!['invite_token_hash']).not.toBe('the link she has');
   });
 
+  it('sends the same link again, and leaves whoever has it open where they are', async () => {
+    const link = async () => {
+      const { whatsappUrl } = (await (await share('?format=json')).json()) as {
+        whatsappUrl: string;
+      };
+      return /\/invite\/[\w-]{43}/.exec(new URL(whatsappUrl).searchParams.get('text')!)![0];
+    };
+    db.rows('invite_sessions').push({ id: 'before', guest_id: 'ruth', revoked_at: null });
+
+    const first = await link();
+    // The link before this one was another link, so whoever holds it is let go.
+    expect(db.row('invite_sessions', 'before')!['revoked_at']).not.toBeNull();
+
+    db.rows('invite_sessions').push({ id: 'now', guest_id: 'ruth', revoked_at: null });
+    expect(await link()).toBe(first);
+    expect(db.row('invite_sessions', 'now')!['revoked_at']).toBeNull();
+
+    // A corrected number: the first one's owner is left with nothing.
+    db.row('guests', 'ruth')!['phone_normalized'] = '+972503334444';
+    expect(await link()).not.toBe(first);
+    expect(db.row('invite_sessions', 'now')!['revoked_at']).not.toBeNull();
+  });
+
+  it('goes back to the guest list when the link could not be saved', async () => {
+    db.refuse('update', 'guests');
+
+    expect((await share()).headers.get('location')).toBe(
+      'https://rsvp.example/dashboard/events/e1/guests?error=invite-link',
+    );
+  });
+
   it('refuses while the event is a draft, and leaves the link the guest has alone', async () => {
     setUp({ is_active: false });
 

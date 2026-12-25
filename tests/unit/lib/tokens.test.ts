@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { resetServerEnvCache } from '@/lib/server/env';
 import {
   generateRawToken,
+  guestInviteToken,
   hashIdentity,
   hashToken,
   issueToken,
@@ -156,5 +157,17 @@ describe('tokenFingerprint', () => {
     expect(tokenFingerprint(generateRawToken(), TOKEN_PURPOSES.invite)).not.toBe(
       tokenFingerprint(generateRawToken(), TOKEN_PURPOSES.invite),
     );
+  });
+});
+
+describe('guestInviteToken', () => {
+  it('is one link for a guest and a number, and shaped like any other', () => {
+    const { raw, hash } = guestInviteToken('ruth', '+972501112222');
+
+    expect(guestInviteToken('ruth', '+972501112222')).toEqual({ raw, hash });
+    expect(raw).toMatch(/^[\w-]{43}$/);
+    expect(hash).toBe(hashToken(raw, TOKEN_PURPOSES.invite));
+    expect(guestInviteToken('gad', '+972501112222').raw).not.toBe(raw);
+    expect(guestInviteToken('ruth', '+972503334444').raw).not.toBe(raw);
   });
 });

@@ -2,15 +2,14 @@ import { NextResponse } from 'next/server';
 import { prefixHebrew } from '@/lib/hebrew';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { PLATFORM_OWNER_EMAIL } from '@/app/_lib/platformAdmin';
-import { appConfig } from '@/config/event.config';
+import { issueGuestInvite } from '@/app/_lib/guestInvite';
+import { isPlatformOwner } from '@/app/_lib/platformAdmin';
 import {
   buildPremiumWhatsAppMessage,
   parsePremiumMessageKind,
   PERSONAL_INVITE_NOTE_MAX,
 } from '@/lib/premiumWhatsApp';
 import { createPrivilegedClient, createUserClient } from '@/lib/server/supabase';
-import { issueToken, TOKEN_PURPOSES } from '@/lib/server/tokens';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,14 +43,14 @@ export async function GET(
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
-  const isPlatformOwner = user.email?.toLowerCase() === PLATFORM_OWNER_EMAIL;
-  if (!isPlatformOwner && event.owner_user_id !== user.id) {
+  const asPlatformOwner = isPlatformOwner(user);
+  if (!asPlatformOwner && event.owner_user_id !== user.id) {
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
   const guestListUrl = (error: string) =>
     new URL(
-      isPlatformOwner
+      asPlatformOwner
         ? `/admin/events/${event.id}?error=${error}`
         : `/dashboard/events/${event.id}/guests?error=${error}`,
       request.url,
@@ -66,42 +65,23 @@ export async function GET(
       : NextResponse.redirect(guestListUrl('event-draft'));
   }
 
-  const invite = issueToken(TOKEN_PURPOSES.invite);
-  const expiresAt = new Date(
-    Date.now() + appConfig.inviteTokenTtlDays * 24 * 60 * 60 * 1000,
-  ).toISOString();
-  const now = new Date().toISOString();
-
-  const { error: updateError } = await privileged
-    .from('guests')
-    .update({
-      invite_token_hash: invite.hash,
-      token_expires_at: expiresAt,
-      token_revoked_at: null,
-      invite_link_issued_at: now,
-    })
-    .eq('id', guest.id)
-    .eq('event_id', event.id);
-  if (updateError) {
-    return NextResponse.redirect(guestListUrl('invite-link'));
-  }
-
-  await privileged
-    .from('invite_sessions')
-    .update({ revoked_at: now })
-    .eq('guest_id', guest.id)
-    .is('revoked_at', null);
+  const invite = await issueGuestInvite(privileged, {
+    id: guest.id,
+    eventId: event.id,
+    phoneNormalized: guest.phone_normalized,
+  });
+  if (invite === null) return NextResponse.redirect(guestListUrl('invite-link'));
 
   await privileged.from('audit_logs').insert({
-    admin_user_id: isPlatformOwner ? user.id : null,
-    action: isPlatformOwner ? 'admin_guest_invite_issued' : 'host_guest_invite_issued',
+    admin_user_id: asPlatformOwner ? user.id : null,
+    action: asPlatformOwner ? 'admin_guest_invite_issued' : 'host_guest_invite_issued',
     entity_type: 'guest',
     entity_id: guest.id,
-    metadata: { eventId: event.id, expiresAt, issuedAt: now },
+    metadata: { eventId: event.id, expiresAt: invite.expiresAt, issuedAt: invite.issuedAt },
   });
 
   const requestUrl = new URL(request.url);
-  const personalUrl = `${requestUrl.origin}/invite/${invite.raw}`;
+  const personalUrl = `${requestUrl.origin}/invite/${invite.token}`;
 
   // The one-by-one list sends no `kind` and keeps the wording it always had. The Premium
   // send centre passes a template — invitation, reminder or an update carrying the host's

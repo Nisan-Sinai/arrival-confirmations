@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 import { getServerEnv } from '@/lib/server/env';
 
@@ -10,8 +10,8 @@ import { getServerEnv } from '@/lib/server/env';
  * Three rules hold for every token in the system, and this module is the only place
  * that can break them:
  *
- * 1. A raw token is generated once, handed to exactly one caller, and never stored.
- *    What reaches the database is `sha256(pepper + purpose + raw)`.
+ * 1. A raw token is never stored. What reaches the database is
+ *    `sha256(pepper + purpose + raw)`.
  * 2. The pepper comes from the environment, never the database. A stolen database
  *    dump therefore cannot verify a guessed token — the attacker would also need
  *    the deployment secret.
@@ -83,6 +83,24 @@ export function hashToken(raw: string, purpose: TokenPurpose): string {
 export function issueToken(purpose: TokenPurpose): IssuedToken {
   const raw = generateRawToken();
   return { raw, hash: hashToken(raw, purpose) };
+}
+
+/**
+ * The token of a guest's personal link, the same one every time it is asked for.
+ *
+ * A link was made anew with every message, and the one before it stopped working. A host
+ * who sent a reminder closed the invitation the guest already had on the phone.
+ *
+ * Only the holder of the pepper can work it out, so a copy of the database is still not
+ * enough. The number is part of it: when the host corrects a wrong one, whoever got the
+ * first message is left with a link that opens nothing.
+ */
+export function guestInviteToken(guestId: string, phoneNormalized: string): IssuedToken {
+  const { TOKEN_PEPPER } = getServerEnv();
+  const raw = createHmac('sha256', TOKEN_PEPPER)
+    .update(`${TOKEN_PURPOSES.invite}:${guestId}:${phoneNormalized}`)
+    .digest('base64url');
+  return { raw, hash: hashToken(raw, TOKEN_PURPOSES.invite) };
 }
 
 /**
