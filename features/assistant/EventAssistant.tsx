@@ -301,15 +301,7 @@ function AssistantConversation({ locale, pathname }: { locale: Locale; pathname:
         type="button"
         onClick={() => (open ? close() : setOpen(true))}
         aria-expanded={open}
-        aria-label={
-          isHe
-            ? open
-              ? 'סגירת העוזר'
-              : 'פתיחת העוזר'
-            : open
-              ? 'Close assistant'
-              : 'Open assistant'
-        }
+        aria-label={isHe ? 'שאלו את העוזר' : 'Ask the assistant'}
         className="bg-primary text-primary-foreground shadow-raised flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-ring) sm:h-12 sm:gap-2 sm:px-4"
       >
         <Icon name="sparkles" className="size-4 sm:size-5" />

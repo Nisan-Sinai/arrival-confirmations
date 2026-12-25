@@ -140,7 +140,7 @@ test('the touch assistant opens without focusing the keyboard and keeps its form
   await page.goto('/en/guide');
   await scrollTo(page, 500);
   const before = await scrollY(page);
-  const trigger = page.getByRole('button', { name: 'Open assistant' });
+  const trigger = page.getByRole('button', { name: 'Ask the assistant' });
   await tapInViewport(page, trigger);
 
   const dialog = page.getByRole('dialog', { name: 'RSVP assistant' });
