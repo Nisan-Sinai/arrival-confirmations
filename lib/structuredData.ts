@@ -59,6 +59,9 @@ export function structuredData(locale: Locale) {
         '@type': 'WebSite',
         '@id': websiteId,
         name: site.name,
+        // What Google may show instead when it does not take the name, best first. It asks
+        // for the domain last, in lower case, as the one that is always accepted.
+        alternateName: ['Arrival Confirmations', new URL(SITE_ORIGIN).host],
         url: SITE_ORIGIN,
         inLanguage: tag,
         publisher: { '@id': organizationId },

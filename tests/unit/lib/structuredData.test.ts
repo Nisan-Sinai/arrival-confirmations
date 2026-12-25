@@ -102,6 +102,13 @@ describe('WebSite', () => {
     expect(node(locale, 'WebSite').name).toBe(getDictionary(locale).site.name);
   });
 
+  it.each(locales)('offers other names, the lower-case domain last (%s)', (locale) => {
+    expect(node(locale, 'WebSite').alternateName).toEqual([
+      'Arrival Confirmations',
+      new URL(SITE_ORIGIN).host,
+    ]);
+  });
+
   it.each(locales)('is attributed to the Organization node (%s)', (locale) => {
     expect(node(locale, 'WebSite').publisher).toEqual({
       '@id': node(locale, 'Organization')['@id'],
