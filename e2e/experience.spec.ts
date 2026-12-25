@@ -69,6 +69,15 @@ test.describe('the landing page', () => {
     await expect(first.locator('.faq-body')).toBeVisible();
   });
 
+  test('compares the old way with the new, four rows of two', async ({ page }) => {
+    await page.goto('/');
+
+    const heading = page.getByRole('heading', { level: 2, name: 'אותו אירוע, בלי הרדיפה' });
+    await heading.scrollIntoViewIfNeeded();
+    const rows = heading.locator('xpath=ancestor::section').getByRole('listitem');
+    await expect(rows).toHaveCount(4);
+  });
+
   test('keeps three features behind a button on a phone, and shows all seven beside it', async ({
     page,
   }) => {

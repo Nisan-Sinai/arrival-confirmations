@@ -7,6 +7,7 @@ import { getDictionary } from '@/config/dictionary';
 import { guideContent } from '@/features/guide/content';
 import { GuideLinks } from '@/features/guide/GuidePage';
 import { topicPaths, topics } from '@/features/guide/topics';
+import { Comparison } from '@/features/landing/Comparison';
 import { FeatureBento } from '@/features/landing/FeatureBento';
 import { SiteFooter } from '@/features/layout/SiteFooter';
 import { SiteHeader } from '@/features/layout/SiteHeader';
@@ -94,6 +95,34 @@ describe.each(locales)('feature tiles (%s)', (locale) => {
 describe('feature tiles in English', () => {
   it('leaves no Hebrew anywhere, including inside the drawings', () => {
     const { container } = render(<FeatureBento locale="en" />);
+    expect(container.textContent).not.toMatch(HEBREW);
+  });
+});
+
+describe.each(locales)('before and after (%s)', (locale) => {
+  it('pairs each old way with its replacement, labelled for a screen reader', () => {
+    render(<Comparison locale={locale} />);
+
+    const rows = screen.getAllByRole('listitem');
+    expect(rows).toHaveLength(4);
+    for (const row of rows) {
+      // Two statements per row, each prefixed with which side it belongs to.
+      expect(row.querySelectorAll('p')).toHaveLength(2);
+      expect(row.querySelectorAll('.sr-only')).toHaveLength(2);
+    }
+  });
+
+  it('ends on the sign-up call to action in the same language', () => {
+    render(<Comparison locale={locale} />);
+
+    const cta = within(screen.getByRole('list').parentElement!).getByRole('link');
+    expect(cta).toHaveAttribute('href', locale === 'he' ? '/signup' : '/en/signup');
+  });
+});
+
+describe('before and after in English', () => {
+  it('leaves no Hebrew', () => {
+    const { container } = render(<Comparison locale="en" />);
     expect(container.textContent).not.toMatch(HEBREW);
   });
 });
