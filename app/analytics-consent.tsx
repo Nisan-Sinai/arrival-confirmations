@@ -61,9 +61,9 @@ export function AnalyticsConsent({
           <h2 id="analytics-consent-title">{he ? 'העדפות עוגיות 🍪' : 'Cookie preferences 🍪'}</h2>
           <p>
             {he
-              ? 'אנחנו משתמשים בעוגיות למדידת השימוש באתר ולשיפורו באמצעות Google Analytics, רק בהסכמתך. אפשר לסרב ולהמשיך להשתמש באתר כרגיל.'
-              : 'We use cookies to measure website usage and improve it with Google Analytics, only with your consent. You can decline and continue using the website as usual.'}
-          </p>
+              ? 'נשתמש בעוגיות של Google Analytics למדידת השימוש באתר רק בהסכמתך. אפשר לסרב ולהמשיך כרגיל.'
+              : 'We use Google Analytics cookies to measure website usage only with your consent. You can decline and carry on as usual.'}
+          </p>{' '}
           <a href={he ? '/privacy' : '/en/privacy'}>{he ? 'מדיניות פרטיות' : 'Privacy policy'}</a>
           <div className="analytics-consent-actions">
             <button type="button" onClick={() => select('denied')}>
