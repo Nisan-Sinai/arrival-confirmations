@@ -9,6 +9,7 @@ const RESPONSIVE_PATHS = [
   '/forgot-password',
   '/reset-password',
   '/privacy',
+  '/terms',
   '/accessibility',
 ] as const;
 

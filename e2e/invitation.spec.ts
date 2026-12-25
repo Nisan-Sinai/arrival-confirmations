@@ -232,6 +232,8 @@ test.describe('the crawlable surface', () => {
       '/en/bar-bat-mitzvah-rsvp',
       '/privacy',
       '/en/privacy',
+      '/terms',
+      '/en/terms',
       '/accessibility',
       '/en/accessibility',
     ]);
@@ -469,6 +471,7 @@ test.describe('@a11y accessibility', () => {
   const PUBLIC_PATHS = [
     ['the landing page', '/'],
     ['the privacy notice', '/privacy'],
+    ['the terms', '/terms'],
     ['the accessibility statement', '/accessibility'],
     ['the sign-in page', '/login'],
     ['the sign-up page', '/signup'],

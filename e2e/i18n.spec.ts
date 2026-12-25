@@ -13,6 +13,7 @@ const ENGLISH_PATHS = [
   '/en',
   '/en/pricing',
   '/en/privacy',
+  '/en/terms',
   '/en/accessibility',
   '/en/login',
   '/en/signup',

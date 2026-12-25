@@ -120,6 +120,7 @@ export type Dictionary = {
     trialNote: string;
     /** Sub-price line for a paid plan. */
     oneTimeNote: string;
+    refundNote: string;
     /** Call to action on the trial card. */
     trialCta: string;
     /** Call to action on a paid card. `{plan}` is the plan name. */
@@ -263,6 +264,7 @@ export type Dictionary = {
      */
     pricing: string;
     privacy: string;
+    terms: string;
     accessibility: string;
     /** One sentence under the brand mark: what the product is, for a reader who
      * reached the footer without reading the page. */

@@ -108,6 +108,7 @@ export const en: Dictionary = {
     highlightedBadge: 'The advanced plan',
     trialNote: 'No credit card',
     oneTimeNote: 'Paid once, per event',
+    refundNote: 'Cancel within 14 days, before the event date, for a full refund.',
     trialCta: 'Create a trial event',
     choosePlan: 'Choose {plan}',
     whatsappIntro:
@@ -242,6 +243,7 @@ export const en: Dictionary = {
     navAria: 'Required links',
     pricing: 'Plans and pricing',
     privacy: 'Privacy policy',
+    terms: 'Terms and cancellation',
     accessibility: 'Accessibility statement',
     tagline:
       'A digital invitation, WhatsApp sharing and a live RSVP dashboard — no subscription, no per-guest fee.',

@@ -1,8 +1,11 @@
+import { formatPlanPrice, getPlanCatalog } from '@/app/_lib/plans';
+import { appConfig } from '@/config/event.config';
 import { buildLandingMetadata } from '@/features/landing/LandingPage';
+import { buildTermsMetadata, TermsPageBody } from '@/features/legal/TermsPageBody';
 import { buildPrivacyMetadata } from '@/features/legal/PrivacyPageBody';
 import { buildGuideMetadata } from '@/features/guide/GuidePage';
 import { socialImage } from '@/lib/social-image';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { buildPricingMetadata, PricingPageBody } from '@/features/pricing/PricingPageBody';
@@ -20,6 +23,7 @@ for (const locale of ['he', 'en'] as const) {
       for (const [path, metadata] of [
         ['/pricing', buildPricingMetadata(locale)],
         ['/privacy', buildPrivacyMetadata(locale)],
+        ['/terms', buildTermsMetadata(locale)],
         ['/guide', buildGuideMetadata(locale)],
         ['/accessibility', buildAccessibilityMetadata(locale)],
       ] as const) {
@@ -34,6 +38,24 @@ for (const locale of ['he', 'en'] as const) {
         expect(metadata.openGraph?.images).toEqual([socialImage(locale)]);
         expect(metadata.twitter?.images).toEqual([socialImage(locale)]);
       }
+    });
+
+    it('states the refund rule, the seller and the prices the pricing page shows', () => {
+      render(<TermsPageBody locale={locale} />);
+
+      const page = screen.getByRole('main');
+      expect(page).toHaveTextContent(locale === 'he' ? 'בתוך 14 יום' : 'within 14 days');
+      expect(page).toHaveTextContent(
+        locale === 'he' ? 'מופעל על ידי ניסן סיני.' : 'run by Nisan Sinai.',
+      );
+      expect(page).toHaveTextContent(locale === 'he' ? 'המחיר הסופי' : 'the final price');
+      expect(within(page).getByRole('link', { name: appConfig.supportEmail })).toBeInTheDocument();
+      expect(within(page).getByRole('link', { name: appConfig.supportPhone })).toBeInTheDocument();
+      for (const plan of getPlanCatalog(locale).filter(({ code }) => code !== 'trial')) {
+        expect(page.textContent).toContain(formatPlanPrice(plan.priceAgorot));
+        expect(page.textContent).toContain(plan.attendeeLimit.toLocaleString('en-US'));
+      }
+      expect(page.textContent).not.toMatch(/[{}]/);
     });
 
     it('sets localized images on the landing page too', () => {
