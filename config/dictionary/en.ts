@@ -229,7 +229,7 @@ export const en: Dictionary = {
   },
   languageSwitch: {
     label: 'עב',
-    ariaLabel: 'מעבר לעברית',
+    ariaLabel: 'עב – מעבר לעברית',
   },
   site: {
     name: 'Arrival Confirmations',

@@ -6,7 +6,7 @@ for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 720 });
       await page.goto(locale === 'he' ? '/' : '/en');
       const trigger = page.getByRole('button', {
-        name: locale === 'he' ? 'פתיחת העוזר' : 'Open assistant',
+        name: locale === 'he' ? 'שאלו את העוזר' : 'Ask the assistant',
         exact: true,
       });
       const accessibility = page.getByRole('button', {
@@ -48,7 +48,7 @@ test('assistant launcher stays clear of page actions at the desktop viewport edg
   await page.setViewportSize({ width, height });
   await page.goto('/');
 
-  const trigger = page.getByRole('button', { name: 'פתיחת העוזר', exact: true });
+  const trigger = page.getByRole('button', { name: 'שאלו את העוזר', exact: true });
   await expect(trigger).toBeVisible();
   const box = await trigger.boundingBox();
   expect(box).not.toBeNull();
@@ -66,7 +66,7 @@ test('an assistant service error preserves the question for retry', async ({ pag
     }),
   );
   await page.goto('/');
-  await page.getByRole('button', { name: 'פתיחת העוזר', exact: true }).click();
+  await page.getByRole('button', { name: 'שאלו את העוזר', exact: true }).click();
   await page.getByRole('textbox', { name: 'השאלה שלכם' }).fill('איך שולחים הזמנה?');
   await page.getByRole('button', { name: 'שליחה', exact: true }).click();
   await expect(page.getByRole('dialog').getByRole('alert')).toContainText('העוזר אינו זמין כרגע.');
@@ -88,7 +88,7 @@ test('a suggested question produces a grounded answer with a safe site link', as
     });
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'פתיחת העוזר', exact: true }).click();
+  await page.getByRole('button', { name: 'שאלו את העוזר', exact: true }).click();
   await page.getByRole('button', { name: 'כמה עולה?', exact: true }).click();
   await expect(page.getByRole('dialog')).toContainText('המחיר נקבע לפי המסלול');
   await expect(page.getByRole('dialog')).toContainText('נוסח בעזרת AI מתוך מידע האתר');
@@ -118,7 +118,7 @@ test('private event answers are omitted from later guide requests', async ({ pag
     });
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'פתיחת העוזר', exact: true }).click();
+  await page.getByRole('button', { name: 'שאלו את העוזר', exact: true }).click();
   await page.getByRole('textbox', { name: 'השאלה שלכם' }).fill('מי אישר?');
   await page.getByRole('button', { name: 'שליחה', exact: true }).click();
   await expect(page.getByRole('dialog')).toContainText('אורחת א אישרה');

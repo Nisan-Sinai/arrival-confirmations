@@ -214,7 +214,7 @@ export const he: Dictionary = {
   },
   languageSwitch: {
     label: 'EN',
-    ariaLabel: 'Switch to English',
+    ariaLabel: 'EN – Switch to English',
   },
   site: {
     name: 'אישורי הגעה',
