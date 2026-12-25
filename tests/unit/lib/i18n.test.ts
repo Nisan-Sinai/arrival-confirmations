@@ -143,7 +143,7 @@ describe('languageAlternates', () => {
   it('points x-default at the default locale, not merely at the root', () => {
     // The distinction only shows on a sub-path: both spellings of '/' would pass a
     // check that compared against the origin.
-    for (const path of ['/', '/pricing', '/privacy', '/accessibility']) {
+    for (const path of ['/', '/pricing', '/privacy', '/terms', '/accessibility']) {
       const alternates = languageAlternates(path);
       expect(alternates['x-default'], path).toBe(alternates[defaultLocale]);
       expect(alternates['x-default'], path).not.toBe(alternates.en);

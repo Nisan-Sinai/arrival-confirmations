@@ -115,6 +115,11 @@ export function SiteFooter({ locale }: { locale: Locale }) {
                   </Link>
                 </li>
                 <li>
+                  <Link className={linkClass} href={localePath(locale, '/terms')}>
+                    {footer.terms}
+                  </Link>
+                </li>
+                <li>
                   <Link className={linkClass} href={localePath(locale, '/accessibility')}>
                     {footer.accessibility}
                   </Link>
@@ -135,8 +140,8 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             </p>
 
             {/*
-              The two legal links, repeated here on purpose: the columns above are hidden
-              under an invitation, and these two have to stay reachable from every page on
+              The legal links, repeated here on purpose: the columns above are hidden
+              under an invitation, and these have to stay reachable from every page on
               the site. `py-1.5` keeps each above the 24px target-size floor of WCAG 2.5.8.
             */}
             <nav
@@ -148,6 +153,12 @@ export function SiteFooter({ locale }: { locale: Locale }) {
                 href={localePath(locale, '/privacy')}
               >
                 {footer.privacy}
+              </Link>
+              <Link
+                className="hover:text-primary rounded-sm py-1.5 underline underline-offset-4"
+                href={localePath(locale, '/terms')}
+              >
+                {footer.terms}
               </Link>
               <Link
                 className="hover:text-primary rounded-sm py-1.5 underline underline-offset-4"

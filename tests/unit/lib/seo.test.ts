@@ -54,6 +54,7 @@ describe('the crawlable surface', () => {
       '/whatsapp-rsvp',
       '/bar-bat-mitzvah-rsvp',
       '/privacy',
+      '/terms',
       '/accessibility',
     ]);
   });
