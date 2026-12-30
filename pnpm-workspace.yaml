@@ -46,6 +46,6 @@ overrides:
   # Next's PostCSS chain still resolves source-map-js 1.2.1; force the patched
   # maintenance release until the upstream range catches up.
   source-map-js@>=1.0.0 <1.2.2: ^1.2.2
-  # Keep development tooling on patched transitive versions.
-  'minimatch@<11.0.10': '11.0.20'
+  # GHSA-p9q2-3w37-w9wr is patched in minimatch 11.0.25.
+  'minimatch@<11.0.25': '11.0.25'
   'cross-spawn@>=7.0.0 <7.1.1': '7.1.2'
